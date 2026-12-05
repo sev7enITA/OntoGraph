@@ -1,5 +1,9 @@
 # OnToGraPh changelog
 
+## 2026-12-05 · Illustrated Studio tour
+
+Published a bilingual product page and operating guide with five screenshots from application commit `19d495c`. Both link to its pinned source archive and explain how to reproduce a draft mapping. [Studio tour](https://openontograph.org/visual-studio/) · [Operating guide](https://github.com/sev7enITA/OntoGraph/wiki/Visual-Studio)
+
 ## 2026-12-05 · Visual SQL governance and regression evidence
 
 Semantic Studio now previews the SQL adapter's release-scoped glossary, explains excluded concepts, and previews draft field-to-concept mappings by drag or keyboard. Its evidence browser links 24 development regressions to the published CSV. The benchmark scores and candidate identity refer to their original runs. [Walkthrough and screenshots](docs/wiki/STUDIO.md#inspect-the-sql-agents-glossary)

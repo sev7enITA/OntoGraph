@@ -56,7 +56,7 @@ python3 -m ontograph studio
 
 Open [the local Studio](http://127.0.0.1:8765/) to start in the Process Modeler. Choose **Semantic Studio** to inspect and edit nested properties, link a process to a control, and compare local drafts. [Practical guide](https://openontograph.org/guide/) · [Architecture puzzle](https://openontograph.org/architecture/) · [Studio guide](docs/wiki/STUDIO.md) · [Build a personal app, reconcile siloed files and ground a Copilot agent](examples/adoption/README.md)
 
-In **SQL glossary**, inspect the exact terms available to an agent under a pinned release and column scope. Use **Map SQL field** to preview a change in the draft. **Regression evidence** links all 24 development regressions to their published source rows. [Reviewer walkthrough](docs/wiki/STUDIO.md#inspect-the-sql-agents-glossary)
+In **SQL glossary**, inspect the exact terms available to an agent under a pinned release and column scope. Use **Map SQL field** to preview a change in the draft. **Regression evidence** links all 24 development regressions to their published source rows. [Studio product tour](https://openontograph.org/visual-studio/) · [Reviewer walkthrough](docs/wiki/STUDIO.md#inspect-the-sql-agents-glossary)
 
 [![Semantic Studio with the Aurora 21 graph, typed objects and the property inspector.](assets/studio/semantic-studio.png)](docs/wiki/STUDIO.md)
 

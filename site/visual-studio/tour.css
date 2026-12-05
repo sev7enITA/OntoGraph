@@ -1,0 +1,22 @@
+.tour { max-width: 76rem; margin: auto; padding: 0 clamp(1.1rem, 4vw, 3.5rem) 4rem; }
+.tour-nav, .tour-links { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem 1.4rem; }
+.tour-nav { justify-content: space-between; border-bottom: 1px solid var(--line); padding: 1rem 0; }
+.tour-nav img { display: block; width: 8rem; }
+.tour a { color: var(--accent); text-underline-offset: .22em; }
+.tour a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.tour h1 { font-size: clamp(2.6rem, 7vw, 5.2rem); line-height: 1.02; margin: 0; letter-spacing: -.05em; }
+.tour h2 { font-size: clamp(1.5rem, 3.1vw, 2.5rem); line-height: 1.12; margin: 0 0 .75rem; }
+.tour p { line-height: 1.6; max-width: 68ch; }
+.tour header { padding: clamp(2.8rem, 6vw, 5.4rem) 0 1.5rem; }
+.tour header p { font-size: clamp(1.05rem, 2vw, 1.35rem); }
+.tour .action { display: inline-block; font-weight: 650; color: var(--ink); background: var(--accent); padding: .65rem 1.05rem; border-radius: .4rem; text-decoration: none; }
+.tour figure { min-width: 0; margin: 0; }
+.tour figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: .55rem; }
+.tour figcaption { margin-top: .55rem; color: var(--muted); font-size: .9rem; }
+.tour .row, .tour .start { padding: clamp(2rem,4vw,3.8rem) 0; border-top: 1px solid var(--line); }
+.tour .row { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.65fr); align-items: center; gap: clamp(1.1rem,4vw,3rem); }
+.tour .hero-shot { padding-bottom: 2.5rem; }
+.tour .mapping img { max-width: 33rem; }
+.tour code { font-family: var(--mono); overflow-wrap: anywhere; }
+.tour pre { background: var(--panel); padding: .9rem 1.1rem; border-left: 3px solid var(--accent); white-space: pre-wrap; }
+@media (max-width: 720px) { .tour .row { grid-template-columns: 1fr; } }

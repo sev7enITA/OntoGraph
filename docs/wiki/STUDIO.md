@@ -4,6 +4,29 @@
 
 Use the [guided journey](GUIDED-JOURNEY.md) to choose a case and download a model to import. [English](https://openontograph.org/journey/) · [简体中文](https://openontograph.org/zh/journey/)
 
+## Run the photographed version
+
+[Illustrated product tour](https://openontograph.org/visual-studio/) · [简体中文操作指南](https://github.com/sev7enITA/OntoGraph/wiki/Visual-Studio-zh-Hans)
+
+The standalone Studio runs in your browser on a local Python server. A process owner can edit the workflow, a steward can inspect the definitions and field mappings, and a reviewer can check the glossary visible to an SQL agent. The public case explorer also works directly on the website. Access to the hosted private portal is a separate sign-in.
+
+The five screenshots in the tour were captured from [application commit 19d495c](https://github.com/sev7enITA/OntoGraph/commit/19d495cb0a06f791b39faf2030ff62e837a23083). [Download its source ZIP](https://github.com/sev7enITA/OntoGraph/archive/19d495cb0a06f791b39faf2030ff62e837a23083.zip), extract it and open a terminal in the folder that contains README.md. With Python 3.10 or later, run `python3 -m ontograph studio` and open the local address printed in the terminal. The process workbook and semantic release use separate import controls.
+
+### Reproduce the mapping screenshot
+
+The synthetic orders release ships with this version. To start the graph with its payload as an editable draft, run these two commands from the extracted source directory. Use an unused output filename for the draft.
+
+```sh
+python3 -c "import json; from pathlib import Path; b=json.loads(Path('examples/sql_benchmark/studio-orders.release.json').read_text()); open('orders-studio-draft.json','x').write(json.dumps(b['payload']))"
+python3 -m ontograph studio --model orders-studio-draft.json
+```
+
+1. In **SQL glossary**, enter `invoices.status`, `invoices.gross_cents` and `invoices.tax_cents` on separate lines. Choose **Current draft** and preview *Booked revenue*. All three dependencies are in scope.
+2. In **Graph**, select the **Semantics** layer and **Entire model**. Drag `returns.status` onto *Booked revenue*. Alternatively, choose **Map SQL field** and select both objects with the keyboard.
+3. The dialog shows that accepting the proposed relationship would exclude the term. The current scope omits `returns.status`. Cancel by closing the dialog or pressing Escape, then preview again. To test persistence instead, choose **Apply to draft** and reload. The original bundle remains independently available under **Synthetic orders release**.
+
+![The draft mapping preview identifies returns.status as the missing column.](https://openontograph.org/visual-studio/images/mapping.webp)
+
 Run from the repository root:
 
 ```sh
