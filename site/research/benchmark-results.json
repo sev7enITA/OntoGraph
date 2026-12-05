@@ -1,0 +1,1595 @@
+{
+  "updated": "2026-12-05",
+  "type": "local research",
+  "versioned_definition_pilot": {
+    "dataset": "30 authored synthetic questions",
+    "results": [
+      {
+        "model": "Qwen2.5 3B Instruct",
+        "schema_only": 7,
+        "historical": 8,
+        "current": 17
+      },
+      {
+        "model": "Qwen2.5 7B",
+        "schema_only": 14,
+        "historical": 16,
+        "current": 26
+      }
+    ]
+  },
+  "bird_mini_dev_execution": {
+    "n": 500,
+    "correct": {
+      "metadata_plain": 33,
+      "nvidia_native": 34,
+      "nvidia_semantics": 27,
+      "ontograph": 31,
+      "schema_only": 20
+    },
+    "ontograph_vs_nvidia_native": {
+      "n": 500,
+      "both_correct": 12,
+      "both_incorrect": 447,
+      "improved": 19,
+      "regressed": 22,
+      "delta_pp": -0.6,
+      "exact_mcnemar_p": 0.755228657504631,
+      "database_bootstrap_95ci_pp": [
+        -3.867403314917127,
+        3.0405405405405403
+      ],
+      "database_count": 11,
+      "leave_one_database_out_min_pp": -2.320185614849188
+    },
+    "loss_audit": {
+      "timeout": 1,
+      "OperationalError": 10,
+      "different result": 11
+    },
+    "nvidia_native_unresolved_no_sql_cases": 39
+  },
+  "bird_mini_dev_retrieval": {
+    "n": 500,
+    "metric": "All required tables among the first three",
+    "ontograph": 309,
+    "nvidia_catalog_vector_ranking": 300
+  },
+  "bird_dev_retrieval": {
+    "n": 262,
+    "metric": "Top-one coverage for retained single-table questions",
+    "ontograph": 193,
+    "nvidia_catalog_vector_ranking": 163,
+    "paired_interval_95_pp": [
+      -4.08,
+      24.93
+    ]
+  },
+  "spider_dev_adapter_transfer": {
+    "n": 60,
+    "database_count": 20,
+    "scoring": "Read-only SQLite result-set equality using BIRD scoring and independent replay",
+    "scorer_agreement": 360,
+    "arms": {
+      "metadata_plain": {
+        "correct": 41,
+        "total_prompt_tokens": 38593
+      },
+      "metadata_repair": {
+        "correct": 42,
+        "total_prompt_tokens": 40095
+      },
+      "ontograph": {
+        "correct": 39,
+        "total_prompt_tokens": 98269
+      },
+      "ontograph_compact": {
+        "correct": 42,
+        "total_prompt_tokens": 36475
+      },
+      "ontograph_legacy_repair": {
+        "correct": 40,
+        "total_prompt_tokens": 108002
+      },
+      "ontograph_repair": {
+        "correct": 43,
+        "total_prompt_tokens": 39528
+      }
+    },
+    "paired_contrasts": {
+      "ontograph_repair_vs_ontograph": {
+        "n": 60,
+        "both_correct": 36,
+        "both_incorrect": 14,
+        "improved": 7,
+        "regressed": 3,
+        "delta_pp": 6.666666666666667,
+        "exact_mcnemar_p": 0.34375,
+        "database_bootstrap_95ci_pp": [
+          -1.6666666666666667,
+          15.0
+        ],
+        "database_count": 20,
+        "leave_one_database_out_min_pp": 5.2631578947368425
+      },
+      "ontograph_repair_vs_ontograph_compact": {
+        "n": 60,
+        "both_correct": 42,
+        "both_incorrect": 17,
+        "improved": 1,
+        "regressed": 0,
+        "delta_pp": 1.6666666666666667,
+        "exact_mcnemar_p": 1.0,
+        "database_bootstrap_95ci_pp": [
+          0.0,
+          5.0
+        ],
+        "database_count": 20,
+        "leave_one_database_out_min_pp": 0.0
+      },
+      "ontograph_repair_vs_ontograph_legacy_repair": {
+        "n": 60,
+        "both_correct": 37,
+        "both_incorrect": 14,
+        "improved": 6,
+        "regressed": 3,
+        "delta_pp": 5.0,
+        "exact_mcnemar_p": 0.5078125,
+        "database_bootstrap_95ci_pp": [
+          -5.0,
+          15.0
+        ],
+        "database_count": 20,
+        "leave_one_database_out_min_pp": 3.508771929824561
+      },
+      "ontograph_repair_vs_metadata_repair": {
+        "n": 60,
+        "both_correct": 39,
+        "both_incorrect": 14,
+        "improved": 4,
+        "regressed": 3,
+        "delta_pp": 1.6666666666666667,
+        "exact_mcnemar_p": 1.0,
+        "database_bootstrap_95ci_pp": [
+          -6.666666666666667,
+          10.0
+        ],
+        "database_count": 20,
+        "leave_one_database_out_min_pp": 0.0
+      },
+      "ontograph_compact_vs_ontograph": {
+        "n": 60,
+        "both_correct": 36,
+        "both_incorrect": 15,
+        "improved": 6,
+        "regressed": 3,
+        "delta_pp": 5.0,
+        "exact_mcnemar_p": 0.5078125,
+        "database_bootstrap_95ci_pp": [
+          -3.3333333333333335,
+          13.333333333333334
+        ],
+        "database_count": 20,
+        "leave_one_database_out_min_pp": 3.508771929824561
+      },
+      "metadata_repair_vs_metadata_plain": {
+        "n": 60,
+        "both_correct": 41,
+        "both_incorrect": 18,
+        "improved": 1,
+        "regressed": 0,
+        "delta_pp": 1.6666666666666667,
+        "exact_mcnemar_p": 1.0,
+        "database_bootstrap_95ci_pp": [
+          0.0,
+          5.0
+        ],
+        "database_count": 20,
+        "leave_one_database_out_min_pp": 0.0
+      }
+    },
+    "source_sha256": "00636695dabed6b5f4b8328a16b13e069a2f16591d5efcce57660669c85b121b",
+    "question_selection": [
+      497,
+      493,
+      504,
+      178,
+      95,
+      117,
+      10,
+      0,
+      18,
+      406,
+      390,
+      392,
+      375,
+      304,
+      379,
+      951,
+      964,
+      924,
+      274,
+      295,
+      285,
+      257,
+      205,
+      218,
+      421,
+      422,
+      412,
+      864,
+      916,
+      871,
+      840,
+      832,
+      827,
+      70,
+      78,
+      63,
+      663,
+      674,
+      666,
+      1032,
+      1033,
+      1031,
+      1024,
+      1028,
+      1007,
+      521,
+      581,
+      534,
+      616,
+      618,
+      602,
+      689,
+      700,
+      692,
+      763,
+      718,
+      818,
+      467,
+      449,
+      430
+    ],
+    "native_nvidia_run": false
+  },
+  "spider_dev_declared_keys_followup": {
+    "status": "local exploratory study",
+    "dataset": "Spider 1.0 Dev",
+    "new_questions": 39,
+    "database_count": 20,
+    "native_nvidia_run": false,
+    "snapshot_overlap_with_first_spider_study": true,
+    "arms": {
+      "ontograph": {
+        "correct": 29,
+        "repairs": 2,
+        "total_prompt_tokens": 24520
+      },
+      "ontograph_relationships": {
+        "correct": 29,
+        "repairs": 4,
+        "total_prompt_tokens": 30731
+      }
+    },
+    "scorer_agreement": 78,
+    "paired": {
+      "n": 39,
+      "both_correct": 27,
+      "both_incorrect": 8,
+      "improved": 2,
+      "regressed": 2,
+      "delta_pp": 0.0,
+      "exact_mcnemar_p": 1.0,
+      "database_bootstrap_95ci_pp": [
+        -10.256410256410257,
+        10.256410256410257
+      ],
+      "database_count": 20,
+      "leave_one_database_out_min_pp": -2.7027027027027026
+    },
+    "selection_sha256": "4c5d5d4425593165ad691d4b81ded58dd54daf021b6cf651929d80bf86dd7fa6",
+    "synthetic_semantic_check": {
+      "question_id": 228,
+      "candidate_returned": "A",
+      "reference_returned": "B",
+      "finding": "Counting grouped union membership loses flight frequencies."
+    }
+  },
+  "bird_interact_full_query": {
+    "status": "complete local full-track evaluation",
+    "dataset": "BIRD-Interact Full Query",
+    "mode": "a-Interact Stress",
+    "required_tasks": 410,
+    "local_full_track_score": {
+      "phase1_successes": 42,
+      "phase2_successes": 26,
+      "first_submission_phase1_successes": 39,
+      "tasks": 410,
+      "required_tasks": 410,
+      "phase1_percent": 10.24390243902439,
+      "phase2_percent": 6.341463414634147
+    },
+    "estimated_rank": 16,
+    "official_rank": null,
+    "mac_checkpoint": {
+      "tasks": 30,
+      "phase1_successes": 5,
+      "phase2_successes": 0
+    },
+    "clarification_glossary": {
+      "pairs": 6,
+      "control_first_submission_passes": 0,
+      "clarification_first_submission_passes": 0,
+      "intervention_exposed_in_both_arms": 3
+    },
+    "cloud_checkpoint": {
+      "gpu": "NVIDIA L40S",
+      "active_episodes": 4,
+      "concurrent_gpu_predictions": 1,
+      "scored_tasks": 20,
+      "remaining_tasks": 390,
+      "compatibility_replay": {
+        "tasks": 4,
+        "phase1_successes": 3,
+        "phase2_successes": 0,
+        "changed_vs_mac": 1
+      },
+      "fresh_tasks": {
+        "count": 16,
+        "phase1_first_successes": 2,
+        "phase1_successes": 2,
+        "phase2_successes": 1,
+        "batch_wall_seconds": 2194.42,
+        "effective_seconds_per_result": 137.15,
+        "median_active_episode_seconds": 506.41
+      }
+    },
+    "full_cloud_outcome": {
+      "required_tasks": 410,
+      "phase1": 42,
+      "phase2": 26,
+      "phase1_first": 39,
+      "no_scored_submission": 202,
+      "attempts_rejected_as_infrastructure": 2,
+      "checkpoint_manifest_sha256": "150392046385cb10de93071bdc732c114e74bbd027b19d059a877e18462246b8",
+      "phase1_percent": 10.24390243902439,
+      "phase2_percent": 6.341463414634147,
+      "batch_wall_seconds": 18284.07,
+      "batch_new_episodes": 390,
+      "phase1_failure_modes": {
+        "evaluator_rejected_result": 157,
+        "no_scored_submission": 197,
+        "query_error_or_timeout": 9,
+        "reference_normalization_issue": 5
+      },
+      "no_submission_diagnostics": {
+        "with_budget_for_submit": 193,
+        "with_fenced_sql": 43
+      },
+      "provisional_display_rank": 16,
+      "display_entry_count": 26,
+      "same_denominator_rank": 10,
+      "same_denominator_entry_count": 15,
+      "official_rank": null,
+      "nvidia_phase1": 172,
+      "nvidia_phase2": 102,
+      "nvidia_system_model": "Claude-Opus-5.5",
+      "nvidia_simulator": "Claude-Opus-5.5",
+      "leaderboard_date": "2026-12-04",
+      "leaderboard_data_sha256": "942e7e3e9ac23382ea36aa0795103d084da548436aebbc9feacb2155976ee8fe"
+    },
+    "reference_query_audit": {
+      "reference_tasks": 410,
+      "original_accepted": 405,
+      "diagnostic_accepted": 410,
+      "normalization_issue": "PostgreSQL DISTINCT ON becomes invalid when DISTINCT is removed",
+      "affected_tasks_in_primary": 5
+    },
+    "accepted_sql_replay": {
+      "accepted_submissions_in_trace": 68,
+      "accepted_on_replay": 68,
+      "all_cleaned": true,
+      "scope": "full"
+    },
+    "exploratory_unsubmitted_sql_replay": {
+      "coverage": 410,
+      "non_submissions_with_budget": 193,
+      "single_parseable_fenced_query": 6,
+      "phase1_success_in_exploratory_replay": 0,
+      "failed_transport_or_cleanup": 0,
+      "status": "exploratory_unchanged_scores"
+    },
+    "run_provenance": {
+      "track": "BIRD-Interact Full Query, Stress, a-Interact",
+      "required_tasks": 410,
+      "pilot_checkpoint_count": 20,
+      "candidate_sha256": "9cdac560cd11f1bd0e0e925558daab27670f6c1f7755cdaf7e17e1ad51e9038f",
+      "gguf_sha256": "a50aa1478295b58ee3d93eabe02c17f6d5fcf6cb787fd8a0ab07ac629a46cae6",
+      "adk_revision": "451fe2c3518ee1cf908d8139e2913483bd519381",
+      "effective_model_configuration": "NVIDIA L40S, LM Studio Linux CUDA, 1 active prediction per GPU, 16384 token context",
+      "active_episodes_per_gpu": 4,
+      "concurrent_gpu_predictions_per_gpu": 1
+    }
+  },
+  "bird_interact_grounded_query": {
+    "status": "complete author evaluation; separate research configuration",
+    "official_rank": null,
+    "estimated_rank": 21,
+    "local_full_track_score": {
+      "phase1_successes": 31,
+      "phase2_successes": 20,
+      "first_submission_phase1_successes": 25,
+      "tasks": 410,
+      "required_tasks": 410,
+      "phase1_percent": 7.560975609756097,
+      "phase2_percent": 4.878048780487805
+    },
+    "track": "Full Query / Stress / a-Interact",
+    "model": "Qwen 27B Q6_K",
+    "simulator": "Qwen 27B Q6_K in stock BIRD user simulator",
+    "model_sha256": "a50aa1478295b58ee3d93eabe02c17f6d5fcf6cb787fd8a0ab07ac629a46cae6",
+    "adapter_sha256": "d6a192b67a1d10020e885e1ac1309a5899edfcf78c1401b2da239b75f5e9bf7d",
+    "evaluator_input_sha256": "fac8272198032fecebefd9d22202c9cf7db80b8d08fa83d944acd8daed0eddcd",
+    "reported_costs": "Initial and remaining bird-coin budgets are shown in each actor prompt. The model runs on NVIDIA A40 GPUs.",
+    "paired_comparison": {
+      "complete": true,
+      "evaluated": 410,
+      "required": 410,
+      "phase1": 31,
+      "phase2": 20,
+      "first_submit_pass": 25,
+      "with_submission": 336,
+      "previous_phase1_same_tasks": 42,
+      "gains": 12,
+      "losses": 23,
+      "both_pass": 19,
+      "paired_exact_p": 0.0895310789346695,
+      "rank_if_inserted": 21,
+      "official_rank": null,
+      "published_rows": 25,
+      "budget_mean": 8.21,
+      "tools": {
+        "get_schema": 410,
+        "get_all_column_meanings": 410,
+        "get_all_knowledge_definitions": 410,
+        "submit_sql": 593,
+        "execute_sql": 339,
+        "ask_user": 10
+      },
+      "audit_anomalies": []
+    },
+    "accepted_replayed": 51,
+    "single_submission_controls": {
+      "hardware": "NVIDIA A40, Qwen 27B Q6_K, identical instance and weights throughout",
+      "glossary_visible_vs_masked": {
+        "tasks": 22,
+        "control": 1,
+        "variant": 1,
+        "gains": 0,
+        "losses": 0,
+        "both": 1,
+        "arity_comparable_both": 19,
+        "control_arity_mismatches": 11,
+        "variant_arity_mismatches": 10,
+        "paired_exact_p": 1.0
+      },
+      "output_plan_vs_direct_visible": {
+        "tasks": 22,
+        "control": 1,
+        "variant": 1,
+        "gains": 0,
+        "losses": 0,
+        "both": 1,
+        "arity_comparable_both": 17,
+        "control_arity_mismatches": 9,
+        "variant_arity_mismatches": 10,
+        "paired_exact_p": 1.0
+      }
+    },
+    "fixed_clarification_control": {
+      "cases": 21,
+      "eligible": 110,
+      "eligible_changed": 68,
+      "selected_changed": 15,
+      "original": 2,
+      "refreshed": 1,
+      "gains": 0,
+      "losses": 1,
+      "paired_exact_p": 1.0,
+      "gpu_seconds_median": 13.0
+    },
+    "research_checkpoint": {
+      "agent": "GLM 5.3",
+      "simulator": "Haiku 4.5",
+      "evaluated": 220,
+      "first": 22,
+      "phase1": 34,
+      "phase2": 24,
+      "previous_phase1_same_tasks": 24,
+      "note": "Numeric budget enforced by controller and omitted from model prompt. Diagnostic only."
+    },
+    "note": "The 410 public questions were previously evaluated. Actor policy and simulator changed. Placement is an insertion into the published Raw DB snapshot pending track eligibility and independent evaluation.",
+    "targeted_clarification_screen": {
+      "tasks": 12,
+      "default": 1,
+      "targeted": 1,
+      "gains": 0,
+      "losses": 0,
+      "targeted_with_question": 12,
+      "meets_effect_gate": false
+    },
+    "simulator_clarification_audit": {
+      "revised_qwen": {
+        "questions": 10,
+        "stock_fallback_text": 9,
+        "episodes_with_question": 10
+      },
+      "forced_clarification": {
+        "questions": 12,
+        "stock_fallback_text": 6,
+        "episodes_with_question": 12
+      },
+      "coder_screen": {
+        "questions": 6,
+        "stock_fallback_text": 5,
+        "episodes_with_question": 6
+      }
+    },
+    "matched_coder_actor_screen": {
+      "tasks": 24,
+      "default": 0,
+      "coder_next": 0,
+      "gains": 0,
+      "losses": 0,
+      "asked": 6,
+      "meets_effect_gate": false,
+      "model": "Qwen3-Coder-Next Q3_K_M",
+      "weights_sha256": "b12ec74934e548b3e9cb80d05660a9a6a5af1a2aec6fbf5f9e9b4a36626aee75",
+      "selection": "Positions 181 through 204 of the fixed order, seed 166701, frozen before either revised GPU arm scored any of these IDs.",
+      "expansion_rule": "At least 4 of 24 Phase 1 successes and a net gain of 2 or more versus the matched Qwen 27B actor.",
+      "official_rank": null
+    },
+    "first_submission_transition": {
+      "revised_qwen_phase1_outcomes": {
+        "execution_errors_only": 29,
+        "no_scored_submission": 74,
+        "result_mismatch": 276,
+        "accepted": 31
+      },
+      "first_submission_gained": 10,
+      "first_submission_lost": 24,
+      "first_submission_passed_both": 15,
+      "first_submission_failed_both": 361,
+      "tasks": 410
+    },
+    "failure_shapes": {
+      "unresolved": 379,
+      "asked": 9,
+      "probed": 295,
+      "comparisons": {
+        "first_tables_different": {
+          "different": 151,
+          "comparable": 304
+        },
+        "first_arity_different": {
+          "different": 107,
+          "comparable": 302
+        },
+        "first_aggregates_different": {
+          "different": 100,
+          "comparable": 304
+        },
+        "last_tables_different": {
+          "different": 150,
+          "comparable": 304
+        },
+        "last_arity_different": {
+          "different": 104,
+          "comparable": 300
+        },
+        "last_aggregates_different": {
+          "different": 107,
+          "comparable": 304
+        }
+      },
+      "first_all_three_match": {
+        "count": 92,
+        "comparable": 302
+      },
+      "last_all_three_match": {
+        "count": 91,
+        "comparable": 300
+      }
+    }
+  },
+  "historical_full_query_gap_diagnosis": {
+    "source": "Submitted Qwen/Haiku, 410 unique public Full Query tasks, original database evaluator. NVIDIA per-ID predictions were unavailable in the sources reviewed.",
+    "output_shape": [
+      {
+        "group": "output",
+        "value": "scalar",
+        "n": 128,
+        "passed": 31,
+        "percent": 24.21875,
+        "no_submission": 44,
+        "result_mismatch": 51,
+        "execution_errors_only": 2,
+        "submitted": 84
+      },
+      {
+        "group": "output",
+        "value": "table",
+        "n": 282,
+        "passed": 11,
+        "percent": 3.900709219858156,
+        "no_submission": 158,
+        "result_mismatch": 106,
+        "execution_errors_only": 7,
+        "submitted": 124
+      },
+      {
+        "group": "output_and_level",
+        "value": "scalar / False",
+        "n": 79,
+        "passed": 25,
+        "percent": 31.645569620253166,
+        "no_submission": 22,
+        "result_mismatch": 31,
+        "execution_errors_only": 1,
+        "submitted": 57
+      },
+      {
+        "group": "output_and_level",
+        "value": "scalar / True",
+        "n": 49,
+        "passed": 6,
+        "percent": 12.244897959183673,
+        "no_submission": 22,
+        "result_mismatch": 20,
+        "execution_errors_only": 1,
+        "submitted": 27
+      },
+      {
+        "group": "output_and_level",
+        "value": "table / False",
+        "n": 117,
+        "passed": 8,
+        "percent": 6.837606837606837,
+        "no_submission": 55,
+        "result_mismatch": 49,
+        "execution_errors_only": 5,
+        "submitted": 62
+      },
+      {
+        "group": "output_and_level",
+        "value": "table / True",
+        "n": 165,
+        "passed": 3,
+        "percent": 1.8181818181818181,
+        "no_submission": 103,
+        "result_mismatch": 57,
+        "execution_errors_only": 2,
+        "submitted": 62
+      }
+    ],
+    "database": [
+      {
+        "group": "database",
+        "value": "archeology_scan",
+        "n": 10,
+        "passed": 0,
+        "percent": 0.0,
+        "no_submission": 8,
+        "result_mismatch": 1,
+        "execution_errors_only": 1,
+        "submitted": 2
+      },
+      {
+        "group": "database",
+        "value": "cold_chain_pharma_compliance",
+        "n": 18,
+        "passed": 2,
+        "percent": 11.11111111111111,
+        "no_submission": 7,
+        "result_mismatch": 9,
+        "execution_errors_only": 0,
+        "submitted": 11
+      },
+      {
+        "group": "database",
+        "value": "cross_border",
+        "n": 19,
+        "passed": 1,
+        "percent": 5.2631578947368425,
+        "no_submission": 10,
+        "result_mismatch": 7,
+        "execution_errors_only": 1,
+        "submitted": 9
+      },
+      {
+        "group": "database",
+        "value": "crypto_exchange",
+        "n": 20,
+        "passed": 4,
+        "percent": 20.0,
+        "no_submission": 8,
+        "result_mismatch": 7,
+        "execution_errors_only": 1,
+        "submitted": 12
+      },
+      {
+        "group": "database",
+        "value": "cybermarket_pattern",
+        "n": 20,
+        "passed": 9,
+        "percent": 45.0,
+        "no_submission": 2,
+        "result_mismatch": 9,
+        "execution_errors_only": 0,
+        "submitted": 18
+      },
+      {
+        "group": "database",
+        "value": "disaster_relief",
+        "n": 12,
+        "passed": 0,
+        "percent": 0.0,
+        "no_submission": 7,
+        "result_mismatch": 5,
+        "execution_errors_only": 0,
+        "submitted": 5
+      },
+      {
+        "group": "database",
+        "value": "exchange_traded_funds",
+        "n": 19,
+        "passed": 4,
+        "percent": 21.05263157894737,
+        "no_submission": 10,
+        "result_mismatch": 4,
+        "execution_errors_only": 1,
+        "submitted": 9
+      },
+      {
+        "group": "database",
+        "value": "fake_account",
+        "n": 24,
+        "passed": 1,
+        "percent": 4.166666666666667,
+        "no_submission": 12,
+        "result_mismatch": 9,
+        "execution_errors_only": 2,
+        "submitted": 12
+      },
+      {
+        "group": "database",
+        "value": "households",
+        "n": 21,
+        "passed": 2,
+        "percent": 9.523809523809524,
+        "no_submission": 10,
+        "result_mismatch": 9,
+        "execution_errors_only": 0,
+        "submitted": 11
+      },
+      {
+        "group": "database",
+        "value": "hulushows",
+        "n": 20,
+        "passed": 3,
+        "percent": 15.0,
+        "no_submission": 8,
+        "result_mismatch": 9,
+        "execution_errors_only": 0,
+        "submitted": 12
+      },
+      {
+        "group": "database",
+        "value": "insider_trading",
+        "n": 21,
+        "passed": 1,
+        "percent": 4.761904761904762,
+        "no_submission": 13,
+        "result_mismatch": 7,
+        "execution_errors_only": 0,
+        "submitted": 8
+      },
+      {
+        "group": "database",
+        "value": "labor_certification_applications",
+        "n": 19,
+        "passed": 2,
+        "percent": 10.526315789473685,
+        "no_submission": 6,
+        "result_mismatch": 11,
+        "execution_errors_only": 0,
+        "submitted": 13
+      },
+      {
+        "group": "database",
+        "value": "mental_health",
+        "n": 20,
+        "passed": 1,
+        "percent": 5.0,
+        "no_submission": 13,
+        "result_mismatch": 6,
+        "execution_errors_only": 0,
+        "submitted": 7
+      },
+      {
+        "group": "database",
+        "value": "museum_artifact",
+        "n": 20,
+        "passed": 0,
+        "percent": 0.0,
+        "no_submission": 14,
+        "result_mismatch": 3,
+        "execution_errors_only": 3,
+        "submitted": 6
+      },
+      {
+        "group": "database",
+        "value": "organ_transplant",
+        "n": 19,
+        "passed": 0,
+        "percent": 0.0,
+        "no_submission": 11,
+        "result_mismatch": 8,
+        "execution_errors_only": 0,
+        "submitted": 8
+      },
+      {
+        "group": "database",
+        "value": "planets_data",
+        "n": 19,
+        "passed": 1,
+        "percent": 5.2631578947368425,
+        "no_submission": 10,
+        "result_mismatch": 8,
+        "execution_errors_only": 0,
+        "submitted": 9
+      },
+      {
+        "group": "database",
+        "value": "polar_equipment",
+        "n": 20,
+        "passed": 0,
+        "percent": 0.0,
+        "no_submission": 17,
+        "result_mismatch": 3,
+        "execution_errors_only": 0,
+        "submitted": 3
+      },
+      {
+        "group": "database",
+        "value": "reverse_logistics",
+        "n": 20,
+        "passed": 2,
+        "percent": 10.0,
+        "no_submission": 4,
+        "result_mismatch": 14,
+        "execution_errors_only": 0,
+        "submitted": 16
+      },
+      {
+        "group": "database",
+        "value": "robot_fault_prediction",
+        "n": 10,
+        "passed": 0,
+        "percent": 0.0,
+        "no_submission": 3,
+        "result_mismatch": 7,
+        "execution_errors_only": 0,
+        "submitted": 7
+      },
+      {
+        "group": "database",
+        "value": "solar_panel",
+        "n": 20,
+        "passed": 3,
+        "percent": 15.0,
+        "no_submission": 6,
+        "result_mismatch": 11,
+        "execution_errors_only": 0,
+        "submitted": 14
+      },
+      {
+        "group": "database",
+        "value": "sports_events",
+        "n": 20,
+        "passed": 6,
+        "percent": 30.0,
+        "no_submission": 9,
+        "result_mismatch": 5,
+        "execution_errors_only": 0,
+        "submitted": 11
+      },
+      {
+        "group": "database",
+        "value": "virtual_idol",
+        "n": 19,
+        "passed": 0,
+        "percent": 0.0,
+        "no_submission": 14,
+        "result_mismatch": 5,
+        "execution_errors_only": 0,
+        "submitted": 5
+      }
+    ],
+    "unsubmitted_diagnostic": {
+      "eligible_with_budget": 193,
+      "unsubmitted_total": 202,
+      "selection": "Entire final SQL, else sole complete SQL code block in the final text, else last executed read-only exploratory query. Exactly one selection before any outcomes.",
+      "plan_sha256": "9f02e19a3cb4e095d585f01a255cbcee65af450441c6493a407e81d40cfda2f4",
+      "by_method": {
+        "last_exploratory_query": {
+          "cases": 134,
+          "accepted": 0
+        },
+        "no_candidate": {
+          "cases": 53,
+          "accepted": 0
+        },
+        "single_final_code_block": {
+          "cases": 6,
+          "accepted": 0
+        }
+      },
+      "accepted": 0
+    },
+    "numeric_precision_diagnostic": {
+      "cases": 23,
+      "baseline_replay_disagreements": 0,
+      "additional_gains": 4,
+      "unchanged": 17,
+      "gains": 5,
+      "losses": 1
+    },
+    "preregistered_decimal_retry": {
+      "tasks": 206,
+      "eligible": 15,
+      "original": 20,
+      "with_retry": 21,
+      "gains": 1,
+      "losses": 0,
+      "correct_alternative_retries": 1,
+      "scope": "Paired second-attempt policy replay on the preregistered 206 IDs, with real remaining budget. No Phase 2 measurement or ranking."
+    },
+    "local_model_review": {
+      "model": "Qwen3.8 27B Uncensored Q6_K via LM Studio on A40, separate stateless session",
+      "verified_replays": {
+        "total": 199,
+        "passed_controls": 42,
+        "rejected_queries": 157,
+        "reproduced": 199,
+        "reproduced_passes": 42,
+        "reproduced_rejections": 157,
+        "exclusions": {},
+        "ordered_rejections": 92,
+        "rejections_with_null_output": 25,
+        "positives_among_rejections": {
+          "null_sentinel": 0,
+          "null_equals_blank": 0,
+          "null_equals_zero": 0,
+          "same_rows_different_order": 7,
+          "canonical_decimal_after_stock_rounding": 12,
+          "both_empty": 0,
+          "alternate_plan_score": 2
+        },
+        "control_passes_retained": {
+          "null_sentinel": 42,
+          "null_equals_blank": 42,
+          "null_equals_zero": 42,
+          "canonical_decimal_after_stock_rounding": 42,
+          "alternate_plan_score": 42
+        },
+        "candidate_changed_with_plan": 19,
+        "reference_changed_with_plan": 14,
+        "notes": "One first accepted Phase 1 query per passing ID and last explicitly result-rejected Phase 1 query per mismatch ID. Stock normalisation of PostgreSQL results and SQL used. Each changed comparison is diagnostic only.",
+        "review_model": "qwen3.8-27b-uncensored"
+      },
+      "output_type_probe_replay": {
+        "considered": 157,
+        "budget_at_least_four": 69,
+        "probed": 68,
+        "with_floating_output": 29,
+        "render_only_accepted": 0,
+        "accepted_after_output_only_cast": 9,
+        "note": "Retrospective isolated Phase 1 submissions; render-only SQL controls. The original candidate never executed the policy."
+      },
+      "forward_output_type_probe": {
+        "planned": 160,
+        "probes": 94,
+        "typed_retries": 28,
+        "accepted_typed_retries": 2,
+        "gains": 2,
+        "losses": 1,
+        "baseline_phase1": 12,
+        "interpretation": "Replay of substituting a second proposal on a fixed first-rejection prefix, not an end-to-end rerun. No assumption about later agent behaviour following a probe on non-floating outputs."
+      }
+    }
+  },
+  "first_submission_followup": {
+    "cohort_size": 12,
+    "complete_pairs": 12,
+    "valid_episodes": 24,
+    "complete": true,
+    "scores": {
+      "all": {
+        "first": {
+          "n": 12,
+          "original": 9,
+          "modified": 10,
+          "gains": 2,
+          "regressions": 1,
+          "net": 1,
+          "p": 1.0
+        },
+        "final": {
+          "n": 12,
+          "original": 9,
+          "modified": 10,
+          "gains": 2,
+          "regressions": 1,
+          "net": 1,
+          "p": 1.0
+        }
+      },
+      "table": {
+        "first": {
+          "n": 9,
+          "original": 6,
+          "modified": 7,
+          "gains": 2,
+          "regressions": 1,
+          "net": 1,
+          "p": 1.0
+        },
+        "final": {
+          "n": 9,
+          "original": 6,
+          "modified": 7,
+          "gains": 2,
+          "regressions": 1,
+          "net": 1,
+          "p": 1.0
+        }
+      },
+      "scalar": {
+        "first": {
+          "n": 3,
+          "original": 3,
+          "modified": 3,
+          "gains": 0,
+          "regressions": 0,
+          "net": 0,
+          "p": 1.0
+        },
+        "final": {
+          "n": 3,
+          "original": 3,
+          "modified": 3,
+          "gains": 0,
+          "regressions": 0,
+          "net": 0,
+          "p": 1.0
+        }
+      },
+      "formula": {
+        "first": {
+          "n": 4,
+          "original": 2,
+          "modified": 2,
+          "gains": 1,
+          "regressions": 1,
+          "net": 0,
+          "p": 1.0
+        },
+        "final": {
+          "n": 4,
+          "original": 2,
+          "modified": 2,
+          "gains": 1,
+          "regressions": 1,
+          "net": 0,
+          "p": 1.0
+        }
+      }
+    },
+    "terminal_screen": {
+      "default": {
+        "screen_size": 16,
+        "screen_successes": 0,
+        "gate": "closed",
+        "eligible": 188,
+        "scored": 16,
+        "valid_submissions": 0,
+        "accepted": 0,
+        "length": 16,
+        "verdicts": {
+          "no_safe_sql": 16
+        }
+      },
+      "direct": {
+        "screen_size": 16,
+        "screen_successes": 1,
+        "gate": "closed",
+        "eligible": 188,
+        "scored": 16,
+        "valid_submissions": 15,
+        "accepted": 1,
+        "length": 1,
+        "verdicts": {
+          "result_mismatch": 10,
+          "execution_error": 4,
+          "accepted": 1,
+          "no_safe_sql": 1
+        }
+      }
+    },
+    "exact_first_cast_replay": {
+      "changed": 25,
+      "original_recorded": 42,
+      "original": 42,
+      "candidate": 47,
+      "original_first": 39,
+      "candidate_first": 44,
+      "reproduced_every_original_verdict": 410,
+      "original_dispatches": 282,
+      "variant_dispatches": 281,
+      "tasks": 410,
+      "with_submissions": 208,
+      "final_gains": 6,
+      "final_losses": 1
+    },
+    "top10_query_count": 64,
+    "official_candidate_rank": null,
+    "official_submission_score": null,
+    "projection_transfer_second_controller_first_submission": {
+      "proposed": 336,
+      "probed": 333,
+      "changed": 72,
+      "baseline": 25,
+      "modified": 25,
+      "tasks": 410,
+      "gains": 5,
+      "regressions": 5,
+      "mcnemar_exact": 1
+    },
+    "projection_cluster_sensitivity": {
+      "databases": 22,
+      "difference_percentage_points": 2.1951219512195124,
+      "cluster_bootstrap_percentile_95": [
+        -0.48426150121065376,
+        5.339898465871198
+      ],
+      "paired_exact_database_sign_flip_p": 0.234375
+    },
+    "typed_projection_first_submission": {
+      "proposed": 208,
+      "probed": 173,
+      "changed": 56,
+      "baseline": 39,
+      "modified": 48,
+      "tasks": 410,
+      "gains": 13,
+      "regressions": 4,
+      "mcnemar_exact": 0.049041748046875
+    },
+    "typed_projection_fixed_trajectory_phase1": {
+      "tasks": 410,
+      "baseline": 42,
+      "candidate": 51,
+      "newly_unaffordable": 11,
+      "no_counterfactual_continuation": 4,
+      "gains": 13,
+      "regressions": 4,
+      "reasons": {
+        "no intervention": 237,
+        "archived trajectory exhausted": 110,
+        "accepted": 48,
+        "changed rejection at original success": 4,
+        "wallet closed": 8,
+        "next observation unaffordable": 3
+      }
+    }
+  },
+  "bird_interact_first_submission_full": {
+    "tasks": 410,
+    "phase1": 60,
+    "phase2": 31,
+    "first": 51,
+    "submitted": 231,
+    "pass_rate": 14.634146341463415,
+    "prior_phase1": 42,
+    "gains": 30,
+    "regressions": 12,
+    "net": 18,
+    "exact_mcnemar": 0.007915897334896727,
+    "top10_threshold": 64,
+    "rank_if_inserted": 11,
+    "display_rows": 26,
+    "official_rank": null,
+    "total_submissions": 356,
+    "total_replayed": 356,
+    "disagreements": [],
+    "targeted_questions": 9,
+    "first_type_checks": 184,
+    "table": {
+      "n": 282,
+      "before": 11,
+      "after": 19
+    },
+    "scalar": {
+      "n": 128,
+      "before": 31,
+      "after": 41
+    },
+    "gpu_counts": {
+      "L40S": 289,
+      "A40": 121
+    },
+    "phase1_transitions": {
+      "no_submission": {
+        "no_submission": 129,
+        "wrong_sql": 64,
+        "passed": 9
+      },
+      "wrong_sql": {
+        "no_submission": 43,
+        "wrong_sql": 102,
+        "passed": 21
+      },
+      "passed": {
+        "no_submission": 7,
+        "wrong_sql": 5,
+        "passed": 30
+      }
+    },
+    "clustered_delta_pp_95": [
+      1.214,
+      8.088
+    ],
+    "cluster_bootstrap": {
+      "replicates": 12000,
+      "seed": 31419,
+      "resampling_unit": "whole database",
+      "database_count": 22
+    },
+    "hidden_knowledge": {
+      "original": 32,
+      "phase1": 41,
+      "first": 35,
+      "prior_first": 29,
+      "n": 302
+    },
+    "evaluation_date": "2026-12-05",
+    "phase1_glossary_use": {
+      "action": "get_all_column_meanings during Phase 1",
+      "groups": [
+        {
+          "baseline_read": false,
+          "candidate_read": false,
+          "questions": 105,
+          "baseline_pass": 24,
+          "candidate_pass": 33,
+          "gains": 13,
+          "losses": 4
+        },
+        {
+          "baseline_read": false,
+          "candidate_read": true,
+          "questions": 58,
+          "baseline_pass": 6,
+          "candidate_pass": 6,
+          "gains": 2,
+          "losses": 2
+        },
+        {
+          "baseline_read": true,
+          "candidate_read": false,
+          "questions": 60,
+          "baseline_pass": 4,
+          "candidate_pass": 14,
+          "gains": 11,
+          "losses": 1
+        },
+        {
+          "baseline_read": true,
+          "candidate_read": true,
+          "questions": 187,
+          "baseline_pass": 8,
+          "candidate_pass": 7,
+          "gains": 4,
+          "losses": 5
+        }
+      ],
+      "interpretation": "Both configurations used the same catalog. Tool use was selected during each interaction. These paired groups describe observed behavior."
+    },
+    "resumption": {
+      "checkpoint_untouched": 398,
+      "checkpoint_sha256": "27f8150e16119c5f7d70a4453db4dac7f87c6f0b983c936250be2ca5db82b9cb",
+      "resumed_ids": [
+        "exchange_traded_funds_13",
+        "households_17",
+        "households_19",
+        "households_20",
+        "households_4",
+        "mental_health_6",
+        "reverse_logistics_2",
+        "reverse_logistics_9",
+        "solar_panel_14",
+        "solar_panel_20",
+        "sports_events_10",
+        "virtual_idol_9"
+      ],
+      "resumed_phase1": 0,
+      "resumed_first_sql": 0,
+      "resumed_phase2": 0,
+      "status": "complete",
+      "reason_for_resumption": "12 initial attempts were interrupted by the user simulator provider key limit. Only interrupted episodes were repeated.",
+      "hardware": "same NVIDIA L40S pod used in the original run",
+      "original_frozen_manifest_sha256": "1713ebbb7f07f533a3f606db02601dde351d9914df54ec7d786225b818a105e3",
+      "database_initialization_errors_excluded": 20,
+      "simulator_startup_check": "An initial simulator model alias mismatch was corrected before the resumed run produced its first score.",
+      "submitted_sql_in_resumed_episodes": 5
+    }
+  },
+  "bird_interact_deepseek_full": {
+    "date": "2026-12-05",
+    "benchmark": "BIRD-Interact Full Query",
+    "filter": {
+      "dataset": "full",
+      "category": "query",
+      "testMode": "stress",
+      "interactionMode": "a-interact",
+      "metric": "a-Phase1",
+      "dbSetup": "raw"
+    },
+    "adk_revision": "451fe2c3518ee1cf908d8139e2913483bd519381",
+    "configuration": {
+      "selected": "seekpro",
+      "selected_by": "author after paired pilot",
+      "model": "deepseek/deepseek-v4-pro-0813",
+      "provider": "baidu/fp8",
+      "simulator": "anthropic/claude-haiku-4.5",
+      "official_rank": null,
+      "target_phase1": 66
+    },
+    "totals": {
+      "n": 410,
+      "first": 48,
+      "phase1": 64,
+      "phase2": 42,
+      "submitted": 304,
+      "sql_replayed": 638
+    },
+    "outside_selection": {
+      "n": 398,
+      "first": 47,
+      "phase1": 61,
+      "phase2": 41,
+      "submitted": 294,
+      "sql_replayed": 615
+    },
+    "selection_rerun": {
+      "n": 12,
+      "first": 1,
+      "phase1": 3,
+      "phase2": 1,
+      "submitted": 10,
+      "sql_replayed": 23
+    },
+    "phase1_percent": 15.609756097560975,
+    "target": 66,
+    "target_margin": -2,
+    "previous_qwen": {
+      "phase1": 60,
+      "gains": 28,
+      "losses": 24,
+      "net": 4,
+      "cluster_bootstrap_delta_pp_95": [
+        -2.81,
+        4.76
+      ],
+      "bootstrap_method": "10,000 paired resamples of the 22 databases with replacement, pooled task rate, seed 20261205, percentile interval."
+    },
+    "no_sql": 106,
+    "submitted_without_phase1": 240,
+    "comparison": {
+      "snapshot_rank": 10,
+      "display_entries": 26,
+      "official_rank": null,
+      "exact_ties": 1,
+      "ninth_model": "GPT-5",
+      "ninth_percent": 15.61,
+      "minimum_strictly_above_ninth": 65,
+      "gap_to_ninth_pp": -0.00024390243902416842,
+      "nvidia_phase1": 172,
+      "nvidia_phase2": 102,
+      "source": "https://bird-interact.github.io/script/task-category-results.js?v=20261203",
+      "source_sha256": "942e7e3e9ac23382ea36aa0795103d084da548436aebbc9feacb2155976ee8fe"
+    },
+    "usage": {
+      "actor_calls": 1759,
+      "simulator_calls": 642,
+      "actor_usd": 2.54644077864,
+      "simulator_usd": 3.763783,
+      "total_usd": 6.31022377864,
+      "actor_generation_stops": {
+        "stop": 1086,
+        "length": 673
+      },
+      "scope": "Sum of receipts returned by the two model endpoints during the Full run, including interrupted attempts that returned receipts. Failed requests without receipts cannot be assigned a model-level cost."
+    },
+    "audit": {
+      "episodes": 410,
+      "submit_verdicts": 638,
+      "disagreements": 0,
+      "interrupted_attempts": 168,
+      "preserved_at_first_interruption": 242,
+      "restarted_after_first_interruption": 168
+    },
+    "pilot_full_relation": "All 410 sessions were fresh. The 398 outside actor selection had featured in earlier project evaluations.",
+    "output_type": {
+      "scalar": {
+        "n": 128,
+        "first": 32,
+        "phase1": 38,
+        "phase2": 27,
+        "submitted": 108,
+        "sql_replayed": 239,
+        "previous_qwen_phase1": 41
+      },
+      "table": {
+        "n": 282,
+        "first": 16,
+        "phase1": 26,
+        "phase2": 15,
+        "submitted": 196,
+        "sql_replayed": 399,
+        "previous_qwen_phase1": 19
+      }
+    }
+  },
+  "bird_interact_deepseek_recovery": {
+    "date": "2026-12-05",
+    "benchmark": "BIRD-Interact Full Query Stress a-Interact",
+    "agent": "DeepSeek V4 Pro 0813, Baidu FP8",
+    "simulator": "Claude Haiku 4.5, Anthropic",
+    "totals": {
+      "n": 410,
+      "first": 57,
+      "phase1": 82,
+      "phase2": 58,
+      "submitted": 396,
+      "sql_replayed": 1112
+    },
+    "percent": 20.0,
+    "target": 66,
+    "target_margin": 16,
+    "baseline_phase1": 64,
+    "baseline_first": 48,
+    "baseline_phase2": 42,
+    "phase1_gains": 35,
+    "phase1_losses": 17,
+    "net": 18,
+    "database_bootstrap_delta_pp_95": [
+      0.75,
+      8.33
+    ],
+    "inspected": {
+      "n": 24,
+      "first": 5,
+      "phase1": 11,
+      "phase2": 10,
+      "submitted": 24,
+      "sql_replayed": 67
+    },
+    "outside_inspection": {
+      "n": 386,
+      "first": 52,
+      "phase1": 71,
+      "phase2": 48,
+      "submitted": 372,
+      "sql_replayed": 1045
+    },
+    "earlier_gains_retained": {
+      "n": 28,
+      "first": 13,
+      "phase1": 17,
+      "phase2": 13,
+      "submitted": 28,
+      "sql_replayed": 74
+    },
+    "output": {
+      "scalar": {
+        "n": 128,
+        "first": 37,
+        "phase1": 53,
+        "phase2": 41,
+        "submitted": 127,
+        "sql_replayed": 365
+      },
+      "table": {
+        "n": 282,
+        "first": 20,
+        "phase1": 29,
+        "phase2": 17,
+        "submitted": 269,
+        "sql_replayed": 747
+      }
+    },
+    "no_submission": 14,
+    "rejected_only": 314,
+    "comparison": {
+      "snapshot_rank": 6,
+      "display_entries": 26,
+      "tied": [],
+      "ninth_model": "GPT-5",
+      "ninth_percent": 15.61,
+      "nvidia": 172,
+      "official_rank": null,
+      "source": "https://bird-interact.github.io/script/task-category-results.js?v=20261203",
+      "sha256": "942e7e3e9ac23382ea36aa0795103d084da548436aebbc9feacb2155976ee8fe"
+    },
+    "usage": {
+      "actor_usd": 3.84171352488,
+      "sim_usd": 3.958932,
+      "total_usd": 7.80064552488,
+      "actor_calls": 2351,
+      "simulator_calls": 668,
+      "expanded_calls": 704,
+      "expanded_normal_stop": 580,
+      "length": 855
+    },
+    "replay_verdicts": 1112,
+    "disagreements": 0,
+    "interrupted_attempts": 54,
+    "scope": "One fresh run on 410 previously evaluated tasks. Twenty-four previous regressions informed development. The other 386 were outside this diagnostic subset, not a held-out test set.",
+    "receipts_scope": "Returned receipts, including any from interrupted episodes. Model output can vary between runs.",
+    "verified_type_repair": {
+      "tried": 86,
+      "passed": 6,
+      "passed_on_inspected": 3
+    },
+    "final_phase1_failure_modes": {
+      "projection_width": 94,
+      "values": 115,
+      "row_set_size": 69,
+      "execution_error": 17,
+      "order_only": 9,
+      "no_submission": 14,
+      "empty_candidate": 5,
+      "reference_execution": 5
+    },
+    "normalization_checks": {
+      "reference_raw_executes_but_normalized_fails": 5,
+      "candidate_raw_executes_of_normalized_execution_errors": 14,
+      "normalized_candidate_execution_errors": 17,
+      "scoring_unchanged": true
+    },
+    "diagnostic_checkpoint_94": {
+      "observed": {
+        "values": 32,
+        "projection_width": 21,
+        "row_set_size": 12,
+        "execution_error": 1,
+        "order_only": 2,
+        "no_submission": 2
+      },
+      "single_element_or_rebound_clause": 4,
+      "single_element_trials": 4416,
+      "single_clause": 5,
+      "paired_clause": 3,
+      "column_mapping": 3,
+      "type_cast": 1,
+      "normalization": 1,
+      "demonstrated_cases": 15,
+      "attempts_compared": 194,
+      "precision_tolerance_only": 1,
+      "drop_limit_pass": 0
+    }
+  }
+}

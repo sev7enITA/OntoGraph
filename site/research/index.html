@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101419">
+  <title>Research and evidence | OnToGraPh</title>
+  <meta name="description" content="OnToGraPh publications, text-to-SQL benchmarks, and experiments on applying and withdrawing business rules.">
+  <link rel="canonical" href="https://openontograph.org/research/">
+  <link rel="alternate" hreflang="en" href="https://openontograph.org/research/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/research/">
+  <link rel="alternate" hreflang="x-default" href="https://openontograph.org/research/">
+  <link rel="icon" type="image/png" href="/assets/icon.png">
+  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="stylesheet" href="/assets/research.css?v=5">
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="research-head"><div class="wrap">
+    <a href="/"><img src="/assets/on-tograph-logo.png" alt="OnToGraPh · Home" width="126" height="30"></a>
+    <nav><a href="/research/" lang="en" hreflang="en" aria-current="page">English</a><a href="/zh/research/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></nav>
+  </div></header>
+  <main class="wrap research-main" id="content">
+    <div class="research-overview">
+      <div class="research-intro">
+        <h1>Research and evidence</h1>
+        <p>See how versioned definitions affect text-to-SQL and what changes when applications put a rule into effect.</p>
+        <nav class="research-nav" aria-label="On this page"><a href="/research/paired-sql-agents/">Paired SQL-agent study</a><a href="#sql">Benchmarks</a><a href="#method">How we test</a><a href="#rank-preview">Leaderboards</a><a href="#papers">Publications</a></nav>
+      </div>
+      <figure class="main-chart" aria-labelledby="mini-dev-title">
+        <p class="study-meta">Local benchmark · 500 questions</p>
+        <h2 id="mini-dev-title">BIRD Mini-Dev execution</h2>
+        <p class="chart-subtitle">Correct queries on the same SQLite tasks</p>
+        <ul class="chart-bars">
+          <li class="bar-focus">
+            <span class="bar-name">OnToGraPh</span>
+            <span class="bar-track" aria-hidden="true"><span style="--size: 0.77500"></span></span>
+            <span class="bar-value">6.2% <small>31/500</small></span>
+          </li>
+          <li>
+            <span class="bar-name">NVIDIA native agent</span>
+            <span class="bar-track" aria-hidden="true"><span style="--size: 0.85000"></span></span>
+            <span class="bar-value">6.8% <small>34/500</small></span>
+          </li>
+          <li>
+            <span class="bar-name">Flat source descriptions</span>
+            <span class="bar-track" aria-hidden="true"><span style="--size: 0.82500"></span></span>
+            <span class="bar-value">6.6% <small>33/500</small></span>
+          </li>
+          <li>
+            <span class="bar-name">NVIDIA catalog descriptions</span>
+            <span class="bar-track" aria-hidden="true"><span style="--size: 0.67500"></span></span>
+            <span class="bar-value">5.4% <small>27/500</small></span>
+          </li>
+          <li>
+            <span class="bar-name">Schema alone</span>
+            <span class="bar-track" aria-hidden="true"><span style="--size: 0.50000"></span></span>
+            <span class="bar-value">4.0% <small>20/500</small></span>
+          </li>
+        </ul>
+        <div class="chart-axis" aria-label="Execution accuracy, scale from 0% to 8%"><span>0%</span><span>4%</span><span>8%</span></div>
+        <figcaption>OnToGraPh vs NVIDIA native · −0.60 percentage points (95% interval: −3.87 to +3.04).</figcaption>
+      </figure>
+    </div>
+
+    <section id="paired-sql-agents"><h2><a href="/research/paired-sql-agents/">BIRD-Interact SQL agents compared</a></h2><p>BIRD-Interact is the benchmark. Claude Opus 5.5 is the model reference. On our 12 questions Opus solved 5, Kimi and DeepSeek Pro 3 each, Flash 2 and GLM 1. Qwen 27B has two scored episodes. All local arms used Haiku 4.5 as the user simulator.</p></section>
+    <section id="sql" aria-labelledby="sql-title">
+      <h2 id="sql-title">Text-to-SQL results</h2>
+      <div class="research-benchmarks">
+        <figure class="secondary-chart" aria-labelledby="spider-title">
+          <p class="study-meta">Spider Dev · 60 questions across 20 databases</p>
+          <h3 id="spider-title">A smaller prompt on new databases</h3>
+          <ul class="chart-bars">
+          <li class="bar-focus">
+            <span class="bar-name">Compact adapter with repair</span>
+            <span class="bar-track" aria-hidden="true"><span style="--size: 0.71667"></span></span>
+            <span class="bar-value">43/60</span>
+          </li>
+          <li>
+            <span class="bar-name">Flat descriptions with repair</span>
+            <span class="bar-track" aria-hidden="true"><span style="--size: 0.70000"></span></span>
+            <span class="bar-value">42/60</span>
+          </li>
+          <li>
+            <span class="bar-name">Previous adapter</span>
+            <span class="bar-track" aria-hidden="true"><span style="--size: 0.65000"></span></span>
+            <span class="bar-value">39/60</span>
+          </li>
+          </ul>
+          <figcaption>The compact adapter answered 43 of 60 questions correctly and used 59.8% fewer prompt tokens than the previous adapter, including retries. The 95% interval for the improvement spans −1.67 to +15.00 percentage points.</figcaption>
+        </figure>
+        <figure class="secondary-chart" aria-labelledby="retrieval-title">
+          <p class="study-meta">BIRD Mini-Dev · top three, all required tables</p>
+          <h3 id="retrieval-title">Getting the right tables</h3>
+          <ul class="chart-bars">
+          <li class="bar-focus">
+            <span class="bar-name">OnToGraPh</span>
+            <span class="bar-track" aria-hidden="true"><span style="--size: 0.61800"></span></span>
+            <span class="bar-value">309/500</span>
+          </li>
+          <li>
+            <span class="bar-name">NVIDIA catalog ranking</span>
+            <span class="bar-track" aria-hidden="true"><span style="--size: 0.60000"></span></span>
+            <span class="bar-value">300/500</span>
+          </li>
+          </ul>
+          <figcaption>On retained BIRD Dev questions that required a single table, the top result covered 193 of 262 for OnToGraPh and 163 of 262 for the NVIDIA catalog ranking.</figcaption>
+        </figure>
+      </div>
+      <aside class="research-followup" aria-labelledby="followup-title">
+        <strong class="followup-score">29/39 each</strong>
+        <div><h3 id="followup-title">Join and counting guidance</h3><p>The variants tied on 39 further Spider Dev questions. Explicit keys and counting guidance used 25.3% more prompt tokens.</p></div>
+      </aside>
+      <details class="research-details">
+        <summary>Full results, loss audit and limitations</summary>
+        <table class="research-table">
+    <thead><tr><th scope="col">Study</th><th scope="col">Observed result</th><th scope="col">Endpoint</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Versioned definitions</th><td>17 vs 8 of 30<br>26 vs 16 of 30</td><td>Current vs historical definitions on authored tasks, with two local models.</td></tr>
+      <tr><th scope="row">BIRD Mini-Dev execution</th><td>31 vs 34 of 500</td><td>OnToGraPh vs native NVIDIA Auto Ontology. With a common generator, OnToGraPh scored 31, the NVIDIA descriptions 27, flat source descriptions 33 and schema alone 20.</td></tr>
+      <tr><th scope="row">BIRD Mini-Dev retrieval</th><td>309 vs 300 of 500</td><td>All required tables among the first three candidates. Compares OnToGraPh with a local ranking from NVIDIA catalog vectors.</td></tr>
+      <tr><th scope="row">BIRD Dev retrieval follow-up</th><td>193 vs 163 of 262</td><td>Top-one coverage for retained single-table questions. The 95% database-cluster interval was −4.08 to +24.93 percentage points.</td></tr>
+      <tr><th scope="row">Spider Dev adapter transfer</th><td>43 vs 39 of 60</td><td>Compact OnToGraPh with repair vs its previous adapter. The flat-description control with the same repair scored 42.</td></tr>
+      <tr><th scope="row">Spider Dev join and counting follow-up</th><td>29 vs 29 of 39</td><td>Declared keys and counting-grain guidance vs the compact adapter. Both used the same compiler retry.</td></tr>
+      <tr><th scope="row">BIRD-Interact clarification-aware glossary</th><td>0 vs 0 of 6</td><td>Phase 1 success at the first scored submission. Both arms received the glossary after clarification. The treatment used the reply to select definitions.</td></tr>
+    </tbody>
+  </table>
+  <h3>What changed after the loss audit</h3>
+  <p>For the 22 questions solved only by native NVIDIA, ten OnToGraPh queries encountered SQLite errors, one timed out and eleven returned a different result. We made the glossary projection more compact and allowed one retry after a compilation error. On 60 questions across 20 Spider databases, prompt tokens fell by 59.8% and the execution difference versus the old adapter was +6.67 percentage points (95% interval −1.67 to +15.00). The primary scorer and an independent SQLite replay agreed on all 360 outcomes.</p>
+  <p>The NVIDIA comparison and the Spider transfer study have different cohorts. Spider measures the adapter revision against controls and contains no new native NVIDIA run. The BIRD and Spider results here come from local evaluations. Official benchmark rankings are maintained by their respective organizers.</p>
+  <p>On 39 further questions from the same 20 Spider databases, declared keys and counting guidance gained two answers, lost two and used 25.3% more prompt tokens. One newly correct answer matched the reference on the benchmark snapshot while calculating the wrong flight count. A synthetic counterexample reproduced the discrepancy. We retained the compact adapter as the baseline for further work.</p>
+  <p><a href="https://github.com/NVIDIA/auto-ontology">NVIDIA Auto Ontology</a> · <a href="https://github.com/bird-bench/mini_dev">BIRD Mini-Dev</a> · <a href="https://yale-lily.github.io/spider">Spider</a> · <a href="https://bird-interact.github.io/">BIRD-Interact</a> · <a href="https://beaverbench.github.io/">BEAVER</a></p>
+      </details>
+    </section>
+
+    <section id="method" aria-labelledby="method-title">
+      <h2 id="method-title">How we test</h2>
+      <ol class="research-workflow" role="list">
+        <li><strong>Freeze scope</strong><span>Fix the questions, dataset and configuration in advance.</span></li>
+        <li><strong>Build context</strong><span>Use versioned definitions and verified links to physical columns.</span></li>
+        <li><strong>Generate SQL</strong><span>Record the output from each candidate configuration.</span></li>
+        <li><strong>Score and replay</strong><span>Compare results with the reference and replay them independently.</span></li>
+      </ol>
+    </section>
+
+    <section id="latest-full-query"><h2 id="deepseek-recovery">DeepSeek V4 Pro after rejected SQL</h2><p>The revised OnToGraPh adapter with DeepSeek V4 Pro and Haiku 4.5 solved 82/410 in Phase 1 (20.00%), including 57 on the first SQL submission, and 58/410 in Phase 2. All sessions ran afresh. The target was 66 correct answers (+16 relative to target).</p><p>The measured Phase 1 score places 6 of 26 alongside the 25 published Raw DB entries. The original ninth entry, GPT-5, reported 15.61%. NVIDIA scored 172/410 with Opus 5.5 in both roles. BIRD determines the official category and placement.</p><p>Among 24 tasks previously solved by Qwen and missed by DeepSeek, five had no DeepSeek submission. Of the 19 first proposals we could compare, five had a different number of columns, two returned a different observed result length, and twelve differed in displayed values or ordering. Separately, a decimal projection alone rescued three first proposals in offline replay. Each original episode could afford the check and another submission.</p><p>After a first rejection, the adapter can spend coins to check output types or inspect the query result while reserving enough for another submission. After a length-truncated generation, the next call in the same session has a 6,000-token ceiling instead of 3,000.</p><p>The revised run solved 11/24 inspected tasks and 71/386 other tasks. It retained 17/28 earlier gains over Qwen. Compared with the preceding DeepSeek run, 35 failures became successes and 17 successes became failures. All 410 tasks had appeared in earlier project evaluations. Fresh databases reproduced all 1112 SQL verdicts. Returned inference receipts totalled USD 7.8006. In the first 94 audited episodes, 24 passed. Among 70 failures the final proposal had different values in 32, a different column count in 21, a different number of distinct rows in 12, and only the wrong order in two. One failed to execute and two episodes produced no submission. We examined 194 rejected proposals on this timing-selected subset. On five Full tasks the reference SQL executed before official normalization and failed with a syntax error afterwards. All 410 tasks and their original scores remain in the comparison.</p><p><a href="/research/deepseek-recovery/regressions.csv">24 case diagnoses</a> · <a href="/research/deepseek-recovery/episodes.csv">410 paired outcomes</a> · <a href="/research/deepseek-recovery/results.json">Results and costs</a> · <a href="/research/deepseek-recovery/validation-source.zip">Validation source</a> · <a href="/research/ontograph-text-to-sql.pdf?v=recovery-20261205">Full paper (PDF)</a> · <a href="/research/deepseek-recovery/paper-source.zip">Paper source (LaTeX)</a> · <a href="/research/deepseek-recovery/checkpoint94.csv">94-task diagnostic audit</a></p><p>The benchmark evaluates the complete SQL agent. The reusable part of OnToGraPh gives an application definitions from a specific release for the database columns it is allowed to see. <a href="https://github.com/sev7enITA/OntoGraph/blob/bird-interact-recovery-2026-12-05/docs/BIRD-VALIDATION.md">Reviewer guide and tagged source</a>.</p></section>
+    <section id="deepseek-first-full"><h2>DeepSeek V4 Pro on all 410 Full Query tasks</h2><p>With Haiku 4.5 simulating the user, OnToGraPh and DeepSeek V4 Pro solved 64/410 in Phase 1 (15.61%), including 48 at the first SQL submission. The system completed Phase 2 on 42/410. The target was 66 correct answers (-2 relative to target).</p><p>The measured Phase 1 score places 10 of 26 alongside 25 published entries. The ninth entry, GPT-5, scored 15.61%. NVIDIA solved 172/410 using Opus 5.5 for both roles. The comparison uses the Raw DB view. BIRD determines the database-setup category and official placement. At two decimal places the score matches GPT-5, GLM-4.7. The insertion uses the precision available in the source. GLM-4.7 also solved 64/410. One additional success would exceed the published ninth-place score.</p><p>All sessions started fresh. The agent solved 3/12 on the questions used for model selection and 61/398 on the other questions. Earlier project evaluations had used those 398. Fresh database copies reproduced all 638 submission verdicts. After a network interruption, 242 scored episodes were preserved by hash and the remaining 168 restarted.</p><p>Returned inference receipts recorded USD 2.5464 for the agent and USD 3.7638 for the simulator, totalling USD 6.3102. Against the earlier 60/410 Qwen configuration, 28 questions changed from failure to success and 24 from success to failure. DeepSeek solved 26/282 table-output questions and 38/128 scalar questions. Against Qwen, first-submission successes changed from 51 to 48 and Phase 2 successes from 31 to 42.</p><p><a href="/research/deepseek-full/episodes.csv">Per-question outcomes (CSV)</a> · <a href="/research/deepseek-full/results.json">Results and costs (JSON)</a> · <a href="/research/deepseek-full/validation-source.zip">Validation source</a> · <a href="/research/ontograph-text-to-sql.pdf">Full paper (PDF)</a> · <a href="/research/deepseek-full/paper-source.zip">Paper source (LaTeX)</a></p></section>
+    <section id="qwen-first-submission-full"><h2>Earlier Qwen evaluation on 410 tasks</h2><p>All 410 official questions ran from fresh sessions with the submitted Qwen weights and Haiku 4.5 simulator. The candidate solved 60/410 in Phase 1, 51/410 at the first submission, and 31/410 in Phase 2. Compared with the submitted configuration, 30 cases improved and 12 regressed. Fresh databases reproduced all 356 submission verdicts. The tenth published score was 64/410 and NVIDIA scored 172/410.</p><p>After the simulator credit limit was restored, the 12 interrupted episodes ran again and 0 passed Phase 1. Hashes confirmed the original 398 scored sessions were unchanged.</p></section>
+    <section id="first-submission-study" aria-labelledby="first-submission-title">
+      <h2 id="first-submission-title">What changed before the first SQL submission?</h2><p>The submitted agent and a version with explicit instructions on row grain, missing formulas and sorting answered the same new questions on three familiar schemas. We froze 12 questions and alternated the order of the two versions. Both used the same Qwen 27B and Haiku 4.5 simulator. PostgreSQL independently re-scored every submitted query.</p>
+      <div class="rank-container" tabindex="0"><table class="rank-table"><caption>Paired author-written questions (12/12)</caption>
+      <thead><tr><th scope="col">Outcome</th><th scope="col">Submitted adapter</th><th scope="col">Revised adapter</th></tr></thead>
+      <tbody><tr><th scope="row">First submission</th><td>9/12</td><td>10/12</td></tr>
+      <tr><th scope="row">End of Phase 1</th><td>9/12</td><td>10/12</td></tr></tbody></table></div>
+      <h3>Re-scoring the 410 archived episodes</h3><p>Changing explicit single-precision casts to decimal on the first submitted query gave 47/410 correct final answers with subsequent proposals held fixed. The original scored 42/410. Six cases improved and one regressed (exact paired p = 0.125). Five gains came from one database. The published Top 10 threshold was 64/410.</p><p>A second adapter pays one coin to inspect the proposed output types before submitting. Only floating-point result columns are converted. It inspected 173 queries and changed 56. First submissions improved from 39 to 48 correct. With further proposals held fixed and the extra coin charged, final Phase 1 success changed from 42 to 51 out of 410 (13 gains and four regressions). The remaining gap to the published tenth-place score was 13 questions in this replay. Resampling the 22 databases gave a 95% interval from −0.48 to +5.34 percentage points for the Phase 1 change. On the second, previously evaluated GPU controller, the same policy left the first-submission total at 25/410 (five gains and five regressions). Live choices after changed feedback remain unmeasured.</p><p>Of 202 episodes without a submission, 197 matched a provider length stop and 188 still had three coins to submit. A single terminal query based on the observations the agent had already acquired recovered 0/16 with default decoding and 1/16 with reasoning disabled. Both tests used archived prefixes and fresh PostgreSQL scoring. These replays have no leaderboard placement.</p><figure class="secondary-chart"><figcaption>Where generation stopped</figcaption>
+        <p><label>16,384-token context window <meter min="0" max="197" value="146">146/197</meter></label> 146/197</p>
+        <p><label>4,096-token output allowance <meter min="0" max="197" value="51">51/197</meter></label> 51/197</p>
+      </figure>
+    </section>
+
+    <section id="rank-preview" aria-labelledby="rank-title">
+      <h2 id="rank-title">Benchmark leaderboards</h2>
+      <p class="rank-description">The measured Phase 1 score places 6 of 26 alongside the 25 published Raw DB entries. The original ninth entry, GPT-5, reported 15.61%. NVIDIA scored 172/410 with Opus 5.5 in both roles. BIRD determines the official category and placement.</p>
+      <p class="rank-local-note">Our local scores are 31/500 on BIRD Mini-Dev and 43/60 on Spider Dev. BIRD-Interact Full Query and BEAVER Setting 0 are separate evaluations.</p>
+      <div class="rank-heading">
+        <h3 id="bird-interact-ranks">BIRD-Interact Full Query</h3>
+        <div class="rank-table-meta"><p>Full · Query · a-Interact · Stress · Raw DB · 410 tasks · ranked by Phase 1 success rate</p><a href="https://bird-interact.github.io/?category=query&amp;dataset=full&amp;testMode=stress&amp;interactionMode=a-interact&amp;performance=success-rate">Official leaderboard</a></div>
+      </div>
+      <div class="rank-container" role="region" aria-label="BIRD-Interact Full Query standings" tabindex="0">
+        <table class="rank-table rank-table-bird" aria-labelledby="bird-interact-ranks">
+          <thead><tr><th scope="col">Rank</th><th scope="col">Model / method</th><th scope="col">Institute</th><th scope="col">Link</th><th scope="col">Date</th><th scope="col">User simulator</th><th scope="col">Efficiency</th><th scope="col">Phase 1</th><th scope="col">Phase 2</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><th scope="row">NVIDIA Auto-Ontology<small>Claude-Opus-5.5 · Verified</small></th><td>NVIDIA</td><td><a href="https://github.com/NVIDIA/auto-ontology">Project</a></td><td>2026-11-11</td><td>Claude-Opus-5.5</td><td>N/A</td><td>41.95%</td><td>24.88%</td></tr>
+            <tr><td>2</td><th scope="row">AIDBS-DataAgent</th><td>Alibaba Cloud DMS Team</td><td><a href="https://aidbs.console.aliyun.com/">Project</a></td><td>2026-10-27</td><td>GPT-5.6-Luna</td><td>N/A</td><td>37.07%</td><td>23.41%</td></tr>
+            <tr><td>3</td><th scope="row">Quick-BlendedIntelligence</th><td>AWS Quick Science</td><td><a href="https://www.amazon.science/">Project</a></td><td>2026-09-15</td><td>Claude-Haiku-4-5</td><td>N/A</td><td>31.71%</td><td>17.32%</td></tr>
+            <tr><td>4</td><th scope="row">MERIT + GPT-5.4</th><td>Snowflake</td><td>—</td><td>2026-05-22</td><td>GPT-4o</td><td>N/A</td><td>26.10%</td><td>16.34%</td></tr>
+            <tr><td>5</td><th scope="row">MERIT + Claude-Opus-4.6</th><td>Snowflake</td><td>—</td><td>2026-05-22</td><td>Claude-Haiku-4-5</td><td>N/A</td><td>22.44%</td><td>16.10%</td></tr>
+            <tr class="rank-local-result"><td>6*</td><th scope="row">OnToGraPh<small>DeepSeek V4 Pro · recovery · author-evaluated candidate</small></th><td>—</td><td><a href="#latest-full-query">Evaluation</a></td><td>2026-12-05</td><td>Claude Haiku 4.5</td><td>—</td><td>20.00%</td><td>14.15%</td></tr>
+            <tr><td>7</td><th scope="row">Claude-Opus-4.6</th><td>Anthropic</td><td>—</td><td>2026-02-17</td><td>Claude-Haiku-4-5</td><td>N/A</td><td>19.51%</td><td>12.20%</td></tr>
+            <tr><td>8</td><th scope="row">Kimi-2.5</th><td>Moonshot AI</td><td>—</td><td>2026-02-17</td><td>Claude-Haiku-4-5</td><td>N/A</td><td>17.80%</td><td>9.76%</td></tr>
+            <tr><td>9</td><th scope="row">Claude-Sonnet-4</th><td>Anthropic</td><td>—</td><td>2025-08-22</td><td>GPT-4o</td><td>N/A</td><td>15.85%</td><td>8.05%</td></tr>
+            <tr><td>10</td><th scope="row">GPT-5</th><td>OpenAI</td><td>—</td><td>2025-08-22</td><td>GPT-4o</td><td>N/A</td><td>15.61%</td><td>10.98%</td></tr>
+            <tr><td>11</td><th scope="row">GLM-4.7</th><td>Z.ai</td><td>—</td><td>2026-02-17</td><td>Claude-Haiku-4-5</td><td>N/A</td><td>15.61%</td><td>8.29%</td></tr>
+            <tr><td>12</td><th scope="row">MiniMax-M2.1</th><td>MiniMax</td><td>—</td><td>2026-02-17</td><td>Claude-Haiku-4-5</td><td>N/A</td><td>13.17%</td><td>7.07%</td></tr>
+            <tr><td>13</td><th scope="row">O3-Mini</th><td>OpenAI</td><td>—</td><td>2025-08-22</td><td>GPT-4o</td><td>N/A</td><td>12.20%</td><td>5.85%</td></tr>
+            <tr><td>14</td><th scope="row">Claude-3.7-Sonnet</th><td>Anthropic</td><td>—</td><td>2025-08-22</td><td>GPT-4o</td><td>N/A</td><td>11.46%</td><td>5.61%</td></tr>
+            <tr><td>15</td><th scope="row">DeepSeek-Chat-V3.1</th><td>DeepSeek</td><td>—</td><td>2025-08-22</td><td>GPT-4o</td><td>N/A</td><td>10.49%</td><td>4.63%</td></tr>
+            <tr><td>15</td><th scope="row">Gemini-2-5-Pro</th><td>Google</td><td>—</td><td>2025-08-22</td><td>GPT-4o</td><td>N/A</td><td>10.49%</td><td>5.85%</td></tr>
+            <tr><td>17</td><th scope="row">GPT-4o<small>408 tasks</small></th><td>OpenAI</td><td>—</td><td>2025-08-22</td><td>GPT-4o</td><td>N/A</td><td>9.56%</td><td>5.15%</td></tr>
+            <tr><td>18</td><th scope="row">Qwen-3-235B<small>408 tasks</small></th><td>Qwen</td><td>—</td><td>2025-08-22</td><td>GPT-4o</td><td>N/A</td><td>8.82%</td><td>5.39%</td></tr>
+            <tr><td>19</td><th scope="row">Qwen3-Coder-30B</th><td>Qwen</td><td>—</td><td>2026-02-02</td><td>Claude-Haiku-4-5</td><td>N/A</td><td>8.78%</td><td>4.39%</td></tr>
+            <tr><td>20</td><th scope="row">Gemini-2.0-Flash<small>408 tasks</small></th><td>Google</td><td>—</td><td>2025-08-22</td><td>GPT-4o</td><td>N/A</td><td>8.09%</td><td>4.17%</td></tr>
+            <tr><td>21</td><th scope="row">Qwen-3-Coder-480B</th><td>Qwen</td><td>—</td><td>2025-08-22</td><td>GPT-4o</td><td>N/A</td><td>8.05%</td><td>3.90%</td></tr>
+            <tr><td>22</td><th scope="row">Qwen3-8B</th><td>Qwen</td><td>—</td><td>2026-02-02</td><td>Claude-Haiku-4-5</td><td>N/A</td><td>6.83%</td><td>2.93%</td></tr>
+            <tr><td>23</td><th scope="row">Llama-3.1-70B</th><td>Meta</td><td>—</td><td>2026-02-02</td><td>Claude-Haiku-4-5</td><td>N/A</td><td>6.10%</td><td>2.68%</td></tr>
+            <tr><td>24</td><th scope="row">Qwen3-14B</th><td>Qwen</td><td>—</td><td>2026-02-02</td><td>Claude-Haiku-4-5</td><td>N/A</td><td>5.61%</td><td>3.17%</td></tr>
+            <tr><td>25</td><th scope="row">Qwen3-32B</th><td>Qwen</td><td>—</td><td>2026-02-02</td><td>Claude-Haiku-4-5</td><td>N/A</td><td>4.88%</td><td>1.71%</td></tr>
+            <tr><td>26</td><th scope="row">Llama-3.1-8B<small>394 tasks</small></th><td>Meta</td><td>—</td><td>2026-02-02</td><td>Claude-Haiku-4-5</td><td>N/A</td><td>0.25%</td><td>0.25%</td></tr>
+          </tbody>
+        </table>
+      </div><div class="rank-container" tabindex="0"><table class="rank-table" id="ontograph-measured-configurations"><caption>Five complete OnToGraPh evaluations</caption><thead><tr><th scope="col">Author-evaluated configuration</th><th scope="col">User simulator</th><th scope="col">Phase 1</th><th scope="col">Phase 2</th><th scope="col">Position in snapshot</th></tr></thead><tbody><tr><th scope="row">Submitted</th><td>Haiku 4.5</td><td>42/410 · 10.24%</td><td>26/410 · 6.34%</td><td>16/26</td></tr><tr><th scope="row">Revised</th><td>Qwen 27B</td><td>31/410 · 7.56%</td><td>20/410 · 4.88%</td><td>21/26</td></tr><tr><th scope="row">First-submission candidate</th><td>Haiku 4.5</td><td>60/410 · 14.63%</td><td>31/410 · 7.56%</td><td>11/26</td></tr><tr><th scope="row">DeepSeek V4 Pro</th><td>Haiku 4.5</td><td>64/410 · 15.61%</td><td>42/410 · 10.24%</td><td>10/26</td></tr><tr><th scope="row">DeepSeek V4 Pro · recovery</th><td>Haiku 4.5</td><td>82/410 · 20.00%</td><td>58/410 · 14.15%</td><td>6/26</td></tr></tbody></table></div>
+      <aside class="research-followup" id="bird-cloud" aria-labelledby="bird-cloud-title">
+        <div class="research-progress"><strong class="followup-score">410/410</strong></div>
+        <div><h3 id="bird-cloud-title">Full Query evaluation and first-submission tests</h3><p>The revised OnToGraPh agent solved 31/410 in Phase 1 (7.56%), including 25 on its first submission, and 20/410 in Phase 2 (4.88%). The version submitted for validation used a Haiku 4.5 simulator and solved 42 and 26 respectively. Its measured Phase 1 score placed 16 of 26 in the same comparison.</p><p>The revised system used Qwen 27B as the agent and in a separate user-simulator session, with the numeric budget shown to the agent. Fresh database copies reproduced all 51 accepted phase submissions. NVIDIA used Opus 5.5 for both roles. The simulator and agent changes limit attribution to the ontology. BIRD determines track eligibility and official placement.</p><p>On 22 BIRD questions, first submissions passed 1 with the column glossary visible and 1 with it masked. Explicitly planning output columns passed 1, compared with 1 for direct generation. On a distinct sample of 21 recorded clarifications, refreshing column selection passed 1, compared with 2 using the original selection.</p><p>Changing only the SQL-generating model to Qwen3-Coder-Next solved 0 of 24 prespecified questions, compared with 0 for Qwen 27B. The paired comparison recorded 0 gains and 0 losses. The threshold for extending the test was four correct answers and a net gain of two.</p><h4>Where the submitted system lost questions</h4><p>It solved 11/282 questions requiring tables (3.90%) and 31/128 requiring a scalar (24.22%). Among 165 high-level table requests, only three passed. Even after excluding cases without a submission, the table and scalar success rates were 11/124 and 31/84. NVIDIA’s public total implies at least 44 table successes because the entire set contains only 128 scalar requests.</p><p>In 193 unsubmitted episodes at least one submission remained affordable. A fixed recovery rule found six complete SQL blocks and 134 exploratory queries. Fresh database copies accepted none. The other 53 had no eligible query. On the submitted system, a precision-only edit recovered five of 23 applicable SQL statements and broke one. These retrospective replays leave the original score unchanged.</p><p>On a separately preregistered group of 206 questions from the revised run, 15 first rejections met the conditions for a decimal-precision retry. Swapping the second attempt yielded 1 gains and 0 losses compared with the original second-attempt policy.</p><p>Replays reproduced 157 rejected SQL results and all 42 passing controls. Seven rejected queries had the right rows in a different order. Twelve others returned values that matched after comparing the scorer’s rounded numbers as exact decimals. A budget-feasible probe of the agent’s own output types recovered nine historical rejections under the original scoring rules. A separate preregistered 160-question comparison yielded 2 gains and 1 losses when replacing the second attempt.</p><div class="cloud-comparison" role="group" aria-label="Full evaluation success rates"><div class="comparison-stage"><strong>Phase 1</strong><div class="comparison-bar on"><span>Submitted</span><span class="comparison-track" aria-hidden="true"><i style="width:10.24%"></i></span><span>10.24%</span></div><div class="comparison-bar on"><span>Revised</span><span class="comparison-track" aria-hidden="true"><i style="width:7.56%"></i></span><span>7.56%</span></div><div class="comparison-bar on"><span>Qwen 27B</span><span class="comparison-track" aria-hidden="true"><i style="width:14.63%"></i></span><span>14.63%</span></div><div class="comparison-bar on"><span>DeepSeek V4 Pro</span><span class="comparison-track" aria-hidden="true"><i style="width:15.61%"></i></span><span>15.61%</span></div><div class="comparison-bar on"><span>DeepSeek V4 Pro · recovery</span><span class="comparison-track" aria-hidden="true"><i style="width:20.00%"></i></span><span>20.00%</span></div><div class="comparison-bar on"><span>Tenth entry</span><span class="comparison-track" aria-hidden="true"><i style="width:15.61%"></i></span><span>15.61%</span></div><div class="comparison-bar nv"><span>NVIDIA</span><span class="comparison-track" aria-hidden="true"><i style="width:41.95%"></i></span><span>41.95%</span></div></div><div class="comparison-stage"><strong>Phase 2</strong><div class="comparison-bar on"><span>Submitted</span><span class="comparison-track" aria-hidden="true"><i style="width:6.34%"></i></span><span>6.34%</span></div><div class="comparison-bar on"><span>Revised</span><span class="comparison-track" aria-hidden="true"><i style="width:4.88%"></i></span><span>4.88%</span></div><div class="comparison-bar on"><span>Qwen 27B</span><span class="comparison-track" aria-hidden="true"><i style="width:7.56%"></i></span><span>7.56%</span></div><div class="comparison-bar on"><span>DeepSeek V4 Pro</span><span class="comparison-track" aria-hidden="true"><i style="width:10.24%"></i></span><span>10.24%</span></div><div class="comparison-bar on"><span>DeepSeek V4 Pro · recovery</span><span class="comparison-track" aria-hidden="true"><i style="width:14.15%"></i></span><span>14.15%</span></div><div class="comparison-bar nv"><span>NVIDIA</span><span class="comparison-track" aria-hidden="true"><i style="width:24.88%"></i></span><span>24.88%</span></div></div></div></div>
+      </aside>
+      <details class="rank-details">
+        <summary id="beaver-ranks">BEAVER · Setting 0</summary>
+        <div class="rank-table-meta"><p>Execution accuracy · ranked by Setting 0</p><a href="https://beaverbench.github.io/#leaderboard">Official leaderboard</a></div>
+        <div class="rank-container" role="region" aria-label="BEAVER execution accuracy standings" tabindex="0">
+          <table class="rank-table rank-table-beaver" aria-labelledby="beaver-ranks">
+            <thead><tr><th scope="col">Rank</th><th scope="col">Submission date</th><th scope="col">Method</th><th scope="col">Model</th><th scope="col">Setting 0</th><th scope="col">Setting 1</th><th scope="col">Setting 2</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>2026-11-09</td><th scope="row">NVIDIA Auto-Ontology</th><td>Claude-Opus-5.5</td><td>14.1%</td><td>—</td><td>—</td></tr>
+              <tr><td>2</td><td>2026-10-16</td><th scope="row">ReFoRCE</th><td>Claude-Opus-5.5</td><td>14.0%</td><td>—</td><td>—</td></tr>
+              <tr><td>3</td><td>2026-07-13</td><th scope="row">ReFoRCE</th><td>GPT-5.6-Sol</td><td>11.5%</td><td>20.3%</td><td>30.1%</td></tr>
+              <tr><td>4</td><td>2026-02-27</td><th scope="row">ReFoRCE</th><td>Claude-4.5-sonnet</td><td>11.4%</td><td>20.8%</td><td>27.3%</td></tr>
+              <tr><td>5</td><td>2026-02-27</td><th scope="row">ReFoRCE</th><td>GPT-5.2</td><td>10.8%</td><td>20.1%</td><td>30.1%</td></tr>
+              <tr><td>6</td><td>2026-02-27</td><th scope="row">ReFoRCE</th><td>GPT-o4-mini</td><td>10.6%</td><td>21.9%</td><td>29.5%</td></tr>
+              <tr><td>7</td><td>2026-10-14</td><th scope="row">ReFoRCE</th><td>Nemotron-3.5-Lightning</td><td>9.8%</td><td>—</td><td>—</td></tr>
+              <tr><td>8</td><td>2026-02-27</td><th scope="row">ReFoRCE</th><td>Qwen3-Next-80B-A3B-Instruct</td><td>9.0%</td><td>18.5%</td><td>26.2%</td></tr>
+              <tr><td>9</td><td>2026-02-27</td><th scope="row">Few-shot</th><td>Claude-4.5-sonnet</td><td>8.8%</td><td>20.0%</td><td>30.5%</td></tr>
+              <tr><td>10</td><td>2026-02-27</td><th scope="row">Few-shot</th><td>GPT-o4-mini</td><td>8.7%</td><td>18.3%</td><td>26.0%</td></tr>
+              <tr><td>11</td><td>2026-02-27</td><th scope="row">ReFoRCE</th><td>Gemini-2.0-flash</td><td>8.5%</td><td>14.7%</td><td>20.8%</td></tr>
+              <tr><td>12</td><td>2026-02-27</td><th scope="row">ReFoRCE</th><td>GPT-5-mini</td><td>8.4%</td><td>17.5%</td><td>23.8%</td></tr>
+              <tr><td>13</td><td>2026-02-27</td><th scope="row">Few-shot</th><td>GPT-5-mini</td><td>7.9%</td><td>17.1%</td><td>21.0%</td></tr>
+              <tr><td>14</td><td>2026-02-27</td><th scope="row">ReFoRCE</th><td>MiniMax M2.1</td><td>7.7%</td><td>19.0%</td><td>23.3%</td></tr>
+              <tr><td>15</td><td>2026-02-27</td><th scope="row">Few-shot</th><td>GPT-5.2</td><td>7.6%</td><td>19.7%</td><td>29.2%</td></tr>
+              <tr><td>16</td><td>2026-07-13</td><th scope="row">Few-shot</th><td>GPT-5.6-Sol</td><td>7.0%</td><td>11.7%</td><td>19.9%</td></tr>
+              <tr><td>17</td><td>2026-02-27</td><th scope="row">Few-shot</th><td>MiniMax M2.1</td><td>7.0%</td><td>13.4%</td><td>16.9%</td></tr>
+              <tr><td>18</td><td>2026-02-27</td><th scope="row">Few-shot</th><td>Gemini-2.0-flash</td><td>6.7%</td><td>15.0%</td><td>20.7%</td></tr>
+              <tr><td>19</td><td>2026-02-27</td><th scope="row">Few-shot</th><td>Qwen3-Next-80B-A3B-Instruct</td><td>6.7%</td><td>15.8%</td><td>17.4%</td></tr>
+              <tr><td>20</td><td>2026-02-27</td><th scope="row">DIN-SQL</th><td>GPT-5.2</td><td>6.1%</td><td>9.4%</td><td>16.4%</td></tr>
+              <tr><td>21</td><td>2026-02-27</td><th scope="row">DIN-SQL</th><td>GPT-o4-mini</td><td>6.1%</td><td>12.1%</td><td>19.3%</td></tr>
+              <tr><td>22</td><td>2026-02-27</td><th scope="row">DIN-SQL</th><td>Claude-4.5-sonnet</td><td>5.7%</td><td>10.5%</td><td>17.0%</td></tr>
+              <tr><td>23</td><td>2026-02-27</td><th scope="row">DIN-SQL</th><td>GPT-5-mini</td><td>5.6%</td><td>11.1%</td><td>17.0%</td></tr>
+              <tr><td>24</td><td>2026-02-27</td><th scope="row">DAIL-SQL</th><td>GPT-5.2</td><td>4.7%</td><td>8.7%</td><td>13.2%</td></tr>
+              <tr><td>25</td><td>2026-02-27</td><th scope="row">DAIL-SQL</th><td>Claude-4.5-sonnet</td><td>4.5%</td><td>9.6%</td><td>14.0%</td></tr>
+              <tr><td>26</td><td>2026-02-27</td><th scope="row">DAIL-SQL</th><td>GPT-o4-mini</td><td>4.3%</td><td>9.8%</td><td>12.9%</td></tr>
+              <tr><td>27</td><td>2026-02-27</td><th scope="row">DIN-SQL</th><td>MiniMax M2.1</td><td>4.2%</td><td>6.0%</td><td>7.7%</td></tr>
+              <tr><td>28</td><td>2026-02-27</td><th scope="row">DIN-SQL</th><td>Qwen3-Next-80B-A3B-Instruct</td><td>4.2%</td><td>9.2%</td><td>12.4%</td></tr>
+              <tr><td>29</td><td>2026-02-27</td><th scope="row">DAIL-SQL</th><td>GPT-5-mini</td><td>3.9%</td><td>8.6%</td><td>10.9%</td></tr>
+              <tr><td>30</td><td>2026-02-27</td><th scope="row">DIN-SQL</th><td>Gemini-2.0-flash</td><td>3.7%</td><td>6.8%</td><td>7.6%</td></tr>
+              <tr><td>31</td><td>2026-02-27</td><th scope="row">DAIL-SQL</th><td>Qwen3-Next-80B-A3B-Instruct</td><td>2.7%</td><td>7.6%</td><td>11.0%</td></tr>
+              <tr><td>32</td><td>2026-02-27</td><th scope="row">DAIL-SQL</th><td>Gemini-2.0-flash</td><td>2.5%</td><td>6.6%</td><td>9.4%</td></tr>
+              <tr><td>33</td><td>2026-02-27</td><th scope="row">DAIL-SQL</th><td>MiniMax M2.1</td><td>2.3%</td><td>5.1%</td><td>7.1%</td></tr>
+            </tbody>
+            <tfoot><tr class="rank-pending"><td>—</td><td>—</td><th scope="row">OnToGraPh<small>Evaluation instructions requested</small></th><td>—</td><td>—</td><td>—</td><td>—</td></tr></tfoot>
+          </table>
+        </div>
+      </details>
+    </section>
+
+<section id="papers" aria-labelledby="papers-title">
+  <h2 id="papers-title">Publications</h2>
+  <div class="research-grid">
+    <article class="research-card">
+      <p class="status">Published preprint · 2 December 2026</p>
+      <h3>OnToGraPh: Evidence for Semantic Rule Changes Across Applications</h3>
+      <p>Fabrizio Degni documents how a rule change can be traced from conflicting source evidence to a release and observed application behaviour. The WBS example follows two native applications through release, loss of access and withdrawal.</p>
+      <p><a href="https://doi.org/10.5281/zenodo.24737433">Zenodo DOI</a> · <a href="https://www.researchgate.net/publication/418657808">ResearchGate</a></p>
+    </article>
+    <article class="research-card">
+      <p class="status">Author manuscript · Updated 5 December 2026</p>
+      <h3>Versioned Semantic Context for Text-to-SQL</h3>
+      <p>Fabrizio Degni, Chief AI Officer, Global Council for Responsible AI. This revision reports both full DeepSeek V4 Pro evaluations (64/410 and 82/410), paired outcomes against Qwen, inference costs and the published NVIDIA comparison.</p>
+      <p><a href="/research/ontograph-text-to-sql.pdf?v=recovery-20261205">Read the manuscript (PDF)</a> · <a href="/research/benchmark-results.json?v=recovery-20261205">Benchmark results (JSON)</a></p>
+    </article>
+  </div>
+</section>
+<section id="governance" aria-labelledby="governance-title">
+  <h2 id="governance-title">Governance and application evidence</h2>
+  <div class="research-grid">
+    <article class="research-card"><h3>WBS 0017</h3><p>A native Beancount ledger and LibreOffice Calc workbook processed synthetic transactions. After withdrawal, the workbook still admitted €800. A fresh readback later verified zero eligible value in both applications.</p><a href="/wbs/">Inspect the pilot evidence</a></article>
+    <article class="research-card"><h3>Aurora 21</h3><p>Two simulated applications acknowledged the same release. The evidence records a stale decision, an unavailable consumer and a later observed recovery.</p><a href="/demo/">Inspect the Aurora evidence</a></article>
+    <article class="research-card"><h3>PolicyWatcher and PALO</h3><p>A PolicyWatcher signal passed through the local registry to PALO’s Assessment Path. A scope mismatch was held. The matching signal reopened Measure and Prove for human review.</p><a href="/pilot/">Run the policy handoff pilot</a></article>
+    <article class="research-card"><h3>Weighted relationships</h3><p>The public exercise traces how a dependency affects a decision. Evidence, assessor confidence, criticality and unresolved disagreement remain visible on the relationship.</p><a href="/weights/">Explore the worked example</a></article>
+  </div>
+</section>
+  </main>
+</body>
+</html>

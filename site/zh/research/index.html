@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101419">
+  <title>研究与证据 | OnToGraPh</title>
+  <meta name="description" content="OnToGraPh 的预印本、文本转 SQL 基准测试，以及关于业务规则发布和撤回的应用实证。">
+  <link rel="canonical" href="https://openontograph.org/zh/research/">
+  <link rel="alternate" hreflang="en" href="https://openontograph.org/research/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/research/">
+  <link rel="alternate" hreflang="x-default" href="https://openontograph.org/research/">
+  <link rel="icon" type="image/png" href="/assets/icon.png">
+  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="stylesheet" href="/assets/research.css?v=5">
+</head>
+<body>
+  <a class="skip-link" href="#content">跳到正文</a>
+  <header class="research-head"><div class="wrap">
+    <a href="/zh/"><img src="/assets/on-tograph-logo.png" alt="OnToGraPh · 首页" width="126" height="30"></a>
+    <nav><a href="/research/" lang="en" hreflang="en">English</a><a href="/zh/research/" lang="zh-Hans" hreflang="zh-Hans" aria-current="page">简体中文</a></nav>
+  </div></header>
+  <main class="wrap research-main" id="content">
+    <div class="research-overview">
+      <div class="research-intro">
+        <h1>研究与证据</h1>
+        <p>了解版本化定义如何影响文本转 SQL，以及应用落实规则后实际发生了哪些变化。</p>
+        <nav class="research-nav" aria-label="本页目录"><a href="/zh/research/paired-sql-agents/">SQL 智能体配对研究</a><a href="#sql">基准测试</a><a href="#method">评估方法</a><a href="#rank-preview">排行榜</a><a href="#papers">出版物</a></nav>
+      </div>
+      <figure class="main-chart" aria-labelledby="mini-dev-title">
+        <p class="study-meta">本地基准测试 · 500 道题</p>
+        <h2 id="mini-dev-title">BIRD Mini-Dev 执行评估</h2>
+        <p class="chart-subtitle">在相同 SQLite 任务中执行正确的查询</p>
+        <ul class="chart-bars">
+          <li class="bar-focus">
+            <span class="bar-name">OnToGraPh</span>
+            <span class="bar-track" aria-hidden="true"><span style="--size: 0.77500"></span></span>
+            <span class="bar-value">6.2% <small>31/500</small></span>
+          </li>
+          <li>
+            <span class="bar-name">NVIDIA 原生代理</span>
+            <span class="bar-track" aria-hidden="true"><span style="--size: 0.85000"></span></span>
+            <span class="bar-value">6.8% <small>34/500</small></span>
+          </li>
+          <li>
+            <span class="bar-name">扁平源描述</span>
+            <span class="bar-track" aria-hidden="true"><span style="--size: 0.82500"></span></span>
+            <span class="bar-value">6.6% <small>33/500</small></span>
+          </li>
+          <li>
+            <span class="bar-name">NVIDIA 目录描述</span>
+            <span class="bar-track" aria-hidden="true"><span style="--size: 0.67500"></span></span>
+            <span class="bar-value">5.4% <small>27/500</small></span>
+          </li>
+          <li>
+            <span class="bar-name">仅模式</span>
+            <span class="bar-track" aria-hidden="true"><span style="--size: 0.50000"></span></span>
+            <span class="bar-value">4.0% <small>20/500</small></span>
+          </li>
+        </ul>
+        <div class="chart-axis" aria-label="执行正确率，范围为 0% 至 8%"><span>0%</span><span>4%</span><span>8%</span></div>
+        <figcaption>OnToGraPh 对比 NVIDIA 原生代理：相差 −0.60 个百分点，95% 区间为 −3.87 至 +3.04。</figcaption>
+      </figure>
+    </div>
+
+    <section id="paired-sql-agents"><h2><a href="/zh/research/paired-sql-agents/">BIRD-Interact SQL 智能体对照研究</a></h2><p>BIRD-Interact 是基准测试，Claude Opus 5.5 是本研究的模型参照。在同一组 12 道题中，Opus 答对 5 题，Kimi 与 DeepSeek Pro 各答对 3 题，Flash 答对 2 题，GLM 答对 1 题。Qwen 27B 只有两道已评分题。所有本地组均使用 Haiku 4.5 模拟用户。</p></section>
+    <section id="sql" aria-labelledby="sql-title">
+      <h2 id="sql-title">文本转 SQL 结果</h2>
+      <div class="research-benchmarks">
+        <figure class="secondary-chart" aria-labelledby="spider-title">
+          <p class="study-meta">Spider Dev · 20 个数据库的 60 道题</p>
+          <h3 id="spider-title">在新数据库上缩短提示</h3>
+          <ul class="chart-bars">
+          <li class="bar-focus">
+            <span class="bar-name">精简适配器与编译修复</span>
+            <span class="bar-track" aria-hidden="true"><span style="--size: 0.71667"></span></span>
+            <span class="bar-value">43/60</span>
+          </li>
+          <li>
+            <span class="bar-name">扁平描述与编译修复</span>
+            <span class="bar-track" aria-hidden="true"><span style="--size: 0.70000"></span></span>
+            <span class="bar-value">42/60</span>
+          </li>
+          <li>
+            <span class="bar-name">旧适配器</span>
+            <span class="bar-track" aria-hidden="true"><span style="--size: 0.65000"></span></span>
+            <span class="bar-value">39/60</span>
+          </li>
+          </ul>
+          <figcaption>精简适配器答对 43 道题。计入重试后，提示词元仍比旧适配器少 59.8%。正确率差值的 95% 区间为 −1.67 至 +15.00 个百分点。</figcaption>
+        </figure>
+        <figure class="secondary-chart" aria-labelledby="retrieval-title">
+          <p class="study-meta">BIRD Mini-Dev · 前三个候选包含全部所需表</p>
+          <h3 id="retrieval-title">检索所需的数据表</h3>
+          <ul class="chart-bars">
+          <li class="bar-focus">
+            <span class="bar-name">OnToGraPh</span>
+            <span class="bar-track" aria-hidden="true"><span style="--size: 0.61800"></span></span>
+            <span class="bar-value">309/500</span>
+          </li>
+          <li>
+            <span class="bar-name">NVIDIA 目录排序</span>
+            <span class="bar-track" aria-hidden="true"><span style="--size: 0.60000"></span></span>
+            <span class="bar-value">300/500</span>
+          </li>
+          </ul>
+          <figcaption>在保留的 262 道 BIRD Dev 单表问题中，OnToGraPh 的首选表覆盖 193 道题，NVIDIA 目录排序覆盖 163 道题。</figcaption>
+        </figure>
+      </div>
+      <aside class="research-followup" aria-labelledby="followup-title">
+        <strong class="followup-score">均为 29／39</strong>
+        <div><h3 id="followup-title">连接与计数提示</h3><p>两种方案在另 39 道 Spider Dev 问题中得分相同。补充键和计数提示后，提示词元增加 25.3%。</p></div>
+      </aside>
+      <details class="research-details">
+        <summary>完整结果、失败分析及局限</summary>
+        <table class="research-table">
+    <thead><tr><th scope="col">研究</th><th scope="col">观察结果</th><th scope="col">指标</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">版本化定义</th><td>17 对 8／30<br>26 对 16／30</td><td>在自编问题上比较当前和历史定义，使用两个本地模型。</td></tr>
+      <tr><th scope="row">BIRD Mini-Dev 执行</th><td>31 对 34／500</td><td>OnToGraPh 与 NVIDIA Auto Ontology 原生代理。在共用生成模型时，OnToGraPh 答对 31 题，NVIDIA 描述 27 题，扁平源描述 33 题，仅模式 20 题。</td></tr>
+      <tr><th scope="row">BIRD Mini-Dev 检索</th><td>309 对 300／500</td><td>前三个候选项包含全部所需表。比较 OnToGraPh 排序与使用 NVIDIA 目录向量的本地排序。</td></tr>
+      <tr><th scope="row">BIRD Dev 后续检索</th><td>193 对 163／262</td><td>筛选后的单表问题中首选表的覆盖率。按数据库聚类的 95% 区间为 −4.08 至 +24.93 个百分点。</td></tr>
+      <tr><th scope="row">Spider Dev 跨库迁移</th><td>43 对 39／60</td><td>启用修复的精简 OnToGraPh 与旧适配器。启用相同修复的扁平描述对照答对 42 题。</td></tr>
+      <tr><th scope="row">Spider Dev 连接与计数后续试验</th><td>29 对 29／39</td><td>比较补充已声明键和计数粒度提示的适配器与精简适配器。两组使用相同的编译修复策略。</td></tr>
+      <tr><th scope="row">BIRD-Interact 澄清后的术语选择</th><td>0 对 0／6</td><td>指标为首次提交通过第一阶段。两组均在收到澄清后获得术语摘录，实验组还根据澄清内容选择定义。</td></tr>
+    </tbody>
+  </table>
+  <h3>从失败案例到适配器改进</h3>
+  <p>在仅由 NVIDIA 原生代理答对的 22 道题中，OnToGraPh 有 10 条查询触发 SQLite 错误，1 条超时，另有 11 条返回不同结果。我们精简了术语输入，并允许在编译错误后重试一次。在 20 个 Spider 数据库的 60 道题上，提示词元减少 59.8%，执行正确率较旧适配器提高 6.67 个百分点（95% 区间为 −1.67 至 +15.00）。主评分器和独立 SQLite 回放对全部 360 个结果的判定一致。</p>
+  <p>NVIDIA 对照和 Spider 迁移研究使用不同题集。Spider 评估适配器改进和对照组，没有运行 NVIDIA 原生代理。此处的 BIRD 和 Spider 结果均来自本地评估。正式排行榜由各基准测试组织方维护。</p>
+  <p>在同一批 20 个 Spider 数据库的另 39 道题中，补充键和计数提示后多答对两题，也多答错两题，提示词元增加 25.3%。其中一道新判对的题虽在基准快照上与参考结果一致，却没有正确计算航班数量。合成反例复现了这一差异。后续研究仍以精简适配器为基线。</p>
+  <p><a href="https://github.com/NVIDIA/auto-ontology">NVIDIA Auto Ontology</a> · <a href="https://github.com/bird-bench/mini_dev">BIRD Mini-Dev</a> · <a href="https://yale-lily.github.io/spider">Spider</a> · <a href="https://bird-interact.github.io/">BIRD-Interact</a> · <a href="https://beaverbench.github.io/">BEAVER</a></p>
+      </details>
+    </section>
+
+    <section id="method" aria-labelledby="method-title">
+      <h2 id="method-title">评估方法</h2>
+      <ol class="research-workflow" role="list">
+        <li><strong>冻结评估范围</strong><span>预先固定问题集、数据集和配置。</span></li>
+        <li><strong>构建上下文</strong><span>提供版本化定义以及已验证的物理列映射。</span></li>
+        <li><strong>生成 SQL</strong><span>记录各候选配置的输出。</span></li>
+        <li><strong>评分与回放</strong><span>将结果与参考答案比较，并进行独立回放。</span></li>
+      </ol>
+    </section>
+
+    <section id="latest-full-query"><h2 id="deepseek-recovery">DeepSeek V4 Pro：拒绝后的修订</h2><p>改进后的 OnToGraPh 使用 DeepSeek V4 Pro 和 Haiku 4.5，在 410 道题的全新会话中第一阶段答对 82/410（20.00%），首次提交答对 57 题，第二阶段答对 58/410。目标为 66 题，相差 +16 题。</p><p>与 Raw DB 视图的 25 个公开条目比较，实测结果排在第 6/26 位。原第九名为 GPT-5（15.61%）。NVIDIA 使用 Opus 5.5 同时担任两个角色，第一阶段答对 172/410。正式分组与名次由 BIRD 确认。</p><p>此前 Qwen 答对但 DeepSeek 未答对的 24 题中，5 题没有提交 SQL；其余 19 题的首个答案中，5 题列数不同、2 题观察到的结果长度不同、12 题数值或顺序不同。离线重放显示，有 3 题仅将首次提交改为十进制输出即可通过，且原始预算足以支付检查和再次提交。</p><p>首次提交被拒绝后，适配器可付费检查输出类型或查看查询结果，并保留再次提交所需的预算。若生成因长度限制中断，该会话下一次调用的上限从 3,000 提高到 6,000 个 token。</p><p>24 道已分析的题中恢复 11 题，其余 386 题答对 71 题。此前领先 Qwen 的 28 题中保住 17 题。与前一次 DeepSeek 评测相比有 35 题由错变对、17 题由对变错。此前项目评测用过全部 410 道题。独立数据库重放了全部 1112 次提交，结论完全一致。推理费用回执合计 7.8006 美元。 在最先完成审计的 94 题中，24 题答对；70 题中，32 题的值不同，21 题列数不同，12 题不同的行数不符，2 题仅顺序不同，1 题 SQL 执行失败，2 题未提交。共复查 194 次被拒提交。 完整评测中，有 5 题的参考 SQL 在官方规范化前可运行，规范化后出现语法错误。全部 410 题均计入原始评分。</p><p><a href="/research/deepseek-recovery/regressions.csv">24 题诊断</a> · <a href="/research/deepseek-recovery/episodes.csv">410 道题逐题结果</a> · <a href="/research/deepseek-recovery/results.json">结果与费用</a> · <a href="/research/deepseek-recovery/validation-source.zip">验证源码</a> · <a href="/research/ontograph-text-to-sql.pdf?v=recovery-20261205">论文 PDF</a> · <a href="/research/deepseek-recovery/paper-source.zip">LaTeX 源码</a> · <a href="/research/deepseek-recovery/checkpoint94.csv">94 题错误分析</a></p><p>这项评测衡量整个 SQL 智能体的表现。OnToGraPh 中可复用的部分按应用获准访问的数据库列，从指定版本提取相应定义。 <a href="https://github.com/sev7enITA/OntoGraph/blob/bird-interact-recovery-2026-12-05/docs/BIRD-VALIDATION.md">评审指南与带标签的源代码（英文）</a>.</p></section>
+    <section id="deepseek-first-full"><h2>DeepSeek V4 Pro 在 410 道 Full Query 题上的表现</h2><p>在 Haiku 4.5 模拟用户、OnToGraPh 生成 SQL 的设置下，DeepSeek V4 Pro 第一阶段答对 64/410（15.61%），其中首次提交答对 48 题；第二阶段答对 42/410。目标为 66 题，实测差值为 -2 题。</p><p>与 25 个公开条目比较，实测结果排在第 10/26 位。公开第九名为 GPT-5（15.61%）。NVIDIA 两个角色均使用 Opus 5.5，第一阶段答对 172/410。此处采用原始数据库视图，正式分组与名次由 BIRD 确认。 两位小数显示时，与 GPT-5, GLM-4.7 同分；位置按源数据精度计算。 与 GLM-4.7 同为 64/410。65 题即可严格超过公开的第九名分数。</p><p>全部会话均从头开始。选模型时用过的 12 道题中答对 3 题，其余 398 题中答对 61 题。这 398 题曾用于项目早期评测。独立数据库重放了全部 638 次提交，结论完全一致。网络中断后，242 道已评分题的哈希保持一致，其余 168 题重新运行。</p><p>模型推理费用为 2.5464 美元，模拟用户为 3.7638 美元，合计 6.3102 美元。相对先前 Qwen 的 60/410，有 28 道题从错变对、24 道从对变错。 表格输出题答对 26/282，标量输出题答对 38/128。 与 Qwen 相比，首次提交从 51 题变为 48 题，第二阶段从 31 题变为 42 题。</p><p><a href="/research/deepseek-full/episodes.csv">逐题结果 CSV</a> · <a href="/research/deepseek-full/results.json">结果与费用 JSON</a> · <a href="/research/deepseek-full/validation-source.zip">复现代码</a> · <a href="/research/ontograph-text-to-sql.pdf">完整论文 PDF</a> · <a href="/research/deepseek-full/paper-source.zip">论文 LaTeX 源码</a></p></section>
+    <section id="qwen-first-submission-full"><h2>此前 Qwen 版本的 410 题评测</h2><p>使用与已提交版本相同的 Qwen 权重与 Haiku 4.5 模拟器，在 410 道题上从头运行。第一阶段答对 60/410，首次提交答对 51/410，第二阶段答对 31/410。相对已提交版本，30 题从错变对、12 题由对变错。独立数据库重放了全部 356 次提交。公开前十门槛为 64/410，NVIDIA 为 172/410。</p><p>模拟器密钥额度恢复后，12 道中断的题目重新运行，其中 0 道通过第一阶段。已完成的 398 个会话全部通过哈希校验。</p></section>
+    <section id="first-submission-study" aria-labelledby="first-submission-title">
+      <h2 id="first-submission-title">首次提交 SQL 前的改动有何效果？</h2><p>已提交版本和增加行粒度、缺失公式与排序说明的版本在三个已知数据库上回答了相同的新问题。研究预先固定了 12 道题并交替运行两个版本。双方均使用相同的 Qwen 27B 和 Haiku 4.5 模拟器。每个提交的 SQL 都经 PostgreSQL 独立复核。</p>
+      <div class="rank-container" tabindex="0"><table class="rank-table"><caption>作者编写的新问题（配对评测） (12/12)</caption>
+      <thead><tr><th scope="col">指标</th><th scope="col">已提交的适配器</th><th scope="col">修改后的适配器</th></tr></thead>
+      <tbody><tr><th scope="row">首次提交</th><td>9/12</td><td>10/12</td></tr>
+      <tr><th scope="row">第一阶段最终结果</th><td>9/12</td><td>10/12</td></tr></tbody></table></div>
+      <h3>410 条历史轨迹的重新评分</h3><p>仅将首次提交中显式的单精度转换改为十进制数值类型，随后仍沿用归档的 SQL，使正确数从 42/410 增至 47/410。六题由错变对，一题由对变错（配对精确检验 p = 0.125）。五题增益集中于一个数据库。当时公开榜单前十门槛为 64/410。</p><p>第二种适配器在提交前花费一个代币检查输出类型，只转换浮点结果列。它检查了 173 条查询，修改了 56 条。首次提交正确数从 39 增至 48。在保持后续提案固定并扣除额外费用后，第一阶段最终正确数从 42/410 增至 51/410（13 题由错变对，4 题由对变错）。此回放距公开榜单第十名还差 13 题。按 22 个数据库重采样，第一阶段差值的 95% 区间为 −0.48 至 +5.34 个百分点。在另一种此前已评测的 GPU 控制器上，相同策略的首次提交正确数仍为 25/410（五题由错变对、五题由对变错）。收到新反馈后的实时决策尚未测量。</p><p>在 202 个没有提交的回合中，197 个能与服务端的长度截断记录匹配，其中 188 个仍有足够代币提交。基于已获得的信息最后生成一次查询，默认解码挽回 0/16，关闭推理挽回 1/16。两个回放均使用归档的交互前缀和独立的 PostgreSQL 评分，未取得新的榜单排名。</p><figure class="secondary-chart"><figcaption>生成在哪里被截断</figcaption>
+        <p><label>16,384 token 上下文窗口 <meter min="0" max="197" value="146">146/197</meter></label> 146/197</p>
+        <p><label>4,096 token 输出上限 <meter min="0" max="197" value="51">51/197</meter></label> 51/197</p>
+      </figure>
+    </section>
+
+    <section id="rank-preview" aria-labelledby="rank-title">
+      <h2 id="rank-title">基准排行榜</h2>
+      <p class="rank-description">与 Raw DB 视图的 25 个公开条目比较，实测结果排在第 6/26 位。原第九名为 GPT-5（15.61%）。NVIDIA 使用 Opus 5.5 同时担任两个角色，第一阶段答对 172/410。正式分组与名次由 BIRD 确认。</p>
+      <p class="rank-local-note">OnToGraPh 的本地成绩为 BIRD Mini-Dev 31／500，Spider Dev 43／60。BIRD-Interact Full Query 与 BEAVER Setting 0 各有独立的评估。</p>
+      <div class="rank-heading">
+        <h3 id="bird-interact-ranks">BIRD-Interact Full Query</h3>
+        <div class="rank-table-meta"><p>Full · Query · a-Interact · Stress · 原始数据库 · 410 道题 · 按第一阶段成功率排序</p><a href="https://bird-interact.github.io/?category=query&amp;dataset=full&amp;testMode=stress&amp;interactionMode=a-interact&amp;performance=success-rate">官方排行榜</a></div>
+      </div>
+      <div class="rank-container" role="region" aria-label="BIRD-Interact Full Query 排名" tabindex="0">
+        <table class="rank-table rank-table-bird" aria-labelledby="bird-interact-ranks">
+          <thead><tr><th scope="col">排名</th><th scope="col">模型／方法</th><th scope="col">机构</th><th scope="col">链接</th><th scope="col">日期</th><th scope="col">用户模拟器</th><th scope="col">效率</th><th scope="col">第一阶段</th><th scope="col">第二阶段</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><th scope="row">NVIDIA Auto-Ontology<small>Claude-Opus-5.5 · 已核验</small></th><td>NVIDIA</td><td><a href="https://github.com/NVIDIA/auto-ontology">项目</a></td><td>2026-11-11</td><td>Claude-Opus-5.5</td><td>N/A</td><td>41.95%</td><td>24.88%</td></tr>
+            <tr><td>2</td><th scope="row">AIDBS-DataAgent</th><td>Alibaba Cloud DMS Team</td><td><a href="https://aidbs.console.aliyun.com/">项目</a></td><td>2026-10-27</td><td>GPT-5.6-Luna</td><td>N/A</td><td>37.07%</td><td>23.41%</td></tr>
+            <tr><td>3</td><th scope="row">Quick-BlendedIntelligence</th><td>AWS Quick Science</td><td><a href="https://www.amazon.science/">项目</a></td><td>2026-09-15</td><td>Claude-Haiku-4-5</td><td>N/A</td><td>31.71%</td><td>17.32%</td></tr>
+            <tr><td>4</td><th scope="row">MERIT + GPT-5.4</th><td>Snowflake</td><td>—</td><td>2026-05-22</td><td>GPT-4o</td><td>N/A</td><td>26.10%</td><td>16.34%</td></tr>
+            <tr><td>5</td><th scope="row">MERIT + Claude-Opus-4.6</th><td>Snowflake</td><td>—</td><td>2026-05-22</td><td>Claude-Haiku-4-5</td><td>N/A</td><td>22.44%</td><td>16.10%</td></tr>
+            <tr class="rank-local-result"><td>6*</td><th scope="row">OnToGraPh<small>DeepSeek V4 Pro · 修订版 · 作者独立评测</small></th><td>—</td><td><a href="#latest-full-query">评测数据</a></td><td>2026-12-05</td><td>Claude Haiku 4.5</td><td>—</td><td>20.00%</td><td>14.15%</td></tr>
+            <tr><td>7</td><th scope="row">Claude-Opus-4.6</th><td>Anthropic</td><td>—</td><td>2026-02-17</td><td>Claude-Haiku-4-5</td><td>N/A</td><td>19.51%</td><td>12.20%</td></tr>
+            <tr><td>8</td><th scope="row">Kimi-2.5</th><td>Moonshot AI</td><td>—</td><td>2026-02-17</td><td>Claude-Haiku-4-5</td><td>N/A</td><td>17.80%</td><td>9.76%</td></tr>
+            <tr><td>9</td><th scope="row">Claude-Sonnet-4</th><td>Anthropic</td><td>—</td><td>2025-08-22</td><td>GPT-4o</td><td>N/A</td><td>15.85%</td><td>8.05%</td></tr>
+            <tr><td>10</td><th scope="row">GPT-5</th><td>OpenAI</td><td>—</td><td>2025-08-22</td><td>GPT-4o</td><td>N/A</td><td>15.61%</td><td>10.98%</td></tr>
+            <tr><td>11</td><th scope="row">GLM-4.7</th><td>Z.ai</td><td>—</td><td>2026-02-17</td><td>Claude-Haiku-4-5</td><td>N/A</td><td>15.61%</td><td>8.29%</td></tr>
+            <tr><td>12</td><th scope="row">MiniMax-M2.1</th><td>MiniMax</td><td>—</td><td>2026-02-17</td><td>Claude-Haiku-4-5</td><td>N/A</td><td>13.17%</td><td>7.07%</td></tr>
+            <tr><td>13</td><th scope="row">O3-Mini</th><td>OpenAI</td><td>—</td><td>2025-08-22</td><td>GPT-4o</td><td>N/A</td><td>12.20%</td><td>5.85%</td></tr>
+            <tr><td>14</td><th scope="row">Claude-3.7-Sonnet</th><td>Anthropic</td><td>—</td><td>2025-08-22</td><td>GPT-4o</td><td>N/A</td><td>11.46%</td><td>5.61%</td></tr>
+            <tr><td>15</td><th scope="row">DeepSeek-Chat-V3.1</th><td>DeepSeek</td><td>—</td><td>2025-08-22</td><td>GPT-4o</td><td>N/A</td><td>10.49%</td><td>4.63%</td></tr>
+            <tr><td>15</td><th scope="row">Gemini-2-5-Pro</th><td>Google</td><td>—</td><td>2025-08-22</td><td>GPT-4o</td><td>N/A</td><td>10.49%</td><td>5.85%</td></tr>
+            <tr><td>17</td><th scope="row">GPT-4o<small>408 道题</small></th><td>OpenAI</td><td>—</td><td>2025-08-22</td><td>GPT-4o</td><td>N/A</td><td>9.56%</td><td>5.15%</td></tr>
+            <tr><td>18</td><th scope="row">Qwen-3-235B<small>408 道题</small></th><td>Qwen</td><td>—</td><td>2025-08-22</td><td>GPT-4o</td><td>N/A</td><td>8.82%</td><td>5.39%</td></tr>
+            <tr><td>19</td><th scope="row">Qwen3-Coder-30B</th><td>Qwen</td><td>—</td><td>2026-02-02</td><td>Claude-Haiku-4-5</td><td>N/A</td><td>8.78%</td><td>4.39%</td></tr>
+            <tr><td>20</td><th scope="row">Gemini-2.0-Flash<small>408 道题</small></th><td>Google</td><td>—</td><td>2025-08-22</td><td>GPT-4o</td><td>N/A</td><td>8.09%</td><td>4.17%</td></tr>
+            <tr><td>21</td><th scope="row">Qwen-3-Coder-480B</th><td>Qwen</td><td>—</td><td>2025-08-22</td><td>GPT-4o</td><td>N/A</td><td>8.05%</td><td>3.90%</td></tr>
+            <tr><td>22</td><th scope="row">Qwen3-8B</th><td>Qwen</td><td>—</td><td>2026-02-02</td><td>Claude-Haiku-4-5</td><td>N/A</td><td>6.83%</td><td>2.93%</td></tr>
+            <tr><td>23</td><th scope="row">Llama-3.1-70B</th><td>Meta</td><td>—</td><td>2026-02-02</td><td>Claude-Haiku-4-5</td><td>N/A</td><td>6.10%</td><td>2.68%</td></tr>
+            <tr><td>24</td><th scope="row">Qwen3-14B</th><td>Qwen</td><td>—</td><td>2026-02-02</td><td>Claude-Haiku-4-5</td><td>N/A</td><td>5.61%</td><td>3.17%</td></tr>
+            <tr><td>25</td><th scope="row">Qwen3-32B</th><td>Qwen</td><td>—</td><td>2026-02-02</td><td>Claude-Haiku-4-5</td><td>N/A</td><td>4.88%</td><td>1.71%</td></tr>
+            <tr><td>26</td><th scope="row">Llama-3.1-8B<small>394 道题</small></th><td>Meta</td><td>—</td><td>2026-02-02</td><td>Claude-Haiku-4-5</td><td>N/A</td><td>0.25%</td><td>0.25%</td></tr>
+          </tbody>
+        </table>
+      </div><div class="rank-container" tabindex="0"><table class="rank-table" id="ontograph-measured-configurations"><caption>OnToGraPh 的五次完整评测</caption><thead><tr><th scope="col">本地评测版本</th><th scope="col">用户模拟器</th><th scope="col">第一阶段</th><th scope="col">第二阶段</th><th scope="col">快照名次</th></tr></thead><tbody><tr><th scope="row">已提交</th><td>Haiku 4.5</td><td>42/410 · 10.24%</td><td>26/410 · 6.34%</td><td>16/26</td></tr><tr><th scope="row">新版</th><td>Qwen 27B</td><td>31/410 · 7.56%</td><td>20/410 · 4.88%</td><td>21/26</td></tr><tr><th scope="row">首次提交策略</th><td>Haiku 4.5</td><td>60/410 · 14.63%</td><td>31/410 · 7.56%</td><td>11/26</td></tr><tr><th scope="row">DeepSeek V4 Pro</th><td>Haiku 4.5</td><td>64/410 · 15.61%</td><td>42/410 · 10.24%</td><td>10/26</td></tr><tr><th scope="row">DeepSeek V4 Pro · 修订版</th><td>Haiku 4.5</td><td>82/410 · 20.00%</td><td>58/410 · 14.15%</td><td>6/26</td></tr></tbody></table></div>
+      <aside class="research-followup" id="bird-cloud" aria-labelledby="bird-cloud-title">
+        <div class="research-progress"><strong class="followup-score">410／410</strong></div>
+        <div><h3 id="bird-cloud-title">完整 Query 评估与首次提交实验</h3><p>新版 OnToGraPh 在第一阶段通过 31/410（7.56%），其中首次提交通过 25 道。第二阶段通过 20/410（4.88%）。先前提交的版本使用 Haiku 4.5 模拟用户，分别通过 42 和 26 道，其快照比较名次为第 16/26 名。</p><p>新版使用 Qwen 27B 作为智能体和独立会话中的模拟用户，逐次显示剩余预算。独立数据库重放复现 51 次成功提交。NVIDIA 使用 Opus 5.5 同时承担两个角色。方法和模拟用户的差异限制了对本体本身的归因。官方名次与赛道归属由 BIRD 确认。</p><p>在 22 道真实 BIRD 题目上，显示列释义时首次通过 1 道，隐藏时通过 1 道。先规划输出再写 SQL 时通过 1 道，直接生成通过 1 道。在另外 21 道有澄清记录的题目上，澄清后重新检索列释义通过 1 道，原始检索通过 2 道。</p><p>仅将 SQL 生成模型改为 Qwen3-Coder-Next，在预先选定的 24 道题目上答对 0 道，Qwen 27B 答对 0 道。逐题比较有 0 道由错转对，0 道由对转错。扩展评测的预设门槛是至少答对 4 道且净增加至少 2 道。</p><h4>原提交系统的主要失分点</h4><p>需要返回表格的问题仅答对 11/282（3.90%），返回单值的问题答对 31/128（24.22%）。165 道高层次表格问题中答对 3 道。仅看已提交 SQL 的题目，表格类为 11/124，单值类为 31/84。整个数据集只有 128 道单值问题，因此 NVIDIA 至少答对了 44 道表格问题。</p><p>193 道未提交的题目仍有足够预算。预先固定的规则找到 6 个完整 SQL 代码块和 134 条探索性查询，重放后均未通过，另外 53 道无可用查询。在原提交系统的 23 条适用语句上，仅修改数值精度可挽回 5 道，另有 1 道由对转错。</p><p>新版评测另行预注册了 206 道题目，其中 15 道在首次被拒后符合精度重试条件。替换第二次提交后，1 道由错转对，0 道由对转错。</p><p>重放复现了 157 个被拒结果和全部 42 个通过结果。7 个被拒查询返回了完全相同的行，仅顺序不同。另外 12 个查询在用精确十进制比较已舍入的数值后与参考结果一致。按预算检查代理输出列类型，在原评分规则下挽回了 9 个历史失败案例。在另行预注册的 160 道题目上，替换第二次提交后有 2 道由错转对，1 道由对转错。</p><div class="cloud-comparison" role="group" aria-label="完整评估成功率"><div class="comparison-stage"><strong>第1阶段</strong><div class="comparison-bar on"><span>已提交</span><span class="comparison-track" aria-hidden="true"><i style="width:10.24%"></i></span><span>10.24%</span></div><div class="comparison-bar on"><span>新版</span><span class="comparison-track" aria-hidden="true"><i style="width:7.56%"></i></span><span>7.56%</span></div><div class="comparison-bar on"><span>Qwen 27B</span><span class="comparison-track" aria-hidden="true"><i style="width:14.63%"></i></span><span>14.63%</span></div><div class="comparison-bar on"><span>DeepSeek V4 Pro</span><span class="comparison-track" aria-hidden="true"><i style="width:15.61%"></i></span><span>15.61%</span></div><div class="comparison-bar on"><span>DeepSeek V4 Pro · 修订版</span><span class="comparison-track" aria-hidden="true"><i style="width:20.00%"></i></span><span>20.00%</span></div><div class="comparison-bar on"><span>第十名</span><span class="comparison-track" aria-hidden="true"><i style="width:15.61%"></i></span><span>15.61%</span></div><div class="comparison-bar nv"><span>NVIDIA</span><span class="comparison-track" aria-hidden="true"><i style="width:41.95%"></i></span><span>41.95%</span></div></div><div class="comparison-stage"><strong>第2阶段</strong><div class="comparison-bar on"><span>已提交</span><span class="comparison-track" aria-hidden="true"><i style="width:6.34%"></i></span><span>6.34%</span></div><div class="comparison-bar on"><span>新版</span><span class="comparison-track" aria-hidden="true"><i style="width:4.88%"></i></span><span>4.88%</span></div><div class="comparison-bar on"><span>Qwen 27B</span><span class="comparison-track" aria-hidden="true"><i style="width:7.56%"></i></span><span>7.56%</span></div><div class="comparison-bar on"><span>DeepSeek V4 Pro</span><span class="comparison-track" aria-hidden="true"><i style="width:10.24%"></i></span><span>10.24%</span></div><div class="comparison-bar on"><span>DeepSeek V4 Pro · 修订版</span><span class="comparison-track" aria-hidden="true"><i style="width:14.15%"></i></span><span>14.15%</span></div><div class="comparison-bar nv"><span>NVIDIA</span><span class="comparison-track" aria-hidden="true"><i style="width:24.88%"></i></span><span>24.88%</span></div></div></div></div>
+      </aside>
+      <details class="rank-details">
+        <summary id="beaver-ranks">BEAVER · Setting 0</summary>
+        <div class="rank-table-meta"><p>执行正确率 · 按 Setting 0 排序</p><a href="https://beaverbench.github.io/#leaderboard">官方排行榜</a></div>
+        <div class="rank-container" role="region" aria-label="BEAVER 执行正确率排名" tabindex="0">
+          <table class="rank-table rank-table-beaver" aria-labelledby="beaver-ranks">
+            <thead><tr><th scope="col">排名</th><th scope="col">提交日期</th><th scope="col">方法</th><th scope="col">模型</th><th scope="col">Setting 0</th><th scope="col">Setting 1</th><th scope="col">Setting 2</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>2026-11-09</td><th scope="row">NVIDIA Auto-Ontology</th><td>Claude-Opus-5.5</td><td>14.1%</td><td>—</td><td>—</td></tr>
+              <tr><td>2</td><td>2026-10-16</td><th scope="row">ReFoRCE</th><td>Claude-Opus-5.5</td><td>14.0%</td><td>—</td><td>—</td></tr>
+              <tr><td>3</td><td>2026-07-13</td><th scope="row">ReFoRCE</th><td>GPT-5.6-Sol</td><td>11.5%</td><td>20.3%</td><td>30.1%</td></tr>
+              <tr><td>4</td><td>2026-02-27</td><th scope="row">ReFoRCE</th><td>Claude-4.5-sonnet</td><td>11.4%</td><td>20.8%</td><td>27.3%</td></tr>
+              <tr><td>5</td><td>2026-02-27</td><th scope="row">ReFoRCE</th><td>GPT-5.2</td><td>10.8%</td><td>20.1%</td><td>30.1%</td></tr>
+              <tr><td>6</td><td>2026-02-27</td><th scope="row">ReFoRCE</th><td>GPT-o4-mini</td><td>10.6%</td><td>21.9%</td><td>29.5%</td></tr>
+              <tr><td>7</td><td>2026-10-14</td><th scope="row">ReFoRCE</th><td>Nemotron-3.5-Lightning</td><td>9.8%</td><td>—</td><td>—</td></tr>
+              <tr><td>8</td><td>2026-02-27</td><th scope="row">ReFoRCE</th><td>Qwen3-Next-80B-A3B-Instruct</td><td>9.0%</td><td>18.5%</td><td>26.2%</td></tr>
+              <tr><td>9</td><td>2026-02-27</td><th scope="row">Few-shot</th><td>Claude-4.5-sonnet</td><td>8.8%</td><td>20.0%</td><td>30.5%</td></tr>
+              <tr><td>10</td><td>2026-02-27</td><th scope="row">Few-shot</th><td>GPT-o4-mini</td><td>8.7%</td><td>18.3%</td><td>26.0%</td></tr>
+              <tr><td>11</td><td>2026-02-27</td><th scope="row">ReFoRCE</th><td>Gemini-2.0-flash</td><td>8.5%</td><td>14.7%</td><td>20.8%</td></tr>
+              <tr><td>12</td><td>2026-02-27</td><th scope="row">ReFoRCE</th><td>GPT-5-mini</td><td>8.4%</td><td>17.5%</td><td>23.8%</td></tr>
+              <tr><td>13</td><td>2026-02-27</td><th scope="row">Few-shot</th><td>GPT-5-mini</td><td>7.9%</td><td>17.1%</td><td>21.0%</td></tr>
+              <tr><td>14</td><td>2026-02-27</td><th scope="row">ReFoRCE</th><td>MiniMax M2.1</td><td>7.7%</td><td>19.0%</td><td>23.3%</td></tr>
+              <tr><td>15</td><td>2026-02-27</td><th scope="row">Few-shot</th><td>GPT-5.2</td><td>7.6%</td><td>19.7%</td><td>29.2%</td></tr>
+              <tr><td>16</td><td>2026-07-13</td><th scope="row">Few-shot</th><td>GPT-5.6-Sol</td><td>7.0%</td><td>11.7%</td><td>19.9%</td></tr>
+              <tr><td>17</td><td>2026-02-27</td><th scope="row">Few-shot</th><td>MiniMax M2.1</td><td>7.0%</td><td>13.4%</td><td>16.9%</td></tr>
+              <tr><td>18</td><td>2026-02-27</td><th scope="row">Few-shot</th><td>Gemini-2.0-flash</td><td>6.7%</td><td>15.0%</td><td>20.7%</td></tr>
+              <tr><td>19</td><td>2026-02-27</td><th scope="row">Few-shot</th><td>Qwen3-Next-80B-A3B-Instruct</td><td>6.7%</td><td>15.8%</td><td>17.4%</td></tr>
+              <tr><td>20</td><td>2026-02-27</td><th scope="row">DIN-SQL</th><td>GPT-5.2</td><td>6.1%</td><td>9.4%</td><td>16.4%</td></tr>
+              <tr><td>21</td><td>2026-02-27</td><th scope="row">DIN-SQL</th><td>GPT-o4-mini</td><td>6.1%</td><td>12.1%</td><td>19.3%</td></tr>
+              <tr><td>22</td><td>2026-02-27</td><th scope="row">DIN-SQL</th><td>Claude-4.5-sonnet</td><td>5.7%</td><td>10.5%</td><td>17.0%</td></tr>
+              <tr><td>23</td><td>2026-02-27</td><th scope="row">DIN-SQL</th><td>GPT-5-mini</td><td>5.6%</td><td>11.1%</td><td>17.0%</td></tr>
+              <tr><td>24</td><td>2026-02-27</td><th scope="row">DAIL-SQL</th><td>GPT-5.2</td><td>4.7%</td><td>8.7%</td><td>13.2%</td></tr>
+              <tr><td>25</td><td>2026-02-27</td><th scope="row">DAIL-SQL</th><td>Claude-4.5-sonnet</td><td>4.5%</td><td>9.6%</td><td>14.0%</td></tr>
+              <tr><td>26</td><td>2026-02-27</td><th scope="row">DAIL-SQL</th><td>GPT-o4-mini</td><td>4.3%</td><td>9.8%</td><td>12.9%</td></tr>
+              <tr><td>27</td><td>2026-02-27</td><th scope="row">DIN-SQL</th><td>MiniMax M2.1</td><td>4.2%</td><td>6.0%</td><td>7.7%</td></tr>
+              <tr><td>28</td><td>2026-02-27</td><th scope="row">DIN-SQL</th><td>Qwen3-Next-80B-A3B-Instruct</td><td>4.2%</td><td>9.2%</td><td>12.4%</td></tr>
+              <tr><td>29</td><td>2026-02-27</td><th scope="row">DAIL-SQL</th><td>GPT-5-mini</td><td>3.9%</td><td>8.6%</td><td>10.9%</td></tr>
+              <tr><td>30</td><td>2026-02-27</td><th scope="row">DIN-SQL</th><td>Gemini-2.0-flash</td><td>3.7%</td><td>6.8%</td><td>7.6%</td></tr>
+              <tr><td>31</td><td>2026-02-27</td><th scope="row">DAIL-SQL</th><td>Qwen3-Next-80B-A3B-Instruct</td><td>2.7%</td><td>7.6%</td><td>11.0%</td></tr>
+              <tr><td>32</td><td>2026-02-27</td><th scope="row">DAIL-SQL</th><td>Gemini-2.0-flash</td><td>2.5%</td><td>6.6%</td><td>9.4%</td></tr>
+              <tr><td>33</td><td>2026-02-27</td><th scope="row">DAIL-SQL</th><td>MiniMax M2.1</td><td>2.3%</td><td>5.1%</td><td>7.1%</td></tr>
+            </tbody>
+            <tfoot><tr class="rank-pending"><td>—</td><td>—</td><th scope="row">OnToGraPh<small>已申请评估说明</small></th><td>—</td><td>—</td><td>—</td><td>—</td></tr></tfoot>
+          </table>
+        </div>
+      </details>
+    </section>
+
+<section id="papers" aria-labelledby="papers-title">
+  <h2 id="papers-title">出版物</h2>
+  <div class="research-grid">
+    <article class="research-card">
+      <p class="status">已发布预印本 · 2026 年 12 月 2 日</p>
+      <h3 lang="en">OnToGraPh: Evidence for Semantic Rule Changes Across Applications</h3>
+      <p>Fabrizio Degni 记录了如何将相互冲突的源证据、获批规则版本及发布后观察到的应用行为串联起来。WBS 案例涵盖两个原生应用的规则发布、访问中断与规则撤回。</p>
+      <p><a href="https://doi.org/10.5281/zenodo.24737433">Zenodo DOI</a> · <a href="https://www.researchgate.net/publication/418657808">ResearchGate</a></p>
+    </article>
+    <article class="research-card">
+      <p class="status">作者手稿 · 更新于 2026 年 12 月 5 日</p>
+      <h3 lang="en">Versioned Semantic Context for Text-to-SQL</h3>
+      <p>作者 Fabrizio Degni，全球负责任人工智能理事会首席人工智能官。此次修订加入了 DeepSeek V4 Pro 两次完整评测（64/410 和 82/410）、与 Qwen 的逐题比较、推理费用和 NVIDIA 的公开成绩。</p>
+      <p><a href="/research/ontograph-text-to-sql.pdf?v=recovery-20261205">阅读英文手稿（PDF）</a> · <a href="/research/benchmark-results.json?v=recovery-20261205">基准测试结果（JSON）</a></p>
+    </article>
+  </div>
+</section>
+<section id="governance" aria-labelledby="governance-title">
+  <h2 id="governance-title">治理与应用证据</h2>
+  <div class="research-grid">
+    <article class="research-card"><h3>WBS 0017</h3><p>原生 Beancount 账本和 LibreOffice Calc 表格处理合成交易。规则撤回后，表格仍将 800 欧元计入。重新读取结果后，确认两个应用中的合格金额均为零。</p><a href="/wbs/zh/">查看试点证据</a></article>
+    <article class="research-card"><h3>Aurora 21</h3><p>两个模拟应用都确认收到相同版本。记录显示，其中一个应用继续使用旧决策，之后出现访问中断，随后观察到恢复。</p><a href="/demo/zh/">查看 Aurora 证据</a></article>
+    <article class="research-card"><h3>PolicyWatcher 与 PALO</h3><p>PolicyWatcher 信号经本地注册表传递至 PALO 的评估路径。范围不匹配的信号被搁置，匹配的信号重新打开衡量和验证环节，交由人员审查。</p><a href="/pilot/zh/">运行政策交接试点</a></article>
+    <article class="research-card"><h3>加权关系</h3><p>公开练习展示依赖关系如何影响决策。每条关系保留证据、评估人置信度、关键性和未解决的分歧。</p><a href="/weights/zh/">查看示例</a></article>
+  </div>
+</section>
+  </main>
+</body>
+</html>

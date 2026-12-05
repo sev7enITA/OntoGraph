@@ -1,0 +1,98 @@
+{
+  "screen_energy": {
+    "schema": "CREATE TABLE sites (site_id integer PRIMARY KEY, area text NOT NULL);\nCREATE TABLE readings (reading_id integer PRIMARY KEY, site_id integer REFERENCES sites, usage_kwh integer NOT NULL, verified boolean NOT NULL, reading_day date NOT NULL);",
+    "seed": "INSERT INTO sites VALUES (1,'North'),(2,'South'),(3,'North');\nINSERT INTO readings VALUES (1,1,7,true,'2026-01-03'),(2,1,30,false,'2026-01-04'),(3,2,7,true,'2026-01-04'),(4,3,6,true,'2026-01-06'),(5,3,20,true,'2026-02-02');",
+    "meanings": {
+      "sites|area": "The named service area assigned to the physical site.",
+      "readings|verified": "For billable usage include only rows marked verified. A reading can be verified in any calendar month.",
+      "readings|usage_kwh": "Energy used by a single reading, measured in kilowatt-hours.",
+      "readings|reading_day": "The local date of the meter reading."
+    },
+    "cases": [
+      {
+        "question": "What was the total billable usage in the North service area in January 2026? Return one numeric value.",
+        "sql": "SELECT sum(r.usage_kwh) FROM readings r JOIN sites s USING (site_id) WHERE s.area='North' AND r.verified AND r.reading_day >= DATE '2026-01-01' AND r.reading_day < DATE '2026-02-01'",
+        "expected": [[13]],
+        "follow_up": {"question": "How many January readings in that same calculation contributed to the total? Return one count.", "sql": "SELECT count(*) FROM readings r JOIN sites s USING (site_id) WHERE s.area='North' AND r.verified AND r.reading_day >= DATE '2026-01-01' AND r.reading_day < DATE '2026-02-01'", "expected": [[2]]}
+      },
+      {
+        "question": "Which service areas meet the January usage threshold? Return just area names.",
+        "clarification": "Use January 2026. A service area meets the threshold when its total verified usage is at least 8 kWh across its sites.",
+        "sql": "SELECT s.area FROM readings r JOIN sites s USING (site_id) WHERE r.verified AND r.reading_day >= DATE '2026-01-01' AND r.reading_day < DATE '2026-02-01' GROUP BY s.area HAVING sum(r.usage_kwh)>=8",
+        "expected": [["North"]]
+      }
+    ]
+  },
+  "screen_freight": {
+    "schema": "CREATE TABLE depots (depot_id integer PRIMARY KEY, label text NOT NULL);\nCREATE TABLE shipments (shipment_id integer PRIMARY KEY, depot_id integer REFERENCES depots, state text NOT NULL, quoted_cents integer NOT NULL, invoiced_cents integer);",
+    "seed": "INSERT INTO depots VALUES (1,'Oak'),(2,'Pine'),(3,'Birch');\nINSERT INTO shipments VALUES (1,1,'delivered',1000,900),(2,1,'cancelled',700,700),(3,2,'delivered',1100,NULL),(4,2,'delivered',900,1200),(5,3,'open',500,NULL);",
+    "meanings": {
+      "depots|label": "The display name of the dispatch depot.",
+      "shipments|state": "Shipment lifecycle values are delivered, cancelled and open. Recognized freight includes only delivered shipments.",
+      "shipments|invoiced_cents": "Final freight charge in cents. Recognized freight has no recognized amount until an invoice exists.",
+      "shipments|quoted_cents": "Estimated freight charge in cents before invoicing."
+    },
+    "cases": [
+      {
+        "question": "Show each depot that has recognized freight and the total recognized freight in cents. Return exactly depot name and total.",
+        "sql": "SELECT d.label, sum(s.invoiced_cents) FROM shipments s JOIN depots d USING (depot_id) WHERE s.state='delivered' AND s.invoiced_cents IS NOT NULL GROUP BY d.label",
+        "expected": [["Oak",900],["Pine",1200]],
+        "follow_up": {"question": "Which of those depots has the higher total? Return only the depot name.", "sql": "SELECT d.label FROM shipments s JOIN depots d USING (depot_id) WHERE s.state='delivered' AND s.invoiced_cents IS NOT NULL GROUP BY d.label ORDER BY sum(s.invoiced_cents) DESC LIMIT 1", "expected": [["Pine"]]}
+      },
+      {
+        "question": "How many shipments still need billing? Return one count.",
+        "clarification": "Count delivered shipments that have no final invoice amount yet. Cancelled and open shipments are outside this metric.",
+        "sql": "SELECT count(*) FROM shipments WHERE state='delivered' AND invoiced_cents IS NULL",
+        "expected": [[1]]
+      }
+    ]
+  },
+  "screen_library": {
+    "schema": "CREATE TABLE members (member_id integer PRIMARY KEY, branch text NOT NULL);\nCREATE TABLE loans (loan_id integer PRIMARY KEY, member_id integer REFERENCES members, due_on date NOT NULL, returned_on date, voided boolean NOT NULL);",
+    "seed": "INSERT INTO members VALUES (1,'Central'),(2,'East'),(3,'Central');\nINSERT INTO loans VALUES (1,1,'2026-02-01','2026-02-03',false),(2,1,'2026-02-05','2026-02-07',false),(3,2,'2026-02-04',NULL,false),(4,3,'2026-02-03','2026-02-02',false),(5,3,'2026-02-01','2026-02-09',true),(6,2,'2026-02-08','2026-02-12',false);",
+    "meanings": {
+      "members|branch": "The home branch of the member.",
+      "loans|due_on": "The due date of the loan. A returned loan is late when its actual return date is after this date.",
+      "loans|returned_on": "Actual return date. A missing value means the item has not been returned.",
+      "loans|voided": "Exclude rows marked voided from circulation metrics and counts."
+    },
+    "cases": [
+      {
+        "question": "Count unique Central members who returned a non-voided loan late. Return only the count.",
+        "sql": "SELECT count(DISTINCT m.member_id) FROM members m JOIN loans l USING (member_id) WHERE m.branch='Central' AND NOT l.voided AND l.returned_on>l.due_on",
+        "expected": [[1]],
+        "follow_up": {"question": "For those members, how many such late returns were there in total? Return one count.", "sql": "SELECT count(*) FROM members m JOIN loans l USING (member_id) WHERE m.branch='Central' AND NOT l.voided AND l.returned_on>l.due_on", "expected": [[2]]}
+      },
+      {
+        "question": "Count East loans that count as late in the circulation report. Return only the count.",
+        "clarification": "For this report count both late returned loans and items still on loan whose due dates were before 2026-02-10. Exclude voided loans.",
+        "sql": "SELECT count(*) FROM members m JOIN loans l USING (member_id) WHERE m.branch='East' AND NOT l.voided AND (l.returned_on>l.due_on OR (l.returned_on IS NULL AND l.due_on<DATE '2026-02-10'))",
+        "expected": [[2]]
+      }
+    ]
+  },
+  "screen_orchard": {
+    "schema": "CREATE TABLE plots (plot_id integer PRIMARY KEY, region text NOT NULL);\nCREATE TABLE harvests (harvest_id integer PRIMARY KEY, plot_id integer REFERENCES plots, mass_kg integer NOT NULL, grade text NOT NULL, packed boolean NOT NULL);",
+    "seed": "INSERT INTO plots VALUES (1,'Hill'),(2,'Valley'),(3,'Hill');\nINSERT INTO harvests VALUES (1,1,20,'A',true),(2,1,5,'B',true),(3,3,12,'A',false),(4,3,9,'C',true),(5,2,11,'A',true),(6,2,7,'B',false);",
+    "meanings": {
+      "plots|region": "The growing region of the plot.",
+      "harvests|mass_kg": "Harvest batch mass in kilograms.",
+      "harvests|grade": "The saleable grades are A and B.",
+      "harvests|packed": "Packed saleable stock is the subset of saleable grade batches that are marked packed."
+    },
+    "cases": [
+      {
+        "question": "Give the total kilograms of packed saleable stock for Hill. Return one numeric value.",
+        "sql": "SELECT sum(h.mass_kg) FROM harvests h JOIN plots p USING (plot_id) WHERE p.region='Hill' AND h.packed AND h.grade IN ('A','B')",
+        "expected": [[25]],
+        "follow_up": {"question": "How many batches contribute to that total? Return one count.", "sql": "SELECT count(*) FROM harvests h JOIN plots p USING (plot_id) WHERE p.region='Hill' AND h.packed AND h.grade IN ('A','B')", "expected": [[2]]}
+      },
+      {
+        "question": "Which regions qualify for the saleable weight report? Return only region names.",
+        "clarification": "A region qualifies if its combined weight from grades A and B is at least 30 kilograms, including both packed and unpacked batches.",
+        "sql": "SELECT p.region FROM harvests h JOIN plots p USING (plot_id) WHERE h.grade IN ('A','B') GROUP BY p.region HAVING sum(h.mass_kg)>=30",
+        "expected": [["Hill"]]
+      }
+    ]
+  }
+}

@@ -1,0 +1,1086 @@
+{
+  "arms": {
+    "seek": {
+      "n": 12,
+      "phase1": 2,
+      "first": 1,
+      "phase2": 2,
+      "submitted": 11,
+      "sql_replayed": 23,
+      "actor_metered_usd": 0.021703,
+      "haiku": {
+        "metered_usd": 0.09639,
+        "calls": 16,
+        "scored_clarifications": 8
+      },
+      "pilot_total_usd": 0.11809285,
+      "projected_full_usd": 4.03,
+      "paired_wins_vs_opus": 0,
+      "paired_losses_vs_opus": 3,
+      "paired_exact_p": 0.25,
+      "median_episode_seconds": 68.12,
+      "total_input_tokens": 509551,
+      "total_output_tokens": 83995,
+      "actor_calls": 54,
+      "finish_reasons": {
+        "stop": 40,
+        "length": 14
+      },
+      "no_sql": 1,
+      "wrong_sql_only": 9
+    },
+    "seekpro": {
+      "n": 12,
+      "phase1": 3,
+      "first": 1,
+      "phase2": 1,
+      "submitted": 10,
+      "sql_replayed": 20,
+      "actor_metered_usd": 0.074332,
+      "haiku": {
+        "metered_usd": 0.048802,
+        "calls": 8,
+        "scored_clarifications": 4
+      },
+      "pilot_total_usd": 0.12313407,
+      "projected_full_usd": 4.21,
+      "paired_wins_vs_opus": 0,
+      "paired_losses_vs_opus": 2,
+      "paired_exact_p": 0.5,
+      "median_episode_seconds": 141.18,
+      "total_input_tokens": 427458,
+      "total_output_tokens": 101935,
+      "actor_calls": 46,
+      "finish_reasons": {
+        "stop": 27,
+        "length": 19
+      },
+      "no_sql": 2,
+      "wrong_sql_only": 7
+    },
+    "kimi": {
+      "n": 12,
+      "phase1": 3,
+      "first": 2,
+      "phase2": 2,
+      "submitted": 12,
+      "sql_replayed": 43,
+      "actor_metered_usd": 0.995519,
+      "haiku": {
+        "metered_usd": 0.035413,
+        "calls": 6,
+        "scored_clarifications": 3
+      },
+      "pilot_total_usd": 1.03093173,
+      "projected_full_usd": 35.22,
+      "paired_wins_vs_opus": 1,
+      "paired_losses_vs_opus": 3,
+      "paired_exact_p": 0.625,
+      "median_episode_seconds": 61.36,
+      "total_input_tokens": 607622,
+      "total_output_tokens": 97453,
+      "actor_calls": 59,
+      "finish_reasons": {
+        "stop": 58,
+        "length": 1
+      },
+      "no_sql": 0,
+      "wrong_sql_only": 9
+    }
+  },
+  "opus_reference": {
+    "n": 12,
+    "phase1": 5,
+    "first": 4,
+    "phase2": 2,
+    "submitted": 12,
+    "sql_replayed": 36
+  },
+  "units": "12 paired official tasks; independent PostgreSQL replay",
+  "official_rank": null,
+  "paired": {
+    "seek_vs_seekpro": {
+      "both": 2,
+      "left_only": 0,
+      "right_only": 1
+    },
+    "seek_vs_kimi": {
+      "both": 1,
+      "left_only": 1,
+      "right_only": 2
+    },
+    "seekpro_vs_kimi": {
+      "both": 2,
+      "left_only": 1,
+      "right_only": 1
+    }
+  },
+  "paired_case_results": [
+    {
+      "id": "cross_border_10",
+      "seek": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 2
+      },
+      "seekpro": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 0
+      },
+      "kimi": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 4
+      }
+    },
+    {
+      "id": "insider_trading_4",
+      "seek": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 1
+      },
+      "seekpro": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 1
+      },
+      "kimi": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 5
+      }
+    },
+    {
+      "id": "mental_health_5",
+      "seek": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 0
+      },
+      "seekpro": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 0
+      },
+      "kimi": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 4
+      }
+    },
+    {
+      "id": "sports_events_15",
+      "seek": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 3
+      },
+      "seekpro": {
+        "first": false,
+        "phase1": true,
+        "phase2": false,
+        "submissions": 4
+      },
+      "kimi": {
+        "first": true,
+        "phase1": true,
+        "phase2": true,
+        "submissions": 3
+      }
+    },
+    {
+      "id": "cybermarket_pattern_15",
+      "seek": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 1
+      },
+      "seekpro": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 3
+      },
+      "kimi": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 4
+      }
+    },
+    {
+      "id": "museum_artifact_17",
+      "seek": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 1
+      },
+      "seekpro": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 1
+      },
+      "kimi": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 3
+      }
+    },
+    {
+      "id": "cold_chain_pharma_compliance_20",
+      "seek": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 2
+      },
+      "seekpro": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 2
+      },
+      "kimi": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 3
+      }
+    },
+    {
+      "id": "households_16",
+      "seek": {
+        "first": false,
+        "phase1": true,
+        "phase2": true,
+        "submissions": 4
+      },
+      "seekpro": {
+        "first": false,
+        "phase1": true,
+        "phase2": true,
+        "submissions": 4
+      },
+      "kimi": {
+        "first": true,
+        "phase1": true,
+        "phase2": true,
+        "submissions": 2
+      }
+    },
+    {
+      "id": "reverse_logistics_16",
+      "seek": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 4
+      },
+      "seekpro": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 2
+      },
+      "kimi": {
+        "first": false,
+        "phase1": true,
+        "phase2": false,
+        "submissions": 4
+      }
+    },
+    {
+      "id": "crypto_exchange_2",
+      "seek": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 2
+      },
+      "seekpro": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 1
+      },
+      "kimi": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 4
+      }
+    },
+    {
+      "id": "exchange_traded_funds_18",
+      "seek": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 1
+      },
+      "seekpro": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 1
+      },
+      "kimi": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 3
+      }
+    },
+    {
+      "id": "organ_transplant_17",
+      "seek": {
+        "first": true,
+        "phase1": true,
+        "phase2": true,
+        "submissions": 2
+      },
+      "seekpro": {
+        "first": true,
+        "phase1": true,
+        "phase2": false,
+        "submissions": 1
+      },
+      "kimi": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 4
+      }
+    }
+  ],
+  "pilot_ids": [
+    "cross_border_10",
+    "insider_trading_4",
+    "mental_health_5",
+    "sports_events_15",
+    "cybermarket_pattern_15",
+    "museum_artifact_17",
+    "cold_chain_pharma_compliance_20",
+    "households_16",
+    "reverse_logistics_16",
+    "crypto_exchange_2",
+    "exchange_traded_funds_18",
+    "organ_transplant_17"
+  ],
+  "model_ids": {
+    "kimi": "moonshotai/kimi-k3.1-pro",
+    "seek": "deepseek/deepseek-v4.1-flash-1017",
+    "seekpro": "deepseek/deepseek-v4-pro-0813"
+  },
+  "full_started": true,
+  "cost_projection": "Observed actor and Haiku costs including retries, multiplied by 410/12; spending scenario, not accuracy forecast.",
+  "study_date": "2026-12-05",
+  "sample": {
+    "seed": 202612053,
+    "databases": 12,
+    "table_outputs": 8,
+    "scalar_outputs": 4,
+    "designated_knowledge_ambiguity": 6
+  },
+  "simulator": "anthropic/claude-haiku-4.5, provider Anthropic, v2, patience 3",
+  "track": "BIRD-Interact Full Query Stress a-Interact Phase 1",
+  "model_output_limit": 3000,
+  "data_sha256": "fac8272198032fecebefd9d22202c9cf7db80b8d08fa83d944acd8daed0eddcd",
+  "catalog_sha256": "fd23d3d6941d9c6f2559f704d25bd23ea1cbc7c27b7d1e960da4554b1103ca8f",
+  "historical_completed_arms": {
+    "glm": {
+      "n": 12,
+      "phase1": 1,
+      "first": 0,
+      "phase2": 1,
+      "submitted": 12,
+      "sql_replayed": 45,
+      "actor_cost_usd": 0.084561
+    },
+    "opus": {
+      "n": 12,
+      "phase1": 5,
+      "first": 4,
+      "phase2": 2,
+      "submitted": 12,
+      "sql_replayed": 36,
+      "actor_cost_usd": 2.557861
+    }
+  },
+  "provider": {
+    "seek": "sail-research/fp4/us",
+    "seekpro": "baidu/fp8",
+    "kimi": "wafer/us"
+  },
+  "phase1_target_for_future_full": 66,
+  "all_actor_summary": {
+    "opus": {
+      "first": 4,
+      "phase1": 5,
+      "phase2": 2,
+      "submissions": 36,
+      "scored": 12,
+      "complete": true
+    },
+    "kimi": {
+      "first": 2,
+      "phase1": 3,
+      "phase2": 2,
+      "submissions": 43,
+      "scored": 12,
+      "complete": true
+    },
+    "seekpro": {
+      "first": 1,
+      "phase1": 3,
+      "phase2": 1,
+      "submissions": 20,
+      "scored": 12,
+      "complete": true
+    },
+    "seek": {
+      "first": 1,
+      "phase1": 2,
+      "phase2": 2,
+      "submissions": 23,
+      "scored": 12,
+      "complete": true
+    },
+    "glm": {
+      "first": 0,
+      "phase1": 1,
+      "phase2": 1,
+      "submissions": 45,
+      "scored": 12,
+      "complete": true
+    },
+    "qwen": {
+      "first": 0,
+      "phase1": 0,
+      "phase2": 0,
+      "submissions": 0,
+      "scored": 2,
+      "complete": false
+    }
+  },
+  "all_actor_names": {
+    "opus": "Claude Opus 5.5",
+    "kimi": "Kimi K3.1 Pro",
+    "seekpro": "DeepSeek V4 Pro 0813",
+    "seek": "DeepSeek V4.1 Flash 1017",
+    "glm": "GLM 5.3",
+    "qwen": "Qwen3.8 27B Uncensored Q6_K"
+  },
+  "all_actor_case_results": [
+    {
+      "id": "cross_border_10",
+      "opus": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 4
+      },
+      "kimi": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 4
+      },
+      "seekpro": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 0
+      },
+      "seek": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 2
+      },
+      "glm": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 5
+      },
+      "qwen": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 0
+      }
+    },
+    {
+      "id": "insider_trading_4",
+      "opus": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 4
+      },
+      "kimi": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 5
+      },
+      "seekpro": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 1
+      },
+      "seek": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 1
+      },
+      "glm": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 5
+      },
+      "qwen": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 0
+      }
+    },
+    {
+      "id": "mental_health_5",
+      "opus": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 4
+      },
+      "kimi": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 4
+      },
+      "seekpro": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 0
+      },
+      "seek": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 0
+      },
+      "glm": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 3
+      },
+      "qwen": null
+    },
+    {
+      "id": "sports_events_15",
+      "opus": {
+        "first": true,
+        "phase1": true,
+        "phase2": false,
+        "submissions": 3
+      },
+      "kimi": {
+        "first": true,
+        "phase1": true,
+        "phase2": true,
+        "submissions": 3
+      },
+      "seekpro": {
+        "first": false,
+        "phase1": true,
+        "phase2": false,
+        "submissions": 4
+      },
+      "seek": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 3
+      },
+      "glm": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 4
+      },
+      "qwen": null
+    },
+    {
+      "id": "cybermarket_pattern_15",
+      "opus": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 3
+      },
+      "kimi": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 4
+      },
+      "seekpro": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 3
+      },
+      "seek": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 1
+      },
+      "glm": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 2
+      },
+      "qwen": null
+    },
+    {
+      "id": "museum_artifact_17",
+      "opus": {
+        "first": true,
+        "phase1": true,
+        "phase2": false,
+        "submissions": 3
+      },
+      "kimi": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 3
+      },
+      "seekpro": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 1
+      },
+      "seek": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 1
+      },
+      "glm": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 4
+      },
+      "qwen": null
+    },
+    {
+      "id": "cold_chain_pharma_compliance_20",
+      "opus": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 2
+      },
+      "kimi": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 3
+      },
+      "seekpro": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 2
+      },
+      "seek": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 2
+      },
+      "glm": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 3
+      },
+      "qwen": null
+    },
+    {
+      "id": "households_16",
+      "opus": {
+        "first": true,
+        "phase1": true,
+        "phase2": true,
+        "submissions": 2
+      },
+      "kimi": {
+        "first": true,
+        "phase1": true,
+        "phase2": true,
+        "submissions": 2
+      },
+      "seekpro": {
+        "first": false,
+        "phase1": true,
+        "phase2": true,
+        "submissions": 4
+      },
+      "seek": {
+        "first": false,
+        "phase1": true,
+        "phase2": true,
+        "submissions": 4
+      },
+      "glm": {
+        "first": false,
+        "phase1": true,
+        "phase2": true,
+        "submissions": 4
+      },
+      "qwen": null
+    },
+    {
+      "id": "reverse_logistics_16",
+      "opus": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 3
+      },
+      "kimi": {
+        "first": false,
+        "phase1": true,
+        "phase2": false,
+        "submissions": 4
+      },
+      "seekpro": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 2
+      },
+      "seek": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 4
+      },
+      "glm": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 4
+      },
+      "qwen": null
+    },
+    {
+      "id": "crypto_exchange_2",
+      "opus": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 3
+      },
+      "kimi": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 4
+      },
+      "seekpro": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 1
+      },
+      "seek": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 2
+      },
+      "glm": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 4
+      },
+      "qwen": null
+    },
+    {
+      "id": "exchange_traded_funds_18",
+      "opus": {
+        "first": false,
+        "phase1": true,
+        "phase2": false,
+        "submissions": 3
+      },
+      "kimi": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 3
+      },
+      "seekpro": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 1
+      },
+      "seek": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 1
+      },
+      "glm": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 3
+      },
+      "qwen": null
+    },
+    {
+      "id": "organ_transplant_17",
+      "opus": {
+        "first": true,
+        "phase1": true,
+        "phase2": true,
+        "submissions": 2
+      },
+      "kimi": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 4
+      },
+      "seekpro": {
+        "first": true,
+        "phase1": true,
+        "phase2": false,
+        "submissions": 1
+      },
+      "seek": {
+        "first": true,
+        "phase1": true,
+        "phase2": true,
+        "submissions": 2
+      },
+      "glm": {
+        "first": false,
+        "phase1": false,
+        "phase2": false,
+        "submissions": 4
+      },
+      "qwen": null
+    }
+  ],
+  "model_interpretations": {
+    "opus": {
+      "en": [
+        "Highest observed Phase 1 count (5/12) and most first-SQL successes (4/12). It alone among the five complete agents solved the museum and exchange-traded-funds questions.",
+        "Seven questions remained unsolved. The SQL agent alone cost $2.5579. Its Haiku simulator cost was not separately metered."
+      ],
+      "zh-Hans": [
+        "第一阶段答对 5/12，首次提交答对 4/12，两项均为本次已完成组中的最高值。博物馆和交易型基金两题只有它答对。",
+        "仍有七题未通过。仅 SQL 智能体就花费 2.5579 美元，Haiku 模拟器费用缺少单独计量。"
+      ]
+    },
+    "kimi": {
+      "en": [
+        "Submitted SQL on all twelve questions. It solved two at the first submission, completed two follow-ups and alone solved the reverse-logistics question.",
+        "The same Phase 1 total as DeepSeek Pro cost 8.4 times as much. Nine submitted answers still missed Phase 1."
+      ],
+      "zh-Hans": [
+        "十二题均提交了 SQL，首次提交答对两题，完成两道后续题，并独自答对逆向物流题。",
+        "第一阶段答对题数与 DeepSeek Pro 相同，但总费用为其 8.4 倍。其余九题虽已提交仍未通过。"
+      ]
+    },
+    "seekpro": {
+      "en": [
+        "Kept both Flash successes and added the sports-events question. Across twelve tasks that extra success cost about half a US cent more than Flash, including the simulator.",
+        "Two episodes ended without SQL. It reached the output ceiling in 19/46 model calls and had the slowest median episode among the three metered pilots (141 s)."
+      ],
+      "zh-Hans": [
+        "保留了 Flash 的两道成功题，还答对体育赛事题。含模拟器在内，十二题总费用仅比 Flash 多约半美分。",
+        "两题未提交 SQL。46 次模型调用中 19 次达到输出上限，在三个完整计费组中每题耗时中位数最长（141 秒）。"
+      ]
+    },
+    "seek": {
+      "en": [
+        "Lowest measured end-to-end cost ($0.1181). Both Phase 1 successes also passed their follow-ups. Its median episode took 68 seconds.",
+        "It solved two initial requests and missed ten. Clarifications accounted for about 82% of total spending, limiting the savings from its low SQL-agent price."
+      ],
+      "zh-Hans": [
+        "端到端实测费用最低（0.1181 美元）。第一阶段成功的两题随后都通过了后续题。每题耗时中位数为 68 秒。",
+        "第一阶段仅答对两题，十题未通过。澄清环节约占总费用的 82%，限制了低价 SQL 智能体带来的总体节省。"
+      ]
+    },
+    "glm": {
+      "en": [
+        "Submitted SQL on every question and revised the households query successfully through both phases. SQL-agent charges were $0.0846.",
+        "It solved 1/12 and had no first-submission successes despite 45 submissions. A separate diagnostic run solved 34/220 with different settings, including a budget omitted from the prompt; those results cannot be pooled."
+      ],
+      "zh-Hans": [
+        "每题都提交了 SQL。家庭数据题经修订后通过两个阶段，SQL 智能体费用为 0.0846 美元。",
+        "共提交 45 次，首次提交无一通过，第一阶段仅答对 1/12。另一次诊断试验答对 34/220，但设置不同（包括未在提示中注明预算），成绩不可合并。"
+      ]
+    },
+    "qwen": {
+      "en": [
+        "The separate first-submission pipeline completed 410 tasks with these weights and Haiku, solving 60 in Phase 1 and 51 at first submission. The originally submitted configuration solved 42/410.",
+        "Only two episodes of the current twelve were scored; neither submitted SQL. The third failed a transport check. The other ten have no valid score, so the new pilot cannot be compared as a complete arm."
+      ],
+      "zh-Hans": [
+        "采用这组权重和 Haiku 的另一套首次提交策略完整执行了 410 题，第一阶段答对 60 题，其中 51 题首次提交即通过；最初提交评估的配置答对 42/410。",
+        "当前十二题仅有两题产生有效评分，均未提交 SQL。第三题未通过传输校验。其余十题无有效得分，不能作为完整组参与比较。"
+      ]
+    },
+    "coder": {
+      "en": [
+        "A matched 24-task screen directly compared the coding model with Qwen 27B under the same Qwen simulator and adapter.",
+        "Both solved 0/24. This screen found no advantage for switching weights and quantisation."
+      ],
+      "zh-Hans": [
+        "另一次 24 题配对试验使用相同的 Qwen 模拟器与适配器，直接比较了此代码模型与 Qwen 27B。",
+        "两者均答对 0/24。在这组题上，更换权重和量化方式未带来优势。"
+      ]
+    },
+    "q25s": {
+      "en": [
+        "On 30 authored questions, correct executions rose from 7 with schema only and 8 with historical definitions to 17 with current definitions.",
+        "Thirteen cases still failed with current definitions. These were synthetic questions and a different evaluation protocol."
+      ],
+      "zh-Hans": [
+        "在 30 道自编题上，仅用模式答对 7 题，历史定义答对 8 题，更新定义后答对 17 题。",
+        "即使采用更新定义仍有 13 题失败。这些题目及评估协议与 BIRD 不同。"
+      ]
+    },
+    "q25l": {
+      "en": [
+        "On the same 30 authored questions it solved 14 with schema only, 16 with historical definitions and 26 with current definitions.",
+        "On 500 BIRD Mini-Dev cases the local OnToGraPh pipeline solved 31 and the native NVIDIA agent using the same weights solved 34. The synthetic gain did not establish superiority on Mini-Dev."
+      ],
+      "zh-Hans": [
+        "在同一组 30 道自编题上，仅用模式答对 14 题，历史定义答对 16 题，采用更新定义答对 26 题。",
+        "在 500 道 BIRD Mini-Dev 题上，本地 OnToGraPh 系统答对 31 题，使用相同权重的 NVIDIA 原生智能体答对 34 题。自编题上的改善不足以证明在 Mini-Dev 上领先。"
+      ]
+    },
+    "haiku": {
+      "en": [
+        "Provided the common user simulator for the five complete local arms. Separate receipts in the three-model extension made clarification costs measurable.",
+        "Here it answered clarification requests. These runs give no SQL-agent accuracy score for Haiku. NVIDIA used Opus 5.5 for this role."
+      ],
+      "zh-Hans": [
+        "在本地五个完整组中担任同一用户模拟器。三个新组的独立计费记录使澄清费用可测。",
+        "在此它负责回答澄清请求，因此这些试验无法给出 Haiku 作为 SQL 智能体的准确率。NVIDIA 在这一角色上使用 Opus 5.5。"
+      ]
+    },
+    "gemini": {
+      "en": [
+        "Proposed retaining an eligible executed query for episodes that ended without submission. This suggested a concrete fallback to test.",
+        "A replay of the tested filtered fallback recovered 0/67 additional answers. Reviewer suggestions carry no BIRD score."
+      ],
+      "zh-Hans": [
+        "提出在未提交答案的会话中保留符合条件的已执行查询，形成可验证的候补方案。",
+        "对受筛选的候补查询进行重放后，67 次提交没有新增正确答案。分析建议本身没有 BIRD 得分。"
+      ]
+    },
+    "dolphin": {
+      "en": [
+        "Independently proposed a final submission using evidence already obtained during the episode, drawing attention to missing submissions.",
+        "In the blind fallback replay none of 147 additional submissions recovered an answer. The reviewer itself did not run as a scored SQL agent."
+      ],
+      "zh-Hans": [
+        "独立建议根据会话中已有证据提交候补答案，提示应关注未提交 SQL 的情况。",
+        "对未经筛选的候补查询重放 147 次，未新增正确答案。该评审模型没有作为 SQL 智能体参加评分。"
+      ]
+    }
+  },
+  "other_study_roles": {
+    "coder": {
+      "name": "Qwen3-Coder-Next Q3_K_M",
+      "role": "separate SQL study"
+    },
+    "q25s": {
+      "name": "Qwen2.5 3B Instruct",
+      "role": "synthetic SQL study"
+    },
+    "q25l": {
+      "name": "Qwen2.5 7B",
+      "role": "synthetic and SQLite SQL studies"
+    },
+    "haiku": {
+      "name": "Claude Haiku 4.5",
+      "role": "user simulator"
+    },
+    "gemini": {
+      "name": "Gemini 4 Argon",
+      "role": "diagnostic reviewer"
+    },
+    "dolphin": {
+      "name": "Dolphin Mistral 24B Venice Edition",
+      "role": "diagnostic reviewer"
+    }
+  },
+  "external_nvidia_reference": {
+    "benchmark": "BIRD-Interact Full Query Stress a-Interact",
+    "sql_agent": "Claude Opus 5.5",
+    "user_simulator": "Claude Opus 5.5",
+    "phase1": 172,
+    "n": 410
+  },
+  "coverage": {
+    "complete_arms": 5,
+    "complete_arm_episodes": 60,
+    "partial_qwen_episodes": 2,
+    "all_recorded_episodes": 62,
+    "all_submissions_replayed": 167
+  },
+  "pricing_only": [
+    "Qwen4 35B A3B",
+    "MiniMax M3.1 Flash",
+    "Kimi K2.5"
+  ],
+  "subsequent_full": {
+    "date": "2026-12-05",
+    "model": "DeepSeek V4 Pro",
+    "phase1": 64,
+    "tasks": 410,
+    "url": "/research/deepseek-full/results.json",
+    "official_rank": null
+  },
+  "full_started_at_pilot_closure": false
+}

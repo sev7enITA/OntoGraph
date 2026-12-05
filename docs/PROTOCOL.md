@@ -73,6 +73,10 @@ Run `python3 -m ontograph policywatcher-draft PACKET.json AUTHORIZED-EXCERPT.txt
 
 NVIDIA or a catalog can propose mappings as a separate application of this schema. A steward resolves identifiers, intended grain and applicability. Automated actions and publish permissions are outside the proposed adapter contract. The JSON-LD graph is a derived view, while the frozen JSON remains suitable for offline verification.
 
+The [SQL context adapter](../examples/sql_benchmark/README.md#what-the-adapter-supplies) verifies an exported package against a caller-pinned release digest. It projects glossary concepts from physical fields linked by `mapsTo` when all mapped `table.column` labels are in the caller's allowlist. The projection carries the release digest and effective time. The caller supplies the active or historical release appropriate to the task and controls disclosure of the definitions.
+
+The [BIRD-Interact adapter](../examples/sql_benchmark/README-leaderboards.md#bird-interact-full-query-a-interact) can attach definitions from the pinned release to a recorded Phase 1 clarification. The optional `--clarification-glossary` argument selects ranking by the initial question or by the question and user replies. Both modes use the same release and excerpt limits and retain the harness's tool costs.
+
 ### Verify outside the registry
 
 Export with `call DATABASE export` and preserve the manifest digest in a channel controlled by the audit owner. Run `python3 -m ontograph verify-release EXPORT.json --release EXPECTED_DIGEST`. Check the event chain with `python3 -m ontograph verify-ledger EVENTS.json --tip EXPECTED_TIP`. The checkpoint must be retained independently to detect removal of the log tail. The outputs confirm hash consistency and package scope. Inspect source applicability and application behavior independently.

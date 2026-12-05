@@ -4,6 +4,8 @@
 
 ## Project and evidence
 
+- [Research and evidence](https://openontograph.org/research/) · [简体中文](https://openontograph.org/zh/research/). Published preprint, text-to-SQL methods and local results, and reproducible application governance studies.
+
 - [From hidden risks to verified decisions](https://openontograph.org/launch/) · [简体中文](https://openontograph.org/zh/launch/). The main film (5:18) follows Aurora 21. The [WBS 0017 use-case film](https://openontograph.org/launch/#wbs-case) (5:00) shows an agent asking which department owns the code at [0:45](https://openontograph.org/launch/#agent-ready). Both have English audio and English and Simplified Chinese captions.
 
 - [English overview](https://openontograph.org/) and [简体中文](https://openontograph.org/zh/).

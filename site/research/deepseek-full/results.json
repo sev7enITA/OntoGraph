@@ -1,0 +1,117 @@
+{
+  "date": "2026-12-05",
+  "benchmark": "BIRD-Interact Full Query",
+  "filter": {
+    "dataset": "full",
+    "category": "query",
+    "testMode": "stress",
+    "interactionMode": "a-interact",
+    "metric": "a-Phase1",
+    "dbSetup": "raw"
+  },
+  "adk_revision": "451fe2c3518ee1cf908d8139e2913483bd519381",
+  "configuration": {
+    "selected": "seekpro",
+    "selected_by": "author after paired pilot",
+    "model": "deepseek/deepseek-v4-pro-0813",
+    "provider": "baidu/fp8",
+    "simulator": "anthropic/claude-haiku-4.5",
+    "official_rank": null,
+    "target_phase1": 66
+  },
+  "totals": {
+    "n": 410,
+    "first": 48,
+    "phase1": 64,
+    "phase2": 42,
+    "submitted": 304,
+    "sql_replayed": 638
+  },
+  "outside_selection": {
+    "n": 398,
+    "first": 47,
+    "phase1": 61,
+    "phase2": 41,
+    "submitted": 294,
+    "sql_replayed": 615
+  },
+  "selection_rerun": {
+    "n": 12,
+    "first": 1,
+    "phase1": 3,
+    "phase2": 1,
+    "submitted": 10,
+    "sql_replayed": 23
+  },
+  "phase1_percent": 15.609756097560975,
+  "target": 66,
+  "target_margin": -2,
+  "previous_qwen": {
+    "phase1": 60,
+    "gains": 28,
+    "losses": 24,
+    "net": 4,
+    "cluster_bootstrap_delta_pp_95": [
+      -2.81,
+      4.76
+    ],
+    "bootstrap_method": "10,000 paired resamples of the 22 databases with replacement, pooled task rate, seed 20261205, percentile interval."
+  },
+  "no_sql": 106,
+  "submitted_without_phase1": 240,
+  "comparison": {
+    "snapshot_rank": 10,
+    "display_entries": 26,
+    "official_rank": null,
+    "exact_ties": 1,
+    "ninth_model": "GPT-5",
+    "ninth_percent": 15.61,
+    "minimum_strictly_above_ninth": 65,
+    "gap_to_ninth_pp": -0.00024390243902416842,
+    "nvidia_phase1": 172,
+    "nvidia_phase2": 102,
+    "source": "https://bird-interact.github.io/script/task-category-results.js?v=20261203",
+    "source_sha256": "942e7e3e9ac23382ea36aa0795103d084da548436aebbc9feacb2155976ee8fe"
+  },
+  "usage": {
+    "actor_calls": 1759,
+    "simulator_calls": 642,
+    "actor_usd": 2.54644077864,
+    "simulator_usd": 3.763783,
+    "total_usd": 6.31022377864,
+    "actor_generation_stops": {
+      "stop": 1086,
+      "length": 673
+    },
+    "scope": "Sum of receipts returned by the two model endpoints during the Full run, including interrupted attempts that returned receipts. Failed requests without receipts cannot be assigned a model-level cost."
+  },
+  "audit": {
+    "episodes": 410,
+    "submit_verdicts": 638,
+    "disagreements": 0,
+    "interrupted_attempts": 168,
+    "preserved_at_first_interruption": 242,
+    "restarted_after_first_interruption": 168
+  },
+  "pilot_full_relation": "All 410 sessions were fresh. The 398 outside actor selection had featured in earlier project evaluations.",
+  "output_type": {
+    "scalar": {
+      "n": 128,
+      "first": 32,
+      "phase1": 38,
+      "phase2": 27,
+      "submitted": 108,
+      "sql_replayed": 239,
+      "previous_qwen_phase1": 41
+    },
+    "table": {
+      "n": 282,
+      "first": 16,
+      "phase1": 26,
+      "phase2": 15,
+      "submitted": 196,
+      "sql_replayed": 399,
+      "previous_qwen_phase1": 19
+    }
+  }
+}

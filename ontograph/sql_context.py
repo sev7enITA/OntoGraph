@@ -1,0 +1,44 @@
+"""Project the SQL glossary from an explicitly pinned OnToGraPh release."""
+
+from collections import defaultdict
+
+from .exchange import verify_release
+from .model import require
+
+
+def project_sql_context(bundle, expected_release, allowed_columns):
+    """Select concepts mapped wholly to the caller's allowed table.column labels.
+
+    The caller supplies a trusted release digest and controls distribution of the
+    definitions. Verification establishes bundle integrity, independent of activation.
+    """
+    require(isinstance(expected_release, str) and len(expected_release) == 64,
+            "A pinned OnToGraPh release digest is required")
+    release = verify_release(bundle, expected_release)
+    payload = bundle["payload"]
+    nodes = {node["id"]: node for node in payload["nodes"]}
+    mappings = defaultdict(set)
+    for edge in payload["edges"]:
+        source, target = nodes[edge["source"]], nodes[edge["target"]]
+        if edge["predicate"] == "mapsTo" and source["kind"] == "field" and target["kind"] == "concept":
+            mappings[target["id"]].add(source["label"])
+    terms = []
+    for concept_id, columns in sorted(mappings.items()):
+        if columns <= allowed_columns:
+            node = nodes[concept_id]
+            terms.append({"id": concept_id, "term": node["label"], "definition": node["definition"],
+                          "aliases": node.get("aliases", []), "columns": sorted(columns)})
+    return {"release": release, "effective_at": payload["effective_at"], "terms": terms}
+
+
+def index_sql_columns(context):
+    """Expose the field-to-concept links of an already scoped, pinned SQL projection."""
+    columns = defaultdict(list)
+    for term in context["terms"]:
+        for label in term["columns"]:
+            columns[label].append({
+                "concept": term["id"],
+                "term": term["term"],
+                "definition": term["definition"],
+            })
+    return {"release": context["release"], "columns": dict(sorted(columns.items()))}

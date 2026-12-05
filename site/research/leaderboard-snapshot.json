@@ -1,0 +1,1162 @@
+{
+  "asOf": "2026-12-04",
+  "tracks": {
+    "bird": {
+      "url": "https://bird-interact.github.io/",
+      "dataUrl": "https://bird-interact.github.io/script/task-category-results.js?v=20261203",
+      "sha256": "942e7e3e9ac23382ea36aa0795103d084da548436aebbc9feacb2155976ee8fe",
+      "filter": {
+        "dataset": "full",
+        "category": "query",
+        "testMode": "stress",
+        "interactionMode": "a-interact",
+        "metric": "a-Phase1",
+        "dbSetup": "raw"
+      },
+      "entries": [
+        {
+          "rank": 1,
+          "model": "NVIDIA Auto-Ontology",
+          "systemModel": "Claude-Opus-5.5",
+          "dataset": "full",
+          "category": "query",
+          "testMode": "stress",
+          "interactionMode": "a-interact",
+          "simulator": "Claude-Opus-5.5",
+          "institute": "nvidia",
+          "date": "2026-11-11",
+          "verified": true,
+          "budget": "N/A",
+          "taskCount": 410,
+          "counts": {
+            "p1": 172,
+            "p2": 102
+          },
+          "scores": {
+            "a-Phase1": 41.951219512195124,
+            "a-Phase2": 24.878048780487806,
+            "Reward*": 36.829268292682926
+          }
+        },
+        {
+          "rank": 2,
+          "model": "AIDBS-DataAgent",
+          "dataset": "full",
+          "category": "query",
+          "testMode": "stress",
+          "interactionMode": "a-interact",
+          "simulator": "GPT-5.6-Luna",
+          "institute": "alibabacloud-color",
+          "date": "2026-10-27",
+          "verified": false,
+          "budget": "N/A",
+          "taskCount": 410,
+          "counts": {
+            "p1": 152,
+            "p2": 96
+          },
+          "scores": {
+            "a-Phase1": 37.073170731707314,
+            "a-Phase2": 23.414634146341463,
+            "Reward*": 32.97560975609757
+          }
+        },
+        {
+          "rank": 3,
+          "model": "Quick-BlendedIntelligence",
+          "dataset": "full",
+          "category": "query",
+          "testMode": "stress",
+          "interactionMode": "a-interact",
+          "simulator": "Claude-Haiku-4-5",
+          "institute": "aws_quickscience",
+          "date": "2026-09-15",
+          "verified": false,
+          "budget": "N/A",
+          "taskCount": 410,
+          "counts": {
+            "p1": 130,
+            "p2": 71
+          },
+          "scores": {
+            "a-Phase1": 31.70731707317073,
+            "a-Phase2": 17.317073170731707,
+            "Reward*": 27.39024390243905
+          }
+        },
+        {
+          "rank": 4,
+          "model": "MERIT + GPT-5.4",
+          "dataset": "full",
+          "category": "query",
+          "testMode": "stress",
+          "interactionMode": "a-interact",
+          "simulator": "GPT-4o",
+          "institute": "snowflake_logo",
+          "date": "2026-05-22",
+          "verified": false,
+          "budget": "N/A",
+          "taskCount": 410,
+          "counts": {
+            "p1": 107,
+            "p2": 67
+          },
+          "scores": {
+            "a-Phase1": 26.097560975609756,
+            "a-Phase2": 16.341463414634145,
+            "Reward*": 23.170731707317092
+          }
+        },
+        {
+          "rank": 5,
+          "model": "MERIT + Claude-Opus-4.6",
+          "dataset": "full",
+          "category": "query",
+          "testMode": "stress",
+          "interactionMode": "a-interact",
+          "simulator": "Claude-Haiku-4-5",
+          "institute": "snowflake_logo",
+          "date": "2026-05-22",
+          "verified": false,
+          "budget": "N/A",
+          "taskCount": 410,
+          "counts": {
+            "p1": 92,
+            "p2": 66
+          },
+          "scores": {
+            "a-Phase1": 22.4390243902439,
+            "a-Phase2": 16.097560975609756,
+            "Reward*": 20.536585365853668
+          }
+        },
+        {
+          "rank": 6,
+          "model": "Claude-Opus-4.6",
+          "dataset": "full",
+          "category": "query",
+          "testModes": [
+            "free",
+            "stress"
+          ],
+          "interactionMode": "a-interact",
+          "simulator": "Claude-Haiku-4-5",
+          "institute": "anthropic",
+          "date": "2026-02-17",
+          "verified": false,
+          "budget": "N/A",
+          "taskCount": 410,
+          "counts": {
+            "p1": 80,
+            "p2": 50
+          },
+          "scores": {
+            "a-Phase1": 19.51219512195122,
+            "a-Phase2": 12.195121951219512,
+            "Reward*": 17.317073170731707
+          }
+        },
+        {
+          "rank": 7,
+          "model": "Kimi-2.5",
+          "dataset": "full",
+          "category": "query",
+          "testModes": [
+            "free",
+            "stress"
+          ],
+          "interactionMode": "a-interact",
+          "simulator": "Claude-Haiku-4-5",
+          "institute": "kimi",
+          "date": "2026-02-17",
+          "verified": false,
+          "budget": "N/A",
+          "taskCount": 410,
+          "counts": {
+            "p1": 73,
+            "p2": 40
+          },
+          "scores": {
+            "a-Phase1": 17.804878048780488,
+            "a-Phase2": 9.75609756097561,
+            "Reward*": 15.390243902439023
+          }
+        },
+        {
+          "rank": 8,
+          "model": "Claude-Sonnet-4",
+          "dataset": "full",
+          "category": "query",
+          "simulator": "GPT-4o",
+          "interactionMode": "a-interact",
+          "testModes": [
+            "free",
+            "stress"
+          ],
+          "verified": false,
+          "institute": "anthropic",
+          "date": "2025-08-22",
+          "table": 2,
+          "scores": {
+            "a-Phase1": 15.85,
+            "a-Phase2": 8.05,
+            "Reward*": 13.509999999999998
+          }
+        },
+        {
+          "rank": 9,
+          "model": "GPT-5",
+          "dataset": "full",
+          "category": "query",
+          "simulator": "GPT-4o",
+          "interactionMode": "a-interact",
+          "testModes": [
+            "free",
+            "stress"
+          ],
+          "verified": false,
+          "institute": "openai",
+          "date": "2025-08-22",
+          "table": 2,
+          "scores": {
+            "a-Phase1": 15.61,
+            "a-Phase2": 10.98,
+            "Reward*": 14.221
+          }
+        },
+        {
+          "rank": 10,
+          "model": "GLM-4.7",
+          "dataset": "full",
+          "category": "query",
+          "testModes": [
+            "free",
+            "stress"
+          ],
+          "interactionMode": "a-interact",
+          "simulator": "Claude-Haiku-4-5",
+          "institute": "zai",
+          "date": "2026-02-17",
+          "verified": false,
+          "budget": "N/A",
+          "taskCount": 410,
+          "counts": {
+            "p1": 64,
+            "p2": 34
+          },
+          "scores": {
+            "a-Phase1": 15.609756097560975,
+            "a-Phase2": 8.292682926829269,
+            "Reward*": 13.414634146341463
+          }
+        },
+        {
+          "rank": 11,
+          "model": "MiniMax-M2.1",
+          "dataset": "full",
+          "category": "query",
+          "testModes": [
+            "free",
+            "stress"
+          ],
+          "interactionMode": "a-interact",
+          "simulator": "Claude-Haiku-4-5",
+          "institute": "minimax",
+          "date": "2026-02-17",
+          "verified": false,
+          "budget": "N/A",
+          "taskCount": 410,
+          "counts": {
+            "p1": 54,
+            "p2": 29
+          },
+          "scores": {
+            "a-Phase1": 13.170731707317072,
+            "a-Phase2": 7.073170731707317,
+            "Reward*": 11.341463414634147
+          }
+        },
+        {
+          "rank": 12,
+          "model": "O3-Mini",
+          "dataset": "full",
+          "category": "query",
+          "simulator": "GPT-4o",
+          "interactionMode": "a-interact",
+          "testModes": [
+            "free",
+            "stress"
+          ],
+          "verified": false,
+          "institute": "openai_reasoning",
+          "date": "2025-08-22",
+          "table": 2,
+          "scores": {
+            "a-Phase1": 12.2,
+            "a-Phase2": 5.85,
+            "Reward*": 10.294999999999998
+          }
+        },
+        {
+          "rank": 13,
+          "model": "Claude-3.7-Sonnet",
+          "dataset": "full",
+          "category": "query",
+          "simulator": "GPT-4o",
+          "interactionMode": "a-interact",
+          "testModes": [
+            "free",
+            "stress"
+          ],
+          "verified": false,
+          "institute": "anthropic",
+          "date": "2025-08-22",
+          "table": 2,
+          "scores": {
+            "a-Phase1": 11.46,
+            "a-Phase2": 5.61,
+            "Reward*": 9.705
+          }
+        },
+        {
+          "rank": 14,
+          "model": "DeepSeek-Chat-V3.1",
+          "dataset": "full",
+          "category": "query",
+          "simulator": "GPT-4o",
+          "interactionMode": "a-interact",
+          "testModes": [
+            "free",
+            "stress"
+          ],
+          "verified": false,
+          "institute": "deepseek",
+          "date": "2025-08-22",
+          "table": 2,
+          "scores": {
+            "a-Phase1": 10.49,
+            "a-Phase2": 4.63,
+            "Reward*": 8.732
+          }
+        },
+        {
+          "rank": 15,
+          "model": "Gemini-2-5-Pro",
+          "dataset": "full",
+          "category": "query",
+          "simulator": "GPT-4o",
+          "interactionMode": "a-interact",
+          "testModes": [
+            "free",
+            "stress"
+          ],
+          "verified": false,
+          "institute": "google",
+          "date": "2025-08-22",
+          "table": 2,
+          "scores": {
+            "a-Phase1": 10.49,
+            "a-Phase2": 5.85,
+            "Reward*": 9.097999999999999
+          }
+        },
+        {
+          "rank": 16,
+          "model": "GPT-4o",
+          "dataset": "full",
+          "category": "query",
+          "testModes": [
+            "free",
+            "stress"
+          ],
+          "interactionMode": "a-interact",
+          "simulator": "GPT-4o",
+          "institute": "openai",
+          "date": "2025-08-22",
+          "verified": false,
+          "budget": "N/A",
+          "taskCount": 408,
+          "counts": {
+            "p1": 39,
+            "p2": 21
+          },
+          "scores": {
+            "a-Phase1": 9.558823529411764,
+            "a-Phase2": 5.147058823529412,
+            "Reward*": 8.235294117647058
+          }
+        },
+        {
+          "rank": 17,
+          "model": "Qwen-3-235B",
+          "dataset": "full",
+          "category": "query",
+          "testModes": [
+            "free",
+            "stress"
+          ],
+          "interactionMode": "a-interact",
+          "simulator": "GPT-4o",
+          "institute": "qwen",
+          "date": "2025-08-22",
+          "verified": false,
+          "budget": "N/A",
+          "taskCount": 408,
+          "counts": {
+            "p1": 36,
+            "p2": 22
+          },
+          "scores": {
+            "a-Phase1": 8.823529411764707,
+            "a-Phase2": 5.392156862745098,
+            "Reward*": 7.7941176470588225
+          }
+        },
+        {
+          "rank": 18,
+          "model": "Qwen3-Coder-30B",
+          "dataset": "full",
+          "category": "query",
+          "testModes": [
+            "free",
+            "stress"
+          ],
+          "interactionMode": "a-interact",
+          "simulator": "Claude-Haiku-4-5",
+          "institute": "qwen",
+          "date": "2026-02-02",
+          "verified": false,
+          "budget": "N/A",
+          "taskCount": 410,
+          "counts": {
+            "p1": 36,
+            "p2": 18
+          },
+          "scores": {
+            "a-Phase1": 8.78048780487805,
+            "a-Phase2": 4.390243902439025,
+            "Reward*": 7.463414634146342
+          }
+        },
+        {
+          "rank": 19,
+          "model": "Gemini-2.0-Flash",
+          "dataset": "full",
+          "category": "query",
+          "testModes": [
+            "free",
+            "stress"
+          ],
+          "interactionMode": "a-interact",
+          "simulator": "GPT-4o",
+          "institute": "google",
+          "date": "2025-08-22",
+          "verified": false,
+          "budget": "N/A",
+          "taskCount": 408,
+          "counts": {
+            "p1": 33,
+            "p2": 17
+          },
+          "scores": {
+            "a-Phase1": 8.088235294117647,
+            "a-Phase2": 4.166666666666667,
+            "Reward*": 6.9117647058823515
+          }
+        },
+        {
+          "rank": 20,
+          "model": "Qwen-3-Coder-480B",
+          "dataset": "full",
+          "category": "query",
+          "simulator": "GPT-4o",
+          "interactionMode": "a-interact",
+          "testModes": [
+            "free",
+            "stress"
+          ],
+          "verified": false,
+          "institute": "qwen",
+          "date": "2025-08-22",
+          "table": 2,
+          "scores": {
+            "a-Phase1": 8.05,
+            "a-Phase2": 3.9,
+            "Reward*": 6.805
+          }
+        },
+        {
+          "rank": 21,
+          "model": "Qwen3-8B",
+          "dataset": "full",
+          "category": "query",
+          "testModes": [
+            "free",
+            "stress"
+          ],
+          "interactionMode": "a-interact",
+          "simulator": "Claude-Haiku-4-5",
+          "institute": "qwen",
+          "date": "2026-02-02",
+          "verified": false,
+          "budget": "N/A",
+          "taskCount": 410,
+          "counts": {
+            "p1": 28,
+            "p2": 12
+          },
+          "scores": {
+            "a-Phase1": 6.829268292682927,
+            "a-Phase2": 2.926829268292683,
+            "Reward*": 5.6585365853658525
+          }
+        },
+        {
+          "rank": 22,
+          "model": "Llama-3.1-70B",
+          "dataset": "full",
+          "category": "query",
+          "testModes": [
+            "free",
+            "stress"
+          ],
+          "interactionMode": "a-interact",
+          "simulator": "Claude-Haiku-4-5",
+          "institute": "meta",
+          "date": "2026-02-02",
+          "verified": false,
+          "budget": "N/A",
+          "taskCount": 410,
+          "counts": {
+            "p1": 25,
+            "p2": 11
+          },
+          "scores": {
+            "a-Phase1": 6.097560975609756,
+            "a-Phase2": 2.682926829268293,
+            "Reward*": 5.073170731707317
+          }
+        },
+        {
+          "rank": 23,
+          "model": "Qwen3-14B",
+          "dataset": "full",
+          "category": "query",
+          "testModes": [
+            "free",
+            "stress"
+          ],
+          "interactionMode": "a-interact",
+          "simulator": "Claude-Haiku-4-5",
+          "institute": "qwen",
+          "date": "2026-02-02",
+          "verified": false,
+          "budget": "N/A",
+          "taskCount": 410,
+          "counts": {
+            "p1": 23,
+            "p2": 13
+          },
+          "scores": {
+            "a-Phase1": 5.609756097560975,
+            "a-Phase2": 3.1707317073170733,
+            "Reward*": 4.878048780487804
+          }
+        },
+        {
+          "rank": 24,
+          "model": "Qwen3-32B",
+          "dataset": "full",
+          "category": "query",
+          "testModes": [
+            "free",
+            "stress"
+          ],
+          "interactionMode": "a-interact",
+          "simulator": "Claude-Haiku-4-5",
+          "institute": "qwen",
+          "date": "2026-02-02",
+          "verified": false,
+          "budget": "N/A",
+          "taskCount": 410,
+          "counts": {
+            "p1": 20,
+            "p2": 7
+          },
+          "scores": {
+            "a-Phase1": 4.878048780487805,
+            "a-Phase2": 1.7073170731707317,
+            "Reward*": 3.9268292682926833
+          }
+        },
+        {
+          "rank": 25,
+          "model": "Llama-3.1-8B",
+          "dataset": "full",
+          "category": "query",
+          "testModes": [
+            "free",
+            "stress"
+          ],
+          "interactionMode": "a-interact",
+          "simulator": "Claude-Haiku-4-5",
+          "institute": "meta",
+          "date": "2026-02-02",
+          "verified": false,
+          "budget": "N/A",
+          "taskCount": 394,
+          "counts": {
+            "p1": 1,
+            "p2": 1
+          },
+          "scores": {
+            "a-Phase1": 0.25380710659898476,
+            "a-Phase2": 0.25380710659898476,
+            "Reward*": 0.25380710659898476
+          }
+        }
+      ],
+      "ontograph": {
+        "status": "complete_independent_evaluation_not_submitted",
+        "rank": null,
+        "score": 20.0,
+        "measured": {
+          "phase1_successes": 82,
+          "phase2_successes": 58,
+          "first_submission_phase1_successes": 57,
+          "tasks": 410
+        },
+        "comparison": {
+          "provisional_display_rank": 6,
+          "display_entry_count": 26,
+          "official_rank": null,
+          "leaderboard_data_sha256": "942e7e3e9ac23382ea36aa0795103d084da548436aebbc9feacb2155976ee8fe",
+          "nvidia_phase1": 172,
+          "nvidia_phase2": 102
+        },
+        "systemModel": "DeepSeek V4 Pro, recovery adapter",
+        "simulator": "Claude Haiku 4.5",
+        "evaluation_date": "2026-12-05",
+        "local_cloud_tasks_scored": 410,
+        "local_cloud_tasks_remaining": 0,
+        "full_track_tasks": 410,
+        "benchmarkResultsKey": "bird_interact_deepseek_recovery"
+      },
+      "submittedQwen": {
+        "status": "complete_local_evaluation_validation_requested",
+        "rank": null,
+        "score": 10.24390243902439,
+        "measured": {
+          "phase1_successes": 42,
+          "phase2_successes": 26,
+          "first_submission_phase1_successes": 39,
+          "tasks": 410
+        },
+        "comparison": {
+          "provisional_display_rank": 16,
+          "display_entry_count": 26,
+          "same_denominator_rank": 10,
+          "same_denominator_entry_count": 15,
+          "official_rank": null,
+          "nvidia_phase1": 172,
+          "nvidia_phase2": 102,
+          "nvidia_system_model": "Claude-Opus-5.5",
+          "nvidia_simulator": "Claude-Opus-5.5",
+          "leaderboard_date": "2026-12-04",
+          "leaderboard_data_sha256": "942e7e3e9ac23382ea36aa0795103d084da548436aebbc9feacb2155976ee8fe"
+        },
+        "local_cloud_tasks_scored": 410,
+        "local_cloud_tasks_remaining": 0,
+        "full_track_tasks": 410
+      },
+      "revisedQwen": {
+        "status": "complete_author_evaluation",
+        "rank": null,
+        "score": 7.560975609756097,
+        "measured": {
+          "phase1_successes": 31,
+          "phase2_successes": 20,
+          "first_submission_phase1_successes": 25,
+          "tasks": 410
+        },
+        "comparison": {
+          "provisional_display_rank": 21,
+          "display_entry_count": 26,
+          "same_denominator_rank": 11,
+          "same_denominator_entry_count": 15,
+          "official_rank": null,
+          "nvidia_phase1": 172,
+          "nvidia_phase2": 102,
+          "nvidia_system_model": "Claude-Opus-5.5",
+          "nvidia_simulator": "Claude-Opus-5.5",
+          "leaderboard_date": "2026-12-04",
+          "leaderboard_data_sha256": "942e7e3e9ac23382ea36aa0795103d084da548436aebbc9feacb2155976ee8fe"
+        },
+        "local_cloud_tasks_scored": 410,
+        "local_cloud_tasks_remaining": 0,
+        "full_track_tasks": 410,
+        "benchmarkResultsKey": "bird_interact_grounded_query",
+        "systemModel": "Qwen 27B / revised adapter",
+        "simulator": "Qwen 27B"
+      },
+      "firstSubmissionCandidate": {
+        "status": "complete_independent_evaluation_not_submitted",
+        "rank": null,
+        "score": 14.634146341463415,
+        "measured": {
+          "phase1_successes": 60,
+          "phase2_successes": 31,
+          "first_submission_phase1_successes": 51,
+          "tasks": 410
+        },
+        "comparison": {
+          "provisional_display_rank": 11,
+          "display_entry_count": 26,
+          "same_denominator_rank": 9,
+          "same_denominator_entry_count": 15,
+          "official_rank": null,
+          "nvidia_phase1": 172,
+          "nvidia_phase2": 102,
+          "nvidia_system_model": "Claude-Opus-5.5",
+          "nvidia_simulator": "Claude-Opus-5.5",
+          "leaderboard_date": "2026-12-04",
+          "leaderboard_data_sha256": "942e7e3e9ac23382ea36aa0795103d084da548436aebbc9feacb2155976ee8fe"
+        },
+        "local_cloud_tasks_scored": 410,
+        "local_cloud_tasks_remaining": 0,
+        "full_track_tasks": 410,
+        "evaluation_date": "2026-12-05",
+        "systemModel": "Qwen 27B Q6_K",
+        "simulator": "Claude Haiku 4.5",
+        "benchmarkResultsKey": "bird_interact_first_submission_full"
+      },
+      "deepseekCandidate": {
+        "status": "complete_independent_evaluation_not_submitted",
+        "rank": null,
+        "score": 15.609756097560975,
+        "measured": {
+          "phase1_successes": 64,
+          "phase2_successes": 42,
+          "first_submission_phase1_successes": 48,
+          "tasks": 410
+        },
+        "comparison": {
+          "provisional_display_rank": 10,
+          "display_entry_count": 26,
+          "official_rank": null,
+          "leaderboard_data_sha256": "942e7e3e9ac23382ea36aa0795103d084da548436aebbc9feacb2155976ee8fe",
+          "nvidia_phase1": 172,
+          "nvidia_phase2": 102
+        },
+        "systemModel": "DeepSeek V4 Pro",
+        "simulator": "Claude Haiku 4.5",
+        "evaluation_date": "2026-12-05",
+        "local_cloud_tasks_scored": 410,
+        "local_cloud_tasks_remaining": 0,
+        "full_track_tasks": 410,
+        "benchmarkResultsKey": "bird_interact_deepseek_full"
+      },
+      "deepseekRecovery": {
+        "status": "complete_independent_evaluation_not_submitted",
+        "rank": null,
+        "score": 20.0,
+        "measured": {
+          "phase1_successes": 82,
+          "phase2_successes": 58,
+          "first_submission_phase1_successes": 57,
+          "tasks": 410
+        },
+        "comparison": {
+          "provisional_display_rank": 6,
+          "display_entry_count": 26,
+          "official_rank": null,
+          "leaderboard_data_sha256": "942e7e3e9ac23382ea36aa0795103d084da548436aebbc9feacb2155976ee8fe",
+          "nvidia_phase1": 172,
+          "nvidia_phase2": 102
+        },
+        "systemModel": "DeepSeek V4 Pro, recovery adapter",
+        "simulator": "Claude Haiku 4.5",
+        "evaluation_date": "2026-12-05",
+        "local_cloud_tasks_scored": 410,
+        "local_cloud_tasks_remaining": 0,
+        "full_track_tasks": 410,
+        "benchmarkResultsKey": "bird_interact_deepseek_recovery"
+      }
+    },
+    "beaver": {
+      "url": "https://beaverbench.github.io/#leaderboard",
+      "dataUrl": "https://beaverbench.github.io/data/leaderboard.json",
+      "sha256": "30458edf2d2992205853186590fe7fde2b28f53528615067eaba51e7a5b0f557",
+      "entries": [
+        {
+          "rank": 1,
+          "method": "NVIDIA Auto-Ontology",
+          "model": "Claude-Opus-5.5",
+          "submission_date": "2026-11-09",
+          "scores": [
+            14.1,
+            null,
+            null
+          ]
+        },
+        {
+          "rank": 2,
+          "method": "ReFoRCE",
+          "model": "Claude-Opus-5.5",
+          "submission_date": "2026-10-16",
+          "scores": [
+            14.0,
+            null,
+            null
+          ]
+        },
+        {
+          "rank": 3,
+          "method": "ReFoRCE",
+          "model": "GPT-5.6-Sol",
+          "submission_date": "2026-07-13",
+          "scores": [
+            11.5,
+            20.3,
+            30.1
+          ]
+        },
+        {
+          "rank": 4,
+          "method": "ReFoRCE",
+          "model": "Claude-4.5-sonnet",
+          "submission_date": "2026-02-27",
+          "scores": [
+            11.4,
+            20.8,
+            27.3
+          ]
+        },
+        {
+          "rank": 5,
+          "method": "ReFoRCE",
+          "model": "GPT-5.2",
+          "submission_date": "2026-02-27",
+          "scores": [
+            10.8,
+            20.1,
+            30.1
+          ]
+        },
+        {
+          "rank": 6,
+          "method": "ReFoRCE",
+          "model": "GPT-o4-mini",
+          "submission_date": "2026-02-27",
+          "scores": [
+            10.6,
+            21.9,
+            29.5
+          ]
+        },
+        {
+          "rank": 7,
+          "method": "ReFoRCE",
+          "model": "Nemotron-3.5-Lightning",
+          "submission_date": "2026-10-14",
+          "scores": [
+            9.8,
+            null,
+            null
+          ]
+        },
+        {
+          "rank": 8,
+          "method": "ReFoRCE",
+          "model": "Qwen3-Next-80B-A3B-Instruct",
+          "submission_date": "2026-02-27",
+          "scores": [
+            9.0,
+            18.5,
+            26.2
+          ]
+        },
+        {
+          "rank": 9,
+          "method": "Few-shot",
+          "model": "Claude-4.5-sonnet",
+          "submission_date": "2026-02-27",
+          "scores": [
+            8.8,
+            20.0,
+            30.5
+          ]
+        },
+        {
+          "rank": 10,
+          "method": "Few-shot",
+          "model": "GPT-o4-mini",
+          "submission_date": "2026-02-27",
+          "scores": [
+            8.7,
+            18.3,
+            26.0
+          ]
+        },
+        {
+          "rank": 11,
+          "method": "ReFoRCE",
+          "model": "Gemini-2.0-flash",
+          "submission_date": "2026-02-27",
+          "scores": [
+            8.5,
+            14.7,
+            20.8
+          ]
+        },
+        {
+          "rank": 12,
+          "method": "ReFoRCE",
+          "model": "GPT-5-mini",
+          "submission_date": "2026-02-27",
+          "scores": [
+            8.4,
+            17.5,
+            23.8
+          ]
+        },
+        {
+          "rank": 13,
+          "method": "Few-shot",
+          "model": "GPT-5-mini",
+          "submission_date": "2026-02-27",
+          "scores": [
+            7.9,
+            17.1,
+            21.0
+          ]
+        },
+        {
+          "rank": 14,
+          "method": "ReFoRCE",
+          "model": "MiniMax M2.1",
+          "submission_date": "2026-02-27",
+          "scores": [
+            7.7,
+            19.0,
+            23.3
+          ]
+        },
+        {
+          "rank": 15,
+          "method": "Few-shot",
+          "model": "GPT-5.2",
+          "submission_date": "2026-02-27",
+          "scores": [
+            7.6,
+            19.7,
+            29.2
+          ]
+        },
+        {
+          "rank": 16,
+          "method": "Few-shot",
+          "model": "GPT-5.6-Sol",
+          "submission_date": "2026-07-13",
+          "scores": [
+            7.0,
+            11.7,
+            19.9
+          ]
+        },
+        {
+          "rank": 17,
+          "method": "Few-shot",
+          "model": "MiniMax M2.1",
+          "submission_date": "2026-02-27",
+          "scores": [
+            7.0,
+            13.4,
+            16.9
+          ]
+        },
+        {
+          "rank": 18,
+          "method": "Few-shot",
+          "model": "Gemini-2.0-flash",
+          "submission_date": "2026-02-27",
+          "scores": [
+            6.7,
+            15.0,
+            20.7
+          ]
+        },
+        {
+          "rank": 19,
+          "method": "Few-shot",
+          "model": "Qwen3-Next-80B-A3B-Instruct",
+          "submission_date": "2026-02-27",
+          "scores": [
+            6.7,
+            15.8,
+            17.4
+          ]
+        },
+        {
+          "rank": 20,
+          "method": "DIN-SQL",
+          "model": "GPT-5.2",
+          "submission_date": "2026-02-27",
+          "scores": [
+            6.1,
+            9.4,
+            16.4
+          ]
+        },
+        {
+          "rank": 21,
+          "method": "DIN-SQL",
+          "model": "GPT-o4-mini",
+          "submission_date": "2026-02-27",
+          "scores": [
+            6.1,
+            12.1,
+            19.3
+          ]
+        },
+        {
+          "rank": 22,
+          "method": "DIN-SQL",
+          "model": "Claude-4.5-sonnet",
+          "submission_date": "2026-02-27",
+          "scores": [
+            5.7,
+            10.5,
+            17.0
+          ]
+        },
+        {
+          "rank": 23,
+          "method": "DIN-SQL",
+          "model": "GPT-5-mini",
+          "submission_date": "2026-02-27",
+          "scores": [
+            5.6,
+            11.1,
+            17.0
+          ]
+        },
+        {
+          "rank": 24,
+          "method": "DAIL-SQL",
+          "model": "GPT-5.2",
+          "submission_date": "2026-02-27",
+          "scores": [
+            4.7,
+            8.7,
+            13.2
+          ]
+        },
+        {
+          "rank": 25,
+          "method": "DAIL-SQL",
+          "model": "Claude-4.5-sonnet",
+          "submission_date": "2026-02-27",
+          "scores": [
+            4.5,
+            9.6,
+            14.0
+          ]
+        },
+        {
+          "rank": 26,
+          "method": "DAIL-SQL",
+          "model": "GPT-o4-mini",
+          "submission_date": "2026-02-27",
+          "scores": [
+            4.3,
+            9.8,
+            12.9
+          ]
+        },
+        {
+          "rank": 27,
+          "method": "DIN-SQL",
+          "model": "MiniMax M2.1",
+          "submission_date": "2026-02-27",
+          "scores": [
+            4.2,
+            6.0,
+            7.7
+          ]
+        },
+        {
+          "rank": 28,
+          "method": "DIN-SQL",
+          "model": "Qwen3-Next-80B-A3B-Instruct",
+          "submission_date": "2026-02-27",
+          "scores": [
+            4.2,
+            9.2,
+            12.4
+          ]
+        },
+        {
+          "rank": 29,
+          "method": "DAIL-SQL",
+          "model": "GPT-5-mini",
+          "submission_date": "2026-02-27",
+          "scores": [
+            3.9,
+            8.6,
+            10.9
+          ]
+        },
+        {
+          "rank": 30,
+          "method": "DIN-SQL",
+          "model": "Gemini-2.0-flash",
+          "submission_date": "2026-02-27",
+          "scores": [
+            3.7,
+            6.8,
+            7.6
+          ]
+        },
+        {
+          "rank": 31,
+          "method": "DAIL-SQL",
+          "model": "Qwen3-Next-80B-A3B-Instruct",
+          "submission_date": "2026-02-27",
+          "scores": [
+            2.7,
+            7.6,
+            11.0
+          ]
+        },
+        {
+          "rank": 32,
+          "method": "DAIL-SQL",
+          "model": "Gemini-2.0-flash",
+          "submission_date": "2026-02-27",
+          "scores": [
+            2.5,
+            6.6,
+            9.4
+          ]
+        },
+        {
+          "rank": 33,
+          "method": "DAIL-SQL",
+          "model": "MiniMax M2.1",
+          "submission_date": "2026-02-27",
+          "scores": [
+            2.3,
+            5.1,
+            7.1
+          ]
+        }
+      ],
+      "ontograph": {
+        "rank": null,
+        "score": null,
+        "status": "evaluation_instructions_requested"
+      }
+    }
+  }
+}

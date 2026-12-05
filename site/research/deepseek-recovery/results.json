@@ -1,0 +1,139 @@
+{
+  "date": "2026-12-05",
+  "benchmark": "BIRD-Interact Full Query Stress a-Interact",
+  "agent": "DeepSeek V4 Pro 0813, Baidu FP8",
+  "simulator": "Claude Haiku 4.5, Anthropic",
+  "totals": {
+    "n": 410,
+    "first": 57,
+    "phase1": 82,
+    "phase2": 58,
+    "submitted": 396,
+    "sql_replayed": 1112
+  },
+  "percent": 20.0,
+  "target": 66,
+  "target_margin": 16,
+  "baseline_phase1": 64,
+  "baseline_first": 48,
+  "baseline_phase2": 42,
+  "phase1_gains": 35,
+  "phase1_losses": 17,
+  "net": 18,
+  "database_bootstrap_delta_pp_95": [
+    0.75,
+    8.33
+  ],
+  "inspected": {
+    "n": 24,
+    "first": 5,
+    "phase1": 11,
+    "phase2": 10,
+    "submitted": 24,
+    "sql_replayed": 67
+  },
+  "outside_inspection": {
+    "n": 386,
+    "first": 52,
+    "phase1": 71,
+    "phase2": 48,
+    "submitted": 372,
+    "sql_replayed": 1045
+  },
+  "earlier_gains_retained": {
+    "n": 28,
+    "first": 13,
+    "phase1": 17,
+    "phase2": 13,
+    "submitted": 28,
+    "sql_replayed": 74
+  },
+  "output": {
+    "scalar": {
+      "n": 128,
+      "first": 37,
+      "phase1": 53,
+      "phase2": 41,
+      "submitted": 127,
+      "sql_replayed": 365
+    },
+    "table": {
+      "n": 282,
+      "first": 20,
+      "phase1": 29,
+      "phase2": 17,
+      "submitted": 269,
+      "sql_replayed": 747
+    }
+  },
+  "no_submission": 14,
+  "rejected_only": 314,
+  "comparison": {
+    "snapshot_rank": 6,
+    "display_entries": 26,
+    "tied": [],
+    "ninth_model": "GPT-5",
+    "ninth_percent": 15.61,
+    "nvidia": 172,
+    "official_rank": null,
+    "source": "https://bird-interact.github.io/script/task-category-results.js?v=20261203",
+    "sha256": "942e7e3e9ac23382ea36aa0795103d084da548436aebbc9feacb2155976ee8fe"
+  },
+  "usage": {
+    "actor_usd": 3.84171352488,
+    "sim_usd": 3.958932,
+    "total_usd": 7.80064552488,
+    "actor_calls": 2351,
+    "simulator_calls": 668,
+    "expanded_calls": 704,
+    "expanded_normal_stop": 580,
+    "length": 855
+  },
+  "replay_verdicts": 1112,
+  "disagreements": 0,
+  "interrupted_attempts": 54,
+  "scope": "One fresh run on 410 previously evaluated tasks. Twenty-four previous regressions informed development. The other 386 were outside this diagnostic subset, not a held-out test set.",
+  "receipts_scope": "Returned receipts, including any from interrupted episodes. Model output can vary between runs.",
+  "verified_type_repair": {
+    "tried": 86,
+    "passed": 6,
+    "passed_on_inspected": 3
+  },
+  "final_phase1_failure_modes": {
+    "projection_width": 94,
+    "values": 115,
+    "row_set_size": 69,
+    "execution_error": 17,
+    "order_only": 9,
+    "no_submission": 14,
+    "empty_candidate": 5,
+    "reference_execution": 5
+  },
+  "normalization_checks": {
+    "reference_raw_executes_but_normalized_fails": 5,
+    "candidate_raw_executes_of_normalized_execution_errors": 14,
+    "normalized_candidate_execution_errors": 17,
+    "scoring_unchanged": true
+  },
+  "diagnostic_checkpoint_94": {
+    "observed": {
+      "values": 32,
+      "projection_width": 21,
+      "row_set_size": 12,
+      "execution_error": 1,
+      "order_only": 2,
+      "no_submission": 2
+    },
+    "single_element_or_rebound_clause": 4,
+    "single_element_trials": 4416,
+    "single_clause": 5,
+    "paired_clause": 3,
+    "column_mapping": 3,
+    "type_cast": 1,
+    "normalization": 1,
+    "demonstrated_cases": 15,
+    "attempts_compared": 194,
+    "precision_tolerance_only": 1,
+    "drop_limit_pass": 0
+  }
+}

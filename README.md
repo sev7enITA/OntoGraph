@@ -74,6 +74,12 @@ python3 -m unittest discover -s tests -v
 
 Open the exported `aurora.html` to inspect the observations. The verification workflow also publishes the HTML and JSON as its `ontograph-aurora-demo` artifact. [GitHub Actions runs](https://github.com/sev7enITA/OntoGraph/actions/workflows/verify.yml)
 
+## Evaluate a versioned glossary with SQL
+
+Run the same model on 30 synthetic warehouse questions with schema alone, the current OnToGraPh glossary or a historical release. The evaluator compares results across three read-only SQLite snapshots and records gains and regressions per question. [SQLite glossary pilot](examples/sql_benchmark/README.md) · [简体中文](examples/sql_benchmark/README.zh-Hans.md)
+
+In the BIRD-Interact Full Query evaluation, the OnToGraPh adapter with DeepSeek V4 Pro and a Haiku 4.5 user simulator solved 82 of 410 Phase 1 tasks. The frozen source, per-task outcomes, comparison snapshot and manuscript are available for independent evaluation. [Reviewer guide](docs/BIRD-VALIDATION.md) · [Research results](https://openontograph.org/research/#deepseek-recovery)
+
 ## What the pilot demonstrated
 
 ### Aurora 21 and standalone adoption

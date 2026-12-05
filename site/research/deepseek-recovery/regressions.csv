@@ -1,0 +1,25 @@
+id,output,deep_submits,deep_probes,qwen_probes,deep_asks,coins_left,first_observed_difference,decimal_rescue,rescued_proposal_index,affordable_at_rejection,observation,recovery_full_phase1
+cold_chain_pharma_compliance_16,scalar,2,0,2,1,7.0,different_observed_values_or_order,True,1,True,Both agents aggregated shipment emissions. Changing only the output type of a recorded proposal passed an independent replay.,True
+crypto_exchange_15,scalar,2,0,6,0,9.0,different_projection_width,False,0,False,Qwen returned a single risk assessment. DeepSeek also projected order and market details.,True
+crypto_exchange_5,table,2,0,3,1,7.0,different_observed_values_or_order,False,0,False,The two agents used different signs for aggregated losses when computing the profit ratio.,False
+cybermarket_pattern_12,scalar,3,2,5,0,4.0,different_observed_values_or_order,False,0,False,Qwen filtered on the escalation tier. DeepSeek filtered on severity and resolved case status.,False
+cybermarket_pattern_15,scalar,2,0,3,0,7.0,different_observed_values_or_order,False,0,False,DeepSeek included more product categories in the sales total than Qwen.,True
+cybermarket_pattern_16,scalar,2,0,4,0,7.0,different_observed_values_or_order,True,1,True,The agents used different numeric types for travel distance. A decimal projection rescued a recorded proposal.,True
+exchange_traded_funds_19,scalar,1,1,3,1,7.0,different_projection_width,False,0,False,Qwen returned the selected venue. DeepSeek also returned the liquidity measure used to rank it.,True
+exchange_traded_funds_4,table,2,2,9,0,15.0,different_projection_width,False,0,False,DeepSeek included the fund name in the output as well as the ticker and performance measures.,True
+exchange_traded_funds_5,table,1,1,4,1,11.0,different_projection_width,False,0,False,"The agents returned different fields for the liquidity ranking, including a fund label in the DeepSeek result.",True
+insider_trading_8,scalar,0,0,4,0,13.0,no_submission,False,0,False,DeepSeek submitted no query. Qwen probed the data before submitting its volatility-related aggregate.,True
+labor_certification_applications_4,table,4,1,6,0,2.0,different_observed_result_length,False,0,False,The grouping and principal filters agreed. The two queries returned different numbers of occupations.,False
+mental_health_17,table,0,0,4,1,13.0,no_submission,False,0,False,DeepSeek asked for clarification and then ended without a submission. Qwen submitted a calculation with multiple outputs.,False
+organ_transplant_22,table,1,0,10,0,10.0,different_observed_values_or_order,False,0,False,Both queries considered failure streaks. Their event sequencing differed; comparison of the two proposals does not isolate a single faulty clause.,False
+reverse_logistics_14,scalar,4,1,3,0,0,different_observed_values_or_order,False,0,False,DeepSeek returned a fraction while Qwen expressed the same risk proportion as a percentage.,True
+reverse_logistics_15,table,3,0,4,0,4.0,different_observed_values_or_order,False,0,False,The agents aggregated emissions by disposal route using different functions: a sum and a mean.,False
+reverse_logistics_6,scalar,3,0,4,0,2.0,different_observed_values_or_order,False,0,False,The Qwen proposal explicitly rounded the warranty percentage. The first DeepSeek proposal used a different numeric expression.,False
+reverse_logistics_8,scalar,1,0,4,0,10.0,different_observed_values_or_order,False,0,False,The proposals used different join semantics and numeric casts for the penalty components. Their individual effects were not isolated.,False
+solar_panel_13,table,2,0,2,1,7.0,different_observed_result_length,False,0,False,The two outputs had the same width but contained different fields: DeepSeek returned a site identifier where Qwen included the claim count.,False
+solar_panel_17,scalar,0,0,6,1,13.0,no_submission,False,0,False,DeepSeek clarified the request but submitted no repair-cost query. Qwen probed before submitting an average.,False
+solar_panel_4,scalar,1,0,3,1,10.0,different_observed_values_or_order,True,1,True,Both agents proposed a maintenance cost-to-revenue ratio. A decimal projection alone rescued a recorded DeepSeek proposal.,True
+solar_panel_7,scalar,3,0,12,1,4.0,different_projection_width,False,0,False,"DeepSeek projected component measurements alongside a change, whereas the accepted Qwen proposal returned an aggregate.",False
+sports_events_17,scalar,4,1,4,1,0,different_observed_values_or_order,False,0,False,DeepSeek returned a database Boolean. The accepted Qwen proposal returned a textual yes/no response.,True
+sports_events_18,scalar,0,1,5,0,14.0,no_submission,False,0,False,DeepSeek probed the database but never submitted the session result. Qwen completed a ranked query.,False
+virtual_idol_2,table,0,0,4,0,11.0,no_submission,False,0,False,DeepSeek returned no SQL submission. Qwen submitted a grouped count of distinct fans by content type.,False
