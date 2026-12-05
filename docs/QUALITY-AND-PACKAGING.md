@@ -50,4 +50,4 @@ The workflow ends after candidate verification. A public release or mirror needs
 
 ## Dependency and security maintenance
 
-Dependabot tracks GitHub Actions and the uv lockfile weekly. Dependency review evaluates high and critical findings introduced by PRs. CodeQL uses GitHub's default setup for Python, JavaScript/TypeScript and Actions. PHP gets a syntax check and requires separate gateway review. The CI maintainer reviews pinned OPA, runner software and the versions and license files of vendored browser libraries. These inputs have update paths outside the Python lock. Runtime dependencies remain empty.
+Dependabot tracks GitHub Actions, the uv lockfile and the research-room browser dependency weekly. Dependency review evaluates high and critical findings introduced by PRs. CodeQL uses GitHub's default setup for Python, JavaScript/TypeScript and Actions. PHP gets a syntax check and requires separate gateway review. The CI maintainer reviews pinned OPA, runner software and the versions and license files of vendored browser libraries. These inputs have update paths outside the Python lock. Runtime dependencies remain empty.

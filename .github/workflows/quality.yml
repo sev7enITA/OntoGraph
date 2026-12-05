@@ -39,6 +39,13 @@ jobs:
           find deploy site/research-room -name '*.php' -print0 | xargs -0 -n1 php -l
           node --check site/weights/lab.js
           node --check site/research-room/research.js
+      - name: Verify the browser sanitizer against the locked distribution
+        working-directory: tools/research-room-assets
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          cmp node_modules/dompurify/dist/purify.min.js ../../site/research-room/vendor/purify.min.js
+          cmp node_modules/dompurify/LICENSE ../../site/research-room/vendor/DOMPurify-LICENSE.txt
+          cmp node_modules/dompurify/LICENSE-MPL ../../site/research-room/vendor/DOMPurify-LICENSE-MPL.txt
       - name: Measure engine, CLI and rendering coverage with SQL parser tests
         run: |
           mkdir -p out/coverage

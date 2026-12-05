@@ -97,6 +97,7 @@ session_write_close();
 <header class="room-session"><a href="<?= $zh ? '/zh/' : '/' ?>">OnToGraPh</a><form method="post" action="<?= esc($url) ?>"><input type="hidden" name="action" value="logout"><input type="hidden" name="csrf" value="<?= esc($csrf) ?>"><button><?= $zh ? '退出 / Sign out' : 'Sign out / 退出' ?></button></form></header>
 <?php if (is_array($library)): ?><main id="research-room"></main>
 <script type="application/json" id="room-data"><?= json_encode($library, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) ?></script>
-<script src="./research.js?v=1" defer></script><noscript><?= $zh ? '请启用 JavaScript 以浏览资料。' : 'Enable JavaScript to browse the collection.' ?></noscript>
+<script src="./vendor/purify.min.js?v=3.5.1" defer></script>
+<script src="./research.js?v=2" defer></script><noscript><?= $zh ? '请启用 JavaScript 以浏览资料。' : 'Enable JavaScript to browse the collection.' ?></noscript>
 <?php else: ?><p role="alert"><?= $zh ? '资料暂时不可用。' : 'The collection is temporarily unavailable.' ?></p><?php endif; endif; ?>
 </body></html>

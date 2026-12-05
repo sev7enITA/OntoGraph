@@ -1,0 +1,7 @@
+{
+  "name": "ontograph-research-room-assets",
+  "private": true,
+  "dependencies": {
+    "dompurify": "3.5.1"
+  }
+}
