@@ -113,10 +113,10 @@ function persist() {
     tell("Browser storage is full. Export the draft to keep it.", "warn");
   }
 }
-function bind(boot) {
+function bind(boot, workspace = "") {
   capabilities = boot;
   base = boot.base;
-  storageKey = "ontograph-studio/1/" + boot.model.domain + "/" + boot.model.effective_at;
+  storageKey = "ontograph-studio/1/" + boot.model.domain + "/" + boot.model.effective_at + workspace;
   const saved = safeLoad(storageKey);
   model = entryShape(saved?.model) && saved.model.domain === boot.model.domain ? saved.model : boot.model;
   versions = Array.isArray(saved?.versions) ? saved.versions.filter(item => entryShape(item.model) && item.model.domain === model.domain).slice(0, 12) : [];
@@ -837,7 +837,16 @@ window.addEventListener("keydown", event => {
   undoRedo(event.shiftKey);
 });
 
-call("./api/bootstrap").then(boot => {
+call("./api/bootstrap").then(async boot => {
+  if (new URLSearchParams(location.search).get("lesson") === "library") {
+    const {libraryOptions, loadLibrary} = await import("./studio-library/model.js");
+    const options = libraryOptions(location.search);
+    const {model: catalogue} = await loadLibrary(options);
+    bind({...boot, model:catalogue, base:catalogue}, "/library/" + [options.lang,options.returned,options.third].join("/"));
+    const idx = model.nodes.findIndex(n => n.id === (options.third ? "copy-c" : "secret-garden"));
+    if (idx >= 0) select(["nodes",idx]);
+    return;
+  }
   bind(boot);
   if (new URLSearchParams(location.search).get("from") === "processi") switchView("studio");
 }).catch(error => tell(error.message, "error"));
