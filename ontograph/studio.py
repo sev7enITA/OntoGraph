@@ -272,7 +272,10 @@ class StudioHandler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
-        self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'self'; "
+        if filename:
+            self.send_header("Content-Security-Policy", "sandbox; default-src 'none'")
+        else:
+            self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'self'; "
                          "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; "
                          "base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
         if filename:

@@ -4,12 +4,15 @@ const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const STATUS_LABELS = C.STATUS_LABELS;
 let model, rules, report = { errors: [], warnings: [] }, pid = null, sel = null, kind = "swimlane", facts = {}, decisions = {}, lastSvg = "";
-let update, load;
+let update;
+const inventoryHooks = { saved() {}, rendered() {}, processChanged() {} };
+function selectInventoryProcess(id) { pid = id; sel = null; }
+function selectInventoryStep(id) { sel = id; }
 let toastT; const toast = (m) => { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2200); };
 const deep = (o) => JSON.parse(JSON.stringify(o));
 
-load = function (m, r, rep) { model = deep(m); rules = deep(r); report = rep || { errors: [], warnings: [] }; pid = model.processes[0]?.id || null; sel = null; recompute(); renderAll(); save(); };
-function save() { try { localStorage.setItem(PROCESS_DRAFT_KEY, JSON.stringify({ model, rules })); } catch (_) {} }
+function loadInventory(m, r, rep) { model = deep(m); rules = deep(r); report = rep || { errors: [], warnings: [] }; pid = model.processes[0]?.id || null; sel = null; recompute(); renderAll(); save(); renderCode(); }
+function save() { try { localStorage.setItem(PROCESS_DRAFT_KEY, JSON.stringify({ model, rules })); } catch (_) {} inventoryHooks.saved(); }
 function recompute() {
   facts = C.buildFacts(model); decisions = {};
   const data = { systems: model.systems, glossary: model.glossary, rules };
@@ -21,7 +24,7 @@ const sysOpts = (v) => Object.entries(model.systems).map(([k, s]) => `<option va
 const srcOpts = (v) => `<option value=""> </option><option value="manuale" ${v === "manuale" ? "selected" : ""}>User (manual)</option><option value="cantiere" ${v === "cantiere" ? "selected" : ""}>Worksite</option><option value="fornitore" ${v === "fornitore" ? "selected" : ""}>Supplier</option><option value="bidding" ${v === "bidding" ? "selected" : ""}>Bidding</option>` + sysOpts(v);
 const canonOpts = (v) => `<option value=""> </option>` + (model.glossary || []).map(g => `<option value="${esc(g.canonical)}" ${g.canonical === v ? "selected" : ""}>${esc(g.canonical)}</option>`).join("");
 
-function renderAll() { renderKpis(); renderProcSelect(); renderSteps(); renderSystems(); renderReport(); renderDiagram(); renderVerdicts(); }
+function renderAll() { renderKpis(); renderProcSelect(); renderSteps(); renderSystems(); renderReport(); refreshDiagram(); renderVerdicts(); inventoryHooks.rendered(); }
 function renderKpis() {
   const c = { ok: 0, warn: 0, err: 0 };
   for (const d of Object.values(decisions)) { if (d.status === "approved") c.ok++; else if (d.status === "pending_open_point") c.warn++; else c.err++; }
@@ -30,8 +33,9 @@ function renderKpis() {
 }
 function renderProcSelect() {
   $("#proc").innerHTML = model.processes.map(p => `<option value="${esc(p.id)}" ${p.id === pid ? "selected" : ""}>${esc(p.id)} · ${esc(p.name)}</option>`).join("");
-  const p = proc(); if (!p) return;
+  const p = proc(); if (!p) { inventoryHooks.processChanged(); return; }
   $("#p-name").value = p.name; $("#p-area").innerHTML = Object.entries(model.owners).map(([k, o]) => `<option value="${esc(k)}" ${k === p.area ? "selected" : ""}>${esc(o.responsible || k)} · ${esc(o.area)}</option>`).join("");
+  inventoryHooks.processChanged();
 }
 function stepCard(sp) {
   const d = decisions[sp.id] || { status: "not_evaluated" }; const open = sel === sp.id;
@@ -118,7 +122,7 @@ function selectDiagramStep(id, focus = false) {
   const change = pid !== found.p.id; pid = found.p.id; sel = id; diagramRelated = null;
   renderProcSelect(); renderSteps(); renderVerdicts();
   if (typeof renderExecutive === 'function') renderExecutive();
-  if (change && kind !== 'class') renderDiagram().then(() => { if (focus && sel === id) centerSelectedDiagram(); });
+  if (change && kind !== 'class') renderDiagram().then(() => { if (focus && sel === id) centerSelectedDiagram(); }).catch(error => toast(error.message));
   else { searchDiagram(); if (focus) centerSelectedDiagram(); }
 }
 function relatedDiagramSteps(ids, label) {
@@ -225,6 +229,9 @@ function syncDiagramFullscreen() {
   const full = document.fullscreenElement === $('#diagram-workspace') || $('#diagram-workspace').classList.contains('is-expanded');
   const button = $('[data-viewport="fullscreen"]'); button.setAttribute('aria-pressed', String(full)); button.textContent = full ? 'Exit full screen' : 'Full screen';
   requestAnimationFrame(fitDiagram);
+}
+function refreshDiagram() {
+  renderDiagram().catch(error => toast(error.message));
 }
 async function renderDiagram() {
   const src = currentSource(); $('#src').textContent = src;
@@ -342,7 +349,7 @@ $('#diagram-filter').addEventListener('change', searchDiagram);
 $('#diagram-workspace').addEventListener('click', e => {
   const step = e.target.closest('[data-diagram-step]'); if (step) selectDiagramStep(step.dataset.diagramStep, true);
   const action = e.target.closest('[data-viewport]')?.dataset.viewport;
-  if (action === 'in') zoomDiagram(1.25); if (action === 'out') zoomDiagram(.8); if (action === 'fit') fitDiagram(); if (action === 'reset') resetDiagram(); if (action === 'fullscreen') toggleDiagramFullscreen();
+  if (action === 'in') zoomDiagram(1.25); if (action === 'out') zoomDiagram(.8); if (action === 'fit') fitDiagram(); if (action === 'reset') resetDiagram(); if (action === 'fullscreen') toggleDiagramFullscreen().catch(error => toast(error.message));
 });
 $('#diagram-deselect').addEventListener('click', () => { sel = null; diagramRelated = null; renderSteps(); renderVerdicts(); searchDiagram(); });
 $('#steps').addEventListener('keydown', e => { const h = e.target.closest('[data-toggle]'); if (h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); h.click(); } });
@@ -386,10 +393,10 @@ document.addEventListener('keydown', e => { if (e.key !== 'Escape' || $('#diagra
 document.addEventListener('fullscreenchange', syncDiagramFullscreen);
 new ResizeObserver(() => { if (!diagramViewport || !$('#diagram').clientWidth) return; if (diagramFitMode) fitDiagram(); else { const v = diagramViewport; v.h = v.w * $('#diagram').clientHeight / $('#diagram').clientWidth; applyDiagramViewport(); } }).observe($('#diagram'));
 
-update = function () { recompute(); renderKpis(); renderSteps(); renderDiagram(); renderVerdicts(); save(); };
+update = function () { recompute(); renderKpis(); renderSteps(); refreshDiagram(); renderVerdicts(); save(); };
 
 // ---------- editing
-$("#proc").addEventListener("change", e => { pid = e.target.value; sel = null; renderProcSelect(); renderSteps(); renderDiagram(); renderVerdicts(); });
+$("#proc").addEventListener("change", e => { pid = e.target.value; sel = null; renderProcSelect(); renderSteps(); refreshDiagram(); renderVerdicts(); });
 $("#p-name").addEventListener("input", e => { if (!studioCanEdit()) return; const p = proc(); if (p) { p.name = e.target.value; renderProcSelect(); update(); } });
 $("#p-area").addEventListener("change", e => { if (!studioCanEdit()) return; const p = proc(); if (p) { p.area = e.target.value; update(); } });
 $("#add-proc").addEventListener("click", () => { if (!studioCanEdit()) return; let n = 1; while (model.processes.some(p => p.id === `P${n}`)) n++; const id = `P${n}`; model.processes.push({ id, name: "New process", subtitle: "", area: Object.keys(model.owners)[0] || "", systems: [], verified: false, subprocesses: [] }); pid = id; sel = null; recompute(); renderAll(); save(); });
@@ -411,14 +418,14 @@ $("#steps").addEventListener("input", e => {
   if (t.dataset.out !== undefined) { const o = sp.entities_out[+t.dataset.out]; o[t.dataset.k] = t.value; if (t.dataset.k === "canonical" && !t.value) delete o.canonical; }
   if (t.dataset.m !== undefined) sp.master[+t.dataset.m][t.dataset.k] = t.value;
   invalidateDiagram('Updating preview…');
-  clearTimeout(window._deb); window._deb = setTimeout(() => { recompute(); renderKpis(); renderDiagram(); renderVerdicts(); save(); if (t.tagName === "SELECT") renderSteps(); }, 350);
+  clearTimeout(window._deb); window._deb = setTimeout(() => { recompute(); renderKpis(); refreshDiagram(); renderVerdicts(); save(); if (t.tagName === "SELECT") renderSteps(); }, 350);
 });
 $("#steps").addEventListener("change", e => { if (!studioCanEdit()) return; const t = e.target; if (t.dataset.f === "id") { const card = t.closest(".step"), p = proc(), sp = p.subprocesses.find(s => s.id === card.dataset.id), next = t.value.trim(); if (!next || model.processes.some(p => p.subprocesses.some(s => s !== sp && s.id === next))) { t.value = sp.id; return toast("Enter a nonempty ID that is unique in the project."); } for (const n of p.functional_graph?.nodes || []) if (n.subprocess_id === sp.id) n.subprocess_id = next; sp.id = next; sel = next; update(); } });
-$("#systems").addEventListener("input", e => { if (!studioCanEdit()) return; const t = e.target; if (!t.dataset.sysf) return; model.systems[t.dataset.sysf][t.dataset.k] = t.value; invalidateDiagram('Updating preview…'); clearTimeout(window._deb2); window._deb2 = setTimeout(() => { recompute(); renderKpis(); renderDiagram(); renderVerdicts(); save(); }, 350); });
+$("#systems").addEventListener("input", e => { if (!studioCanEdit()) return; const t = e.target; if (!t.dataset.sysf) return; model.systems[t.dataset.sysf][t.dataset.k] = t.value; invalidateDiagram('Updating preview…'); clearTimeout(window._deb2); window._deb2 = setTimeout(() => { recompute(); renderKpis(); refreshDiagram(); renderVerdicts(); save(); }, 350); });
 $("#add-sys").addEventListener("click", () => { if (!studioCanEdit()) return; const code = $("#sys-code").value.trim().toUpperCase().replace(/\W/g, "_"), name = $("#sys-name").value.trim(); if (!code || !name) return toast("Enter a code and name"); if (model.systems[code]) return toast("Code already in use"); model.systems[code] = { label: name, role: "", kind: "", adoption: "full", scope: "in" }; $("#sys-code").value = ""; $("#sys-name").value = ""; recompute(); renderAll(); save(); });
 document.querySelectorAll(".tab[data-kind]").forEach(b => {
   b.tabIndex = b.dataset.kind === kind ? 0 : -1;
-  b.addEventListener("click", () => { kind = b.dataset.kind; document.querySelectorAll(".tab[data-kind]").forEach(x => { x.setAttribute("aria-selected", String(x === b)); x.tabIndex = x === b ? 0 : -1; }); renderDiagram(); renderVerdicts(); });
+  b.addEventListener("click", () => { kind = b.dataset.kind; document.querySelectorAll(".tab[data-kind]").forEach(x => { x.setAttribute("aria-selected", String(x === b)); x.tabIndex = x === b ? 0 : -1; }); refreshDiagram(); renderVerdicts(); });
   b.addEventListener("keydown", e => { if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return; e.preventDefault(); const tabs = [...document.querySelectorAll(".tab[data-kind]")], i = tabs.indexOf(b), next = e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : (i + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length; tabs[next].click(); tabs[next].focus(); });
 });
 
@@ -452,7 +459,7 @@ $("#file").addEventListener("change", async e => {
       return toast(`${parsed.errors.length} inventory errors. See the report.`);
     }
     sourceName = file.name;
-    load(parsed.model, parsed.rules, parsed);
+    loadInventory(parsed.model, parsed.rules, parsed);
     toast(`Imported ${file.name}: ${Object.keys(facts).length} steps`);
   } catch (error) {
     toast(`Could not import Excel. ${error instanceof Error ? error.message : "Unrecognized workbook."}`);
@@ -484,8 +491,8 @@ $("#dl-xlsx").addEventListener("click", async () => {
 $("#dl-svg").addEventListener("click", async () => { const file = diagramExport(); if (!file) return; if (await saveFile(file.filename, new Blob([file.svg], { type: "image/svg+xml;charset=utf-8" }))) toast("Full SVG saved with its version reference"); });
 const copy = async (t, m) => { try { if (!navigator.clipboard) throw new Error("Clipboard unavailable"); await navigator.clipboard.writeText(t); toast(m); } catch (_) { $("#src").textContent = t; $("#src").closest("details").open = true; toast("Clipboard unavailable. The source appears below the diagram."); } };
 $("#cp-mmd").addEventListener("click", () => copy(currentSource(), "Mermaid source copied"));
-$("#cp-puml").addEventListener("click", () => { const p = proc(); if (!p || !lastSvg || kind === "class") return; copy(kind === "sequence" ? C.sequencePlantUML(p, model.systems, decisions) : C.swimlanePlantUML(p, model.systems, decisions), "PlantUML source for the current view copied"); });
-$("#reset").addEventListener("click", () => { if (!DGFunctionalEditor.confirmLeave()) return; try { localStorage.removeItem(PROCESS_DRAFT_KEY); } catch (_) {} load(SEED.model, SEED.rules, { errors: [], warnings: [] }); toast("Restored the synthetic Aurora 21 demo"); });
+$("#cp-puml").addEventListener("click", () => { const p = proc(); if (!p || !lastSvg || kind === "class") return; void copy(kind === "sequence" ? C.sequencePlantUML(p, model.systems, decisions) : C.swimlanePlantUML(p, model.systems, decisions), "PlantUML source for the current view copied"); });
+$("#reset").addEventListener("click", () => { if (!DGFunctionalEditor.confirmLeave()) return; try { localStorage.removeItem(PROCESS_DRAFT_KEY); } catch (_) {} loadInventory(SEED.model, SEED.rules, { errors: [], warnings: [] }); toast("Restored the synthetic Aurora 21 demo"); });
 
 // ---------- generated inventory artifacts
 let sourceName = "OntoGraph-Aurora21.xlsx";
@@ -497,7 +504,7 @@ function renderCode() {
 }
 $("#code-file").addEventListener("change", renderCode);
 const _update = update; update = function () { _update(); renderCode(); };
-const _load = load; load = function (m, r, rep) { _load(m, r, rep); renderCode(); };
+
 function excelBuffer() { const wb = XLSX.utils.book_new(); for (const [n, rows] of Object.entries(C.modelToSheets(model, rules))) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), n); return XLSX.write(wb, { type: "array", bookType: "xlsx" }); }
 $("#dl-code").addEventListener("click", async () => {
   if (!window.JSZip) return toast("ZIP library unavailable");

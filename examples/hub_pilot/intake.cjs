@@ -13,7 +13,7 @@ async function main() {
   // This pilot's scoped payload contains only string keys, string values and arrays.
   const ordered = value => Array.isArray(value) ? value.map(ordered)
     : value && typeof value === "object"
-      ? Object.fromEntries(Object.keys(value).sort().map(k => [k, ordered(value[k])])) : value;
+      ? Object.fromEntries(Object.keys(value).sort((a, b) => a < b ? -1 : Number(a > b)).map(k => [k, ordered(value[k])])) : value;
   const hash = bytes => crypto.createHash("sha256").update(bytes).digest("hex");
   const digest = hash(JSON.stringify(ordered(delivery.payload)));
   if (digest !== delivery.delivery_sha256) throw Error("Delivery integrity mismatch");

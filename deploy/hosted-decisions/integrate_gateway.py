@@ -31,4 +31,7 @@ http_response_code($status);echo $result;
 
 
 if __name__ == "__main__":
-    Path(sys.argv[2]).write_text(integrate(Path(sys.argv[1]).read_text()))
+    source, destination = map(Path, sys.argv[1:])
+    result = integrate(source.read_text(encoding="utf-8"))
+    with destination.open("x", encoding="utf-8") as output:
+        output.write(result)

@@ -23,7 +23,7 @@ steps:
       versionSpec: '3.13'
   - bash: |
       set -euo pipefail
-      curl --fail --silent --show-error --location --output "$OPA_BINARY" \
+      curl --proto "=https" --proto-redir "=https" --fail --silent --show-error --location --output "$OPA_BINARY" \
         https://github.com/open-policy-agent/opa/releases/download/v1.21.2/opa_linux_amd64_static
       printf '%s  %s\n' 830ab11f61ffec760b5e19db0d7ad02bf037e13f5ef4d665faeaf17632177527 "$OPA_BINARY" | sha256sum --check
       chmod u+x "$OPA_BINARY"

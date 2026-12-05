@@ -66,7 +66,7 @@
   <div class="col">
     <section class="card">
       <h2>Inventory <span class="kpis" id="kpis"></span></h2>
-      <div class="row"><select class="inline" id="proc"></select><button class="btn small" id="add-proc" type="button">+ Process</button><button class="btn small danger" id="del-proc" type="button">Delete</button></div>
+      <div class="row"><select class="inline" id="proc" aria-label="Process"></select><button class="btn small" id="add-proc" type="button">+ Process</button><button class="btn small danger" id="del-proc" type="button">Delete</button></div>
       <div class="row" style="margin-top:8px">
         <label class="f grow">Process name<input id="p-name"></label>
         <label class="f w120">Area / owner<select id="p-area"></select></label>
@@ -78,12 +78,12 @@
     </section>
     <details class="card"><summary>Inventoried systems</summary>
       <div class="lines" id="systems" style="margin-top:8px"></div>
-      <div class="row" style="margin-top:8px"><input id="sys-code" placeholder="CODE" class="mono" style="flex:0 0 120px;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:var(--surface)"><input id="sys-name" placeholder="Name" style="flex:1 1 120px;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:var(--surface)"><button class="btn small" id="add-sys" type="button">+ System</button></div>
+      <div class="row" style="margin-top:8px"><input id="sys-code" aria-label="System code" placeholder="CODE" class="mono" style="flex:0 0 120px;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:var(--surface)"><input id="sys-name" aria-label="System name" placeholder="Name" style="flex:1 1 120px;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:var(--surface)"><button class="btn small" id="add-sys" type="button">+ System</button></div>
     </details>
     <details class="card"><summary>Inventory report</summary><div class="report" id="report" style="margin-top:8px"></div></details>
     <details class="card"><summary>Generated code</summary>
       <p class="muted" style="font-size:.78rem;margin:8px 0">Files generated from the current model for local export and review.</p>
-      <select class="inline" id="code-file" style="width:100%"></select>
+      <select class="inline" id="code-file" aria-label="Generated file" style="width:100%"></select>
       <pre class="code" id="code-view"></pre>
     </details>
   </div>

@@ -341,12 +341,12 @@
       for (const a of g.aliases) L.push(`    +${a.term} : ${lbl(systems, a.system)}`);
       L.push("  }");
     }
-    const allSys = [...new Set(Object.values(residence).flatMap((s) => [...s]))].sort();
+    const allSys = [...new Set(Object.values(residence).flatMap((s) => [...s]))].sort((a, b) => a < b ? -1 : Number(a > b));
     for (const s of allSys) L.push(`  class ${systemId(s)}["${mm(lbl(systems, s))}"] {\n    <<system>>\n  }`);
-    for (const [c, syss] of Object.entries(residence)) for (const s of [...syss].sort()) L.push(`  ${idOf(c)} --> ${systemId(s)} : resides in`);
+    for (const [c, syss] of Object.entries(residence)) for (const s of [...syss].sort((a, b) => a < b ? -1 : Number(a > b))) L.push(`  ${idOf(c)} --> ${systemId(s)} : resides in`);
     for (const p of model.processes) for (const sp of p.subprocesses) {
-      const cs = [...new Set((sp.entities_out || []).map((e) => e.canonical).filter(Boolean))].sort();
-      const ins = [...new Set((sp.entities_in || []).map((e) => e.canonical).filter(Boolean))].sort();
+      const cs = [...new Set((sp.entities_out || []).map((e) => e.canonical).filter(Boolean))].sort((a, b) => a < b ? -1 : Number(a > b));
+      const ins = [...new Set((sp.entities_in || []).map((e) => e.canonical).filter(Boolean))].sort((a, b) => a < b ? -1 : Number(a > b));
       for (const a of ins) for (const b of cs) if (a !== b) L.push(`  ${idOf(a)} ..> ${idOf(b)} : ${sp.id}`);
     }
     return L.join("\n");
@@ -378,7 +378,7 @@
       const c = s[0];
       if (!("-?:".includes(c)) || s.length === 1 || /\s/.test(s[1])) plain = false;
     }
-    if (/: |\s#|:$/.test(s) || /^\s|\s$/.test(s) || /[\n\r\u0085]/.test(s) || s.includes("\u2028") || s.includes("\u2029")) plain = false;
+    if (/: |\s#|:$/.test(s) || s !== s.trim() || /[\n\r\u0085]/.test(s) || s.includes("\u2028") || s.includes("\u2029")) plain = false;
     if (/^---|^\.\.\./.test(s)) plain = false;
     for (const ch of s) { const code = ch.codePointAt(0); if (!(ch === "\n" || ch === "\t" || (code >= 0x20 && code <= 0x7e) || code === 0x85 || (code >= 0xa0 && code <= 0xd7ff) || (code >= 0xe000 && code <= 0xfffd) || code > 0xffff)) special = true; }
     if (RE_INT.test(s) || RE_FLOAT.test(s) || RE_BOOL.test(s) || RE_NULL.test(s) || RE_TS.test(s)) plain = false;

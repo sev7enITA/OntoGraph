@@ -28,8 +28,16 @@ $('language').lang=$('language').hreflang=zh?'en':'zh-Hans'; $('back').href='../
 const notice=text=>{$('notice').textContent=text;};
 const elem=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n;};
 function option(text,value){return new Option(text,value);}
+const apiPaths = new Map([
+  ['bootstrap', './api/bootstrap'], ['validate', './api/validate'], ['basis', './api/basis'],
+  ['impact', './api/impact'], ['save', './api/save'], ['prepare', './api/prepare'],
+  ['checklist', './api/checklist'], ['checklist-run', './api/checklist-run'],
+  ['checklist-save', './api/checklist-save']
+]);
 async function api(op,body){
-  const response=await fetch('./api/'+op+'?workspace='+encodeURIComponent(workspace),body===undefined?{}:{
+  const path = apiPaths.get(op);
+  if (!path) throw new Error('Unknown workspace operation');
+  const response=await fetch(path+'?workspace='+encodeURIComponent(workspace),body===undefined?{}:{
     method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':boot.csrf},body:JSON.stringify(body)});
   const data=await response.json();
   if(!response.ok){
@@ -99,7 +107,7 @@ $('required').onchange=async ()=>{
   const initial=model,origin=$('origin').value,checked=$('required').checked;
   const draft=structuredClone(initial),origins=new Set(draft.required_assessment_origins||[]);
   if(checked)origins.add(origin);else origins.delete(origin);
-  if(origins.size)draft.required_assessment_origins=[...origins].sort();else delete draft.required_assessment_origins;
+  if(origins.size)draft.required_assessment_origins=[...origins].sort((a, b) => a < b ? -1 : Number(a > b));else delete draft.required_assessment_origins;
   $('required').disabled=true;
   try{
     await api('validate',{model:draft});

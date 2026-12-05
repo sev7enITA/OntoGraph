@@ -206,7 +206,7 @@ export function createWeights({$, el, field, option, call, openDialog, change, s
       const draft = structuredClone(model);
       const origins = new Set(draft.required_assessment_origins || []);
       if (setRequired) origins.add(requested); else origins.delete(requested);
-      if (origins.size) draft.required_assessment_origins = [...origins].sort();
+      if (origins.size) draft.required_assessment_origins = [...origins].sort((a, b) => a < b ? -1 : Number(a > b));
       else delete draft.required_assessment_origins;
       await call("./api/validate", {model:draft});
       if (getModel() !== model || origin !== requested) return;

@@ -44,6 +44,22 @@ def _run(argv, **kwargs):
     return process.stdout
 
 
+def trusted_opa(requested):
+    """Use the operator's PATH installation or the checksum-pinned Linux CI build."""
+    installed = shutil.which("opa")
+    if installed and (os.fspath(requested) == "opa" or Path(requested).resolve() == Path(installed).resolve()):
+        return str(Path(installed).resolve())
+    binary = Path(requested).resolve(strict=True)
+    require(binary.is_file() and os.access(binary, os.X_OK), "OPA must be an executable file")
+    checksum = hashlib.sha256()
+    with binary.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            checksum.update(chunk)
+    require(checksum.hexdigest() == "830ab11f61ffec760b5e19db0d7ad02bf037e13f5ef4d665faeaf17632177527",
+            "Use the OPA installation on PATH or the pinned CI binary")
+    return str(binary)
+
+
 def _opa_version(opa):
     value = re.search(rb"^Version: (\d+\.\d+\.\d+)\s*$", _run([opa, "version"]), re.M)
     require(value is not None, "Expected a stable version of OPA")
@@ -60,9 +76,7 @@ def run_checks(bundle, opa, output, *, expected_release=None):
     bundle_hash = verify_bundle(bundle, expected_release)
     output = Path(output)
     require(not output.exists() and not output.is_symlink(), "Choose a new policy output directory")
-    opa = os.fspath(opa)
-    if Path(opa).is_file():
-        opa = os.fspath(Path(opa).resolve())
+    opa = trusted_opa(opa)
     version = _opa_version(opa)
     files = bundle["files"]
     probes = _policy_inputs(bundle)

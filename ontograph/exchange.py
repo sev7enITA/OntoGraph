@@ -4,6 +4,7 @@ import re
 from datetime import datetime, timezone
 
 from .model import (
+    Rejected,
     consumer_bundle, digest, equal, identifier, jsonld, nonempty, require, text_digest, validate,
 )
 
@@ -20,7 +21,8 @@ def policywatcher_evidence(packet, excerpt):
             and confidence.get("publicSnapshotEvidence") is True, "PolicyWatcher source requires review")
     snapshots = packet.get("snapshots")
     current = snapshots.get("current") if type(snapshots) is dict else None
-    require(type(current) is dict, "PolicyWatcher current snapshot is missing")
+    if type(current) is not dict:
+        raise Rejected("PolicyWatcher current snapshot is missing")
     snapshot_hash = current.get("sha256")
     require(isinstance(snapshot_hash, str) and re.fullmatch(r"[0-9a-f]{64}", snapshot_hash),
             "Invalid PolicyWatcher snapshot digest")

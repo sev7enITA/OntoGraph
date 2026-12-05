@@ -17,4 +17,7 @@ def integrate_journey(source):
 
 
 if __name__ == "__main__":
-    Path(sys.argv[2]).write_text(integrate_journey(Path(sys.argv[1]).read_text()))
+    source, destination = map(Path, sys.argv[1:])
+    result = integrate_journey(source.read_text(encoding="utf-8"))
+    with destination.open("x", encoding="utf-8") as output:
+        output.write(result)

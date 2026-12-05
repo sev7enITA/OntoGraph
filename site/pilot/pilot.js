@@ -218,7 +218,7 @@
     el("hub-form").hidden = value !== "hub";
     el("stand-form").hidden = value !== "standalone";
     displayStep(0);
-    evaluate();
+    void evaluate();
   }
   function tabChange(index) {
     selectRoute(index ? "standalone" : "hub");
