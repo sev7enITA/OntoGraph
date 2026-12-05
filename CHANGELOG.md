@@ -1,0 +1,27 @@
+# OnToGraPh changelog
+
+## 2026-12-05 · Research methods and manuscript revision
+
+Published a methods section with the actor screen, question-level paired outcomes, semantic observations across all 24 development regressions and the original foreign-key example from the 94-episode audit. The Wiki records each model's role, results and limitations. The evidence graph distinguishes a prior isolated replay from a later successful Full session. The figures, machine-readable graph and manuscript source accompany the PDF. This was an editorial release using the existing evaluation records.
+
+[Research Wiki](https://github.com/sev7enITA/OntoGraph/wiki/Benchmark-Methodology) · [Figures and data](https://openontograph.org/research/#methodology) · [Paper](https://openontograph.org/research/ontograph-text-to-sql.pdf)
+
+## 2026-12-05 · DeepSeek recovery evaluation and reviewer build
+
+- The DeepSeek V4 Pro and Haiku 4.5 Full Query run moved from 64 to 82 Phase 1 successes out of 410. First submissions moved from 48 to 57, and Phase 2 successes from 42 to 58. There were 35 gains and 17 regressions.
+- Three earlier rejected queries passed after changing only the output type. The revised adapter can inspect a rejected output using the task budget, retry a suitable numeric projection and expand the generation cap after truncation. It retains a budget for submitting the next answer.
+- The reviewer release freezes source and protocol and ships 410 case outcomes, a 24-case regression comparison and a 94-case diagnostic checkpoint. A follow-up fixed SQLite's multi-statement exception handling on Python 3.10 in the glossary pilot.
+
+[Frozen reviewer build](https://github.com/sev7enITA/OntoGraph/tree/bird-interact-recovery-2026-12-05-r1) · [Full data](https://openontograph.org/research/deepseek-recovery/results.json)
+
+## 2026-12-05 · Paired model screen and first DeepSeek Full
+
+Opus 5.5 solved 5/12, Kimi K3.1 Pro and DeepSeek V4 Pro each solved 3/12, DeepSeek V4.1 Flash solved 2/12 and GLM 5.3 solved 1/12. The local Qwen3.8 27B run completed two scored episodes with zero successes. The authors selected DeepSeek Pro after observing the pilot. With the Haiku simulator it solved 64/410 in the first Full, compared with 60/410 for the previous Qwen configuration. The paired change consisted of 28 gains and 24 losses.
+
+[Actor results, cost scope and case outcomes](https://openontograph.org/research/paired-sql-agents/) · [First DeepSeek Full](https://openontograph.org/research/deepseek-full/results.json)
+
+## Earlier benchmark development
+
+The SQL context projection linked physical fields to definitions and aliases from a pinned, scoped release. The synthetic study compared historical, current and schema-only conditions for Qwen2.5 3B and 7B. The public SQLite study compared a common SQL generator and the native NVIDIA path. On BIRD-Interact the original Qwen submission scored 42/410 with Haiku. A later configuration scored 31/410 with a Qwen simulator; the first-submission revision scored 60/410 with Haiku. Study-specific settings and samples are listed separately in the research record.
+
+[Earlier experiments and controls](https://openontograph.org/research/) · [Repository history](https://github.com/sev7enITA/OntoGraph/commits/main/)

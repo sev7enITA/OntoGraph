@@ -1,0 +1,9 @@
+digraph discoveries {
+ graph [rankdir=LR, bgcolor=white, pad=.1, nodesep=.20, ranksep=.30]
+ node [shape=box, style="rounded,filled", color="#84999b", fontname="Helvetica", fontsize=11, margin=".12,.08"]
+ edge [color="#5e7074", arrowsize=.65]
+ {rank=same; a [label="Earlier Qwen vs DeepSeek\n24 regressions", fillcolor="#edf2f6"]; b [label="DeepSeek pilot\n19/46 capped replies", fillcolor="#edf2f6"]; c [label="Gemini / Dolphin\nterminal fallback", fillcolor="#edf2f6"]; d [label="94-case audit\ncase 85: 3 vs 5 tables", fillcolor="#edf2f6"];}
+ {rank=same; e [label="Replay with only\na decimal cast", fillcolor="#fff0df"]; f [label="Raise next cap only\nafter truncation", fillcolor="#fff0df"]; g [label="Replay filtered and\nblind alternatives", fillcolor="#fff0df"]; h [label="Keep the joins; vary\none CASE constant", fillcolor="#fff0df"];}
+ {rank=same; i [label="3 earlier proposals pass;\nFull: 6/86 typed retries pass", fillcolor="#e2f1ef"]; j [label="Included in revised Full;\nindividual effect unknown", fillcolor="#e2f1ef"]; k [label="0/67 and 0/147\nadditional successes", fillcolor="#e2f1ef"]; l [label="One replay passes\nwith the original 3 tables", fillcolor="#e2f1ef"];}
+ a->e->i; b->f->j; c->g->k; d->h->l
+}

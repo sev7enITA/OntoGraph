@@ -1,0 +1,683 @@
+{
+  "scope": "Author coding of the primary observation in 24 earlier regressions. Later Full outcomes and prior isolated replay evidence are distinct edges.",
+  "source": "../deepseek-recovery/regressions.csv",
+  "nodes": [
+    {
+      "id": "topic:Numeric output type",
+      "kind": "ObservationFamily",
+      "label": "Numeric output type"
+    },
+    {
+      "id": "cold_chain_pharma_compliance_16",
+      "kind": "Question"
+    },
+    {
+      "id": "observation:cold_chain_pharma_compliance_16",
+      "kind": "PairedObservation",
+      "excerpt": "Both agents aggregated shipment emissions. Changing only the output type of a recorded proposal passed an independent replay.",
+      "source_row": 1
+    },
+    {
+      "id": "cybermarket_pattern_16",
+      "kind": "Question"
+    },
+    {
+      "id": "observation:cybermarket_pattern_16",
+      "kind": "PairedObservation",
+      "excerpt": "The agents used different numeric types for travel distance. A decimal projection rescued a recorded proposal.",
+      "source_row": 6
+    },
+    {
+      "id": "solar_panel_4",
+      "kind": "Question"
+    },
+    {
+      "id": "observation:solar_panel_4",
+      "kind": "PairedObservation",
+      "excerpt": "Both agents proposed a maintenance cost-to-revenue ratio. A decimal projection alone rescued a recorded DeepSeek proposal.",
+      "source_row": 20
+    },
+    {
+      "id": "topic:Projected fields and granularity",
+      "kind": "ObservationFamily",
+      "label": "Projected fields and granularity"
+    },
+    {
+      "id": "crypto_exchange_15",
+      "kind": "Question"
+    },
+    {
+      "id": "observation:crypto_exchange_15",
+      "kind": "PairedObservation",
+      "excerpt": "Qwen returned a single risk assessment. DeepSeek also projected order and market details.",
+      "source_row": 2
+    },
+    {
+      "id": "exchange_traded_funds_19",
+      "kind": "Question"
+    },
+    {
+      "id": "observation:exchange_traded_funds_19",
+      "kind": "PairedObservation",
+      "excerpt": "Qwen returned the selected venue. DeepSeek also returned the liquidity measure used to rank it.",
+      "source_row": 7
+    },
+    {
+      "id": "exchange_traded_funds_4",
+      "kind": "Question"
+    },
+    {
+      "id": "observation:exchange_traded_funds_4",
+      "kind": "PairedObservation",
+      "excerpt": "DeepSeek included the fund name in the output as well as the ticker and performance measures.",
+      "source_row": 8
+    },
+    {
+      "id": "exchange_traded_funds_5",
+      "kind": "Question"
+    },
+    {
+      "id": "observation:exchange_traded_funds_5",
+      "kind": "PairedObservation",
+      "excerpt": "The agents returned different fields for the liquidity ranking, including a fund label in the DeepSeek result.",
+      "source_row": 9
+    },
+    {
+      "id": "solar_panel_13",
+      "kind": "Question"
+    },
+    {
+      "id": "observation:solar_panel_13",
+      "kind": "PairedObservation",
+      "excerpt": "The two outputs had the same width but contained different fields: DeepSeek returned a site identifier where Qwen included the claim count.",
+      "source_row": 18
+    },
+    {
+      "id": "solar_panel_7",
+      "kind": "Question"
+    },
+    {
+      "id": "observation:solar_panel_7",
+      "kind": "PairedObservation",
+      "excerpt": "DeepSeek projected component measurements alongside a change, whereas the accepted Qwen proposal returned an aggregate.",
+      "source_row": 21
+    },
+    {
+      "id": "topic:Measure, sign, units or rounding",
+      "kind": "ObservationFamily",
+      "label": "Measure, sign, units or rounding"
+    },
+    {
+      "id": "crypto_exchange_5",
+      "kind": "Question"
+    },
+    {
+      "id": "observation:crypto_exchange_5",
+      "kind": "PairedObservation",
+      "excerpt": "The two agents used different signs for aggregated losses when computing the profit ratio.",
+      "source_row": 3
+    },
+    {
+      "id": "reverse_logistics_14",
+      "kind": "Question"
+    },
+    {
+      "id": "observation:reverse_logistics_14",
+      "kind": "PairedObservation",
+      "excerpt": "DeepSeek returned a fraction while Qwen expressed the same risk proportion as a percentage.",
+      "source_row": 14
+    },
+    {
+      "id": "reverse_logistics_15",
+      "kind": "Question"
+    },
+    {
+      "id": "observation:reverse_logistics_15",
+      "kind": "PairedObservation",
+      "excerpt": "The agents aggregated emissions by disposal route using different functions: a sum and a mean.",
+      "source_row": 15
+    },
+    {
+      "id": "reverse_logistics_6",
+      "kind": "Question"
+    },
+    {
+      "id": "observation:reverse_logistics_6",
+      "kind": "PairedObservation",
+      "excerpt": "The Qwen proposal explicitly rounded the warranty percentage. The first DeepSeek proposal used a different numeric expression.",
+      "source_row": 16
+    },
+    {
+      "id": "topic:Filter or population",
+      "kind": "ObservationFamily",
+      "label": "Filter or population"
+    },
+    {
+      "id": "cybermarket_pattern_12",
+      "kind": "Question"
+    },
+    {
+      "id": "observation:cybermarket_pattern_12",
+      "kind": "PairedObservation",
+      "excerpt": "Qwen filtered on the escalation tier. DeepSeek filtered on severity and resolved case status.",
+      "source_row": 4
+    },
+    {
+      "id": "cybermarket_pattern_15",
+      "kind": "Question"
+    },
+    {
+      "id": "observation:cybermarket_pattern_15",
+      "kind": "PairedObservation",
+      "excerpt": "DeepSeek included more product categories in the sales total than Qwen.",
+      "source_row": 5
+    },
+    {
+      "id": "topic:Number of result rows",
+      "kind": "ObservationFamily",
+      "label": "Number of result rows"
+    },
+    {
+      "id": "labor_certification_applications_4",
+      "kind": "Question"
+    },
+    {
+      "id": "observation:labor_certification_applications_4",
+      "kind": "PairedObservation",
+      "excerpt": "The grouping and principal filters agreed. The two queries returned different numbers of occupations.",
+      "source_row": 11
+    },
+    {
+      "id": "topic:Event sequence",
+      "kind": "ObservationFamily",
+      "label": "Event sequence"
+    },
+    {
+      "id": "organ_transplant_22",
+      "kind": "Question"
+    },
+    {
+      "id": "observation:organ_transplant_22",
+      "kind": "PairedObservation",
+      "excerpt": "Both queries considered failure streaks. Their event sequencing differed; comparison of the two proposals does not isolate a single faulty clause.",
+      "source_row": 13
+    },
+    {
+      "id": "topic:Join and numeric cast",
+      "kind": "ObservationFamily",
+      "label": "Join and numeric cast"
+    },
+    {
+      "id": "reverse_logistics_8",
+      "kind": "Question"
+    },
+    {
+      "id": "observation:reverse_logistics_8",
+      "kind": "PairedObservation",
+      "excerpt": "The proposals used different join semantics and numeric casts for the penalty components. Their individual effects were not isolated.",
+      "source_row": 17
+    },
+    {
+      "id": "topic:Boolean or text representation",
+      "kind": "ObservationFamily",
+      "label": "Boolean or text representation"
+    },
+    {
+      "id": "sports_events_17",
+      "kind": "Question"
+    },
+    {
+      "id": "observation:sports_events_17",
+      "kind": "PairedObservation",
+      "excerpt": "DeepSeek returned a database Boolean. The accepted Qwen proposal returned a textual yes/no response.",
+      "source_row": 22
+    },
+    {
+      "id": "topic:No submitted query",
+      "kind": "ObservationFamily",
+      "label": "No submitted query"
+    },
+    {
+      "id": "insider_trading_8",
+      "kind": "Question"
+    },
+    {
+      "id": "observation:insider_trading_8",
+      "kind": "PairedObservation",
+      "excerpt": "DeepSeek submitted no query. Qwen probed the data before submitting its volatility-related aggregate.",
+      "source_row": 10
+    },
+    {
+      "id": "mental_health_17",
+      "kind": "Question"
+    },
+    {
+      "id": "observation:mental_health_17",
+      "kind": "PairedObservation",
+      "excerpt": "DeepSeek asked for clarification and then ended without a submission. Qwen submitted a calculation with multiple outputs.",
+      "source_row": 12
+    },
+    {
+      "id": "solar_panel_17",
+      "kind": "Question"
+    },
+    {
+      "id": "observation:solar_panel_17",
+      "kind": "PairedObservation",
+      "excerpt": "DeepSeek clarified the request but submitted no repair-cost query. Qwen probed before submitting an average.",
+      "source_row": 19
+    },
+    {
+      "id": "sports_events_18",
+      "kind": "Question"
+    },
+    {
+      "id": "observation:sports_events_18",
+      "kind": "PairedObservation",
+      "excerpt": "DeepSeek probed the database but never submitted the session result. Qwen completed a ranked query.",
+      "source_row": 23
+    },
+    {
+      "id": "virtual_idol_2",
+      "kind": "Question"
+    },
+    {
+      "id": "observation:virtual_idol_2",
+      "kind": "PairedObservation",
+      "excerpt": "DeepSeek returned no SQL submission. Qwen submitted a grouped count of distinct fans by content type.",
+      "source_row": 24
+    },
+    {
+      "id": "outcome:True",
+      "kind": "FullOutcome",
+      "label": "Passed"
+    },
+    {
+      "id": "outcome:False",
+      "kind": "FullOutcome",
+      "label": "Failed"
+    },
+    {
+      "id": "intervention:decimal",
+      "kind": "ReplayIntervention",
+      "label": "Change numeric output type only"
+    }
+  ],
+  "edges": [
+    {
+      "from": "cold_chain_pharma_compliance_16",
+      "relation": "hasObservation",
+      "to": "observation:cold_chain_pharma_compliance_16"
+    },
+    {
+      "from": "observation:cold_chain_pharma_compliance_16",
+      "relation": "classifiedAs",
+      "to": "topic:Numeric output type"
+    },
+    {
+      "from": "cold_chain_pharma_compliance_16",
+      "relation": "revisedPhase1",
+      "to": "outcome:True"
+    },
+    {
+      "from": "cold_chain_pharma_compliance_16",
+      "relation": "priorProposalPassedIsolatedReplay",
+      "to": "intervention:decimal"
+    },
+    {
+      "from": "cybermarket_pattern_16",
+      "relation": "hasObservation",
+      "to": "observation:cybermarket_pattern_16"
+    },
+    {
+      "from": "observation:cybermarket_pattern_16",
+      "relation": "classifiedAs",
+      "to": "topic:Numeric output type"
+    },
+    {
+      "from": "cybermarket_pattern_16",
+      "relation": "revisedPhase1",
+      "to": "outcome:True"
+    },
+    {
+      "from": "cybermarket_pattern_16",
+      "relation": "priorProposalPassedIsolatedReplay",
+      "to": "intervention:decimal"
+    },
+    {
+      "from": "solar_panel_4",
+      "relation": "hasObservation",
+      "to": "observation:solar_panel_4"
+    },
+    {
+      "from": "observation:solar_panel_4",
+      "relation": "classifiedAs",
+      "to": "topic:Numeric output type"
+    },
+    {
+      "from": "solar_panel_4",
+      "relation": "revisedPhase1",
+      "to": "outcome:True"
+    },
+    {
+      "from": "solar_panel_4",
+      "relation": "priorProposalPassedIsolatedReplay",
+      "to": "intervention:decimal"
+    },
+    {
+      "from": "crypto_exchange_15",
+      "relation": "hasObservation",
+      "to": "observation:crypto_exchange_15"
+    },
+    {
+      "from": "observation:crypto_exchange_15",
+      "relation": "classifiedAs",
+      "to": "topic:Projected fields and granularity"
+    },
+    {
+      "from": "crypto_exchange_15",
+      "relation": "revisedPhase1",
+      "to": "outcome:True"
+    },
+    {
+      "from": "exchange_traded_funds_19",
+      "relation": "hasObservation",
+      "to": "observation:exchange_traded_funds_19"
+    },
+    {
+      "from": "observation:exchange_traded_funds_19",
+      "relation": "classifiedAs",
+      "to": "topic:Projected fields and granularity"
+    },
+    {
+      "from": "exchange_traded_funds_19",
+      "relation": "revisedPhase1",
+      "to": "outcome:True"
+    },
+    {
+      "from": "exchange_traded_funds_4",
+      "relation": "hasObservation",
+      "to": "observation:exchange_traded_funds_4"
+    },
+    {
+      "from": "observation:exchange_traded_funds_4",
+      "relation": "classifiedAs",
+      "to": "topic:Projected fields and granularity"
+    },
+    {
+      "from": "exchange_traded_funds_4",
+      "relation": "revisedPhase1",
+      "to": "outcome:True"
+    },
+    {
+      "from": "exchange_traded_funds_5",
+      "relation": "hasObservation",
+      "to": "observation:exchange_traded_funds_5"
+    },
+    {
+      "from": "observation:exchange_traded_funds_5",
+      "relation": "classifiedAs",
+      "to": "topic:Projected fields and granularity"
+    },
+    {
+      "from": "exchange_traded_funds_5",
+      "relation": "revisedPhase1",
+      "to": "outcome:True"
+    },
+    {
+      "from": "solar_panel_13",
+      "relation": "hasObservation",
+      "to": "observation:solar_panel_13"
+    },
+    {
+      "from": "observation:solar_panel_13",
+      "relation": "classifiedAs",
+      "to": "topic:Projected fields and granularity"
+    },
+    {
+      "from": "solar_panel_13",
+      "relation": "revisedPhase1",
+      "to": "outcome:False"
+    },
+    {
+      "from": "solar_panel_7",
+      "relation": "hasObservation",
+      "to": "observation:solar_panel_7"
+    },
+    {
+      "from": "observation:solar_panel_7",
+      "relation": "classifiedAs",
+      "to": "topic:Projected fields and granularity"
+    },
+    {
+      "from": "solar_panel_7",
+      "relation": "revisedPhase1",
+      "to": "outcome:False"
+    },
+    {
+      "from": "crypto_exchange_5",
+      "relation": "hasObservation",
+      "to": "observation:crypto_exchange_5"
+    },
+    {
+      "from": "observation:crypto_exchange_5",
+      "relation": "classifiedAs",
+      "to": "topic:Measure, sign, units or rounding"
+    },
+    {
+      "from": "crypto_exchange_5",
+      "relation": "revisedPhase1",
+      "to": "outcome:False"
+    },
+    {
+      "from": "reverse_logistics_14",
+      "relation": "hasObservation",
+      "to": "observation:reverse_logistics_14"
+    },
+    {
+      "from": "observation:reverse_logistics_14",
+      "relation": "classifiedAs",
+      "to": "topic:Measure, sign, units or rounding"
+    },
+    {
+      "from": "reverse_logistics_14",
+      "relation": "revisedPhase1",
+      "to": "outcome:True"
+    },
+    {
+      "from": "reverse_logistics_15",
+      "relation": "hasObservation",
+      "to": "observation:reverse_logistics_15"
+    },
+    {
+      "from": "observation:reverse_logistics_15",
+      "relation": "classifiedAs",
+      "to": "topic:Measure, sign, units or rounding"
+    },
+    {
+      "from": "reverse_logistics_15",
+      "relation": "revisedPhase1",
+      "to": "outcome:False"
+    },
+    {
+      "from": "reverse_logistics_6",
+      "relation": "hasObservation",
+      "to": "observation:reverse_logistics_6"
+    },
+    {
+      "from": "observation:reverse_logistics_6",
+      "relation": "classifiedAs",
+      "to": "topic:Measure, sign, units or rounding"
+    },
+    {
+      "from": "reverse_logistics_6",
+      "relation": "revisedPhase1",
+      "to": "outcome:False"
+    },
+    {
+      "from": "cybermarket_pattern_12",
+      "relation": "hasObservation",
+      "to": "observation:cybermarket_pattern_12"
+    },
+    {
+      "from": "observation:cybermarket_pattern_12",
+      "relation": "classifiedAs",
+      "to": "topic:Filter or population"
+    },
+    {
+      "from": "cybermarket_pattern_12",
+      "relation": "revisedPhase1",
+      "to": "outcome:False"
+    },
+    {
+      "from": "cybermarket_pattern_15",
+      "relation": "hasObservation",
+      "to": "observation:cybermarket_pattern_15"
+    },
+    {
+      "from": "observation:cybermarket_pattern_15",
+      "relation": "classifiedAs",
+      "to": "topic:Filter or population"
+    },
+    {
+      "from": "cybermarket_pattern_15",
+      "relation": "revisedPhase1",
+      "to": "outcome:True"
+    },
+    {
+      "from": "labor_certification_applications_4",
+      "relation": "hasObservation",
+      "to": "observation:labor_certification_applications_4"
+    },
+    {
+      "from": "observation:labor_certification_applications_4",
+      "relation": "classifiedAs",
+      "to": "topic:Number of result rows"
+    },
+    {
+      "from": "labor_certification_applications_4",
+      "relation": "revisedPhase1",
+      "to": "outcome:False"
+    },
+    {
+      "from": "organ_transplant_22",
+      "relation": "hasObservation",
+      "to": "observation:organ_transplant_22"
+    },
+    {
+      "from": "observation:organ_transplant_22",
+      "relation": "classifiedAs",
+      "to": "topic:Event sequence"
+    },
+    {
+      "from": "organ_transplant_22",
+      "relation": "revisedPhase1",
+      "to": "outcome:False"
+    },
+    {
+      "from": "reverse_logistics_8",
+      "relation": "hasObservation",
+      "to": "observation:reverse_logistics_8"
+    },
+    {
+      "from": "observation:reverse_logistics_8",
+      "relation": "classifiedAs",
+      "to": "topic:Join and numeric cast"
+    },
+    {
+      "from": "reverse_logistics_8",
+      "relation": "revisedPhase1",
+      "to": "outcome:False"
+    },
+    {
+      "from": "sports_events_17",
+      "relation": "hasObservation",
+      "to": "observation:sports_events_17"
+    },
+    {
+      "from": "observation:sports_events_17",
+      "relation": "classifiedAs",
+      "to": "topic:Boolean or text representation"
+    },
+    {
+      "from": "sports_events_17",
+      "relation": "revisedPhase1",
+      "to": "outcome:True"
+    },
+    {
+      "from": "insider_trading_8",
+      "relation": "hasObservation",
+      "to": "observation:insider_trading_8"
+    },
+    {
+      "from": "observation:insider_trading_8",
+      "relation": "classifiedAs",
+      "to": "topic:No submitted query"
+    },
+    {
+      "from": "insider_trading_8",
+      "relation": "revisedPhase1",
+      "to": "outcome:True"
+    },
+    {
+      "from": "mental_health_17",
+      "relation": "hasObservation",
+      "to": "observation:mental_health_17"
+    },
+    {
+      "from": "observation:mental_health_17",
+      "relation": "classifiedAs",
+      "to": "topic:No submitted query"
+    },
+    {
+      "from": "mental_health_17",
+      "relation": "revisedPhase1",
+      "to": "outcome:False"
+    },
+    {
+      "from": "solar_panel_17",
+      "relation": "hasObservation",
+      "to": "observation:solar_panel_17"
+    },
+    {
+      "from": "observation:solar_panel_17",
+      "relation": "classifiedAs",
+      "to": "topic:No submitted query"
+    },
+    {
+      "from": "solar_panel_17",
+      "relation": "revisedPhase1",
+      "to": "outcome:False"
+    },
+    {
+      "from": "sports_events_18",
+      "relation": "hasObservation",
+      "to": "observation:sports_events_18"
+    },
+    {
+      "from": "observation:sports_events_18",
+      "relation": "classifiedAs",
+      "to": "topic:No submitted query"
+    },
+    {
+      "from": "sports_events_18",
+      "relation": "revisedPhase1",
+      "to": "outcome:False"
+    },
+    {
+      "from": "virtual_idol_2",
+      "relation": "hasObservation",
+      "to": "observation:virtual_idol_2"
+    },
+    {
+      "from": "observation:virtual_idol_2",
+      "relation": "classifiedAs",
+      "to": "topic:No submitted query"
+    },
+    {
+      "from": "virtual_idol_2",
+      "relation": "revisedPhase1",
+      "to": "outcome:False"
+    }
+  ]
+}

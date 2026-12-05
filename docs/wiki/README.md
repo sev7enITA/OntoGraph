@@ -12,6 +12,8 @@ OnToGraPh 最初为 PALO Framework 和 PolicyWatcher 提供共享本体层，如
 
 ## Start here
 
+[Research changelog](https://github.com/sev7enITA/OntoGraph/blob/main/CHANGELOG.md) · [Benchmark methodology and model inventory](https://github.com/sev7enITA/OntoGraph/wiki/Benchmark-Methodology) · [评测方法](https://github.com/sev7enITA/OntoGraph/wiki/Benchmark-Methodology-zh-Hans)
+
 [Download from SourceForge](https://sourceforge.net/projects/openontograph/) · [OnToGraPh on Product Hunt](https://www.producthunt.com/products/ontograph)
 
 - [From hidden risks to verified decisions · 5:18](https://openontograph.org/launch/) · [从隐性风险到可验证的决策](https://openontograph.org/zh/launch/). [WBS 0017 use-case film · 5:00](https://openontograph.org/launch/#wbs-case) · [WBS 0017 案例影片](https://openontograph.org/zh/launch/#wbs-case).
