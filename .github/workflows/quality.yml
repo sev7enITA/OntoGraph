@@ -46,6 +46,13 @@ jobs:
           cmp node_modules/dompurify/dist/purify.min.js ../../site/research-room/vendor/purify.min.js
           cmp node_modules/dompurify/LICENSE ../../site/research-room/vendor/DOMPurify-LICENSE.txt
           cmp node_modules/dompurify/LICENSE-MPL ../../site/research-room/vendor/DOMPurify-LICENSE-MPL.txt
+      - name: Exercise bilingual Finance downloads and research reader
+        run: |
+          python -m http.server 8766 --bind 127.0.0.1 --directory site > "$RUNNER_TEMP/ontograph-site.log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --silent --fail --retry 8 --retry-connrefused http://127.0.0.1:8766/weights/ > /dev/null
+          CHROME_BIN="$(command -v google-chrome)" node tools/research-room-assets/check-browser.cjs http://127.0.0.1:8766
       - name: Measure engine, CLI and rendering coverage with SQL parser tests
         run: |
           mkdir -p out/coverage

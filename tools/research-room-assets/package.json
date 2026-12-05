@@ -3,5 +3,8 @@
   "private": true,
   "dependencies": {
     "dompurify": "3.5.1"
+  },
+  "devDependencies": {
+    "playwright-core": "1.61.0"
   }
 }
