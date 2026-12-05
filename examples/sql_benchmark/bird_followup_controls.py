@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 from ontograph.model import require
 
-from .bird import file_digest, question_prompt, read_jsonl
+from .bird import file_digest, question_prompt, read_jsonl, snapshot_path
 from .bird_followup import ARMS, repair
 
 
@@ -31,7 +31,7 @@ def augment(root):
     require(by_case.keys() == expected and len(initial) == len(expected), "The paired run is incomplete")
     catalog = json.loads((data / "catalog.json").read_text())
     for db_id, entry in catalog.items():
-        path = data / "databases" / db_id / f"{db_id}.sqlite"
+        path = snapshot_path(data, db_id, directory="databases")
         require(file_digest(path) == entry["db_sha256"], f"Physical snapshot changed for {db_id}")
 
     def pair(case):
@@ -39,7 +39,7 @@ def augment(root):
         flat = by_case[qid, "metadata_repair"]
         baseline = by_case[qid, "ontograph"]
         messages = question_prompt(catalog[db_id], case["question"], "ontograph")
-        snapshot = data / "databases" / db_id / f"{db_id}.sqlite"
+        snapshot = snapshot_path(data, db_id, directory="databases")
         legacy = repair(options, snapshot, messages, baseline)
         return ({**flat.get("first_attempt", flat), "question_id": qid, "db_id": db_id,
                  "arm": "metadata_plain", "repair": None},

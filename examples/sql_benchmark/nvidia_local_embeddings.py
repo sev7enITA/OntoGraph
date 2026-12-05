@@ -1,22 +1,26 @@
 """Loopback LM Studio embedding and cosine-ranking adapter for the NVIDIA catalog."""
 
 import argparse
+from contextlib import closing
+from http.client import HTTPConnection
 import json
 import math
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.request import Request, urlopen
 
 MODEL = "text-embedding-nomic-embed-text-v1.5"
-LM_STUDIO = "http://127.0.0.1:1234/v1/embeddings"
 CATALOG_DIMENSIONS = 2048
 
 
 def embed(texts, mode):
     prefix = "search_query: " if mode == "query" else "search_document: "
     body = {"model": MODEL, "input": [prefix + value for value in texts], "encoding_format": "float"}
-    request = Request(LM_STUDIO, json.dumps(body).encode(), {"Content-Type": "application/json"})
-    with urlopen(request, timeout=100) as response:
-        data = json.load(response)
+    # Connect directly to the local model server. Proxies and redirects are outside this adapter's scope.
+    with closing(HTTPConnection("127.0.0.1", 1234, timeout=100)) as client:
+        client.request("POST", "/v1/embeddings", json.dumps(body).encode(), {"Content-Type": "application/json"})
+        with client.getresponse() as response:
+            if response.status != 200:
+                raise ValueError(f"Local embedding service returned HTTP {response.status}")
+            data = json.load(response)
     vectors = [entry["embedding"] for entry in sorted(data["data"], key=lambda entry: entry["index"])]
     if len(vectors) != len(texts) or any(len(vector) != 768 for vector in vectors):
         raise ValueError("Embedding output count or dimension mismatch")

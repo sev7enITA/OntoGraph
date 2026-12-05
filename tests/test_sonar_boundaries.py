@@ -22,7 +22,6 @@ class PolicyInputTests(unittest.TestCase):
             source = Path(tmp) / "bundle.tar.gz"
             source.write_bytes(b"synthetic bundle")
             output = Path(tmp) / "output"
-            output.mkdir()
             receipt = {"artifact_sha256": hashlib.sha256(source.read_bytes()).hexdigest()}
             policy_ci._write_artifacts(source, output, receipt)
             self.assertEqual((output / source.name).read_bytes(), source.read_bytes())
@@ -45,6 +44,68 @@ class PolicyInputTests(unittest.TestCase):
             (root / "link.js").symlink_to(external)
             with self.assertRaises(Rejected):
                 _checkout_asset(root, "link.js")
+
+    def test_artifact_failure_preserves_an_existing_receipt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            artifact = root / "bundle.tar.gz"
+            artifact.write_bytes(b"synthetic bundle")
+            output = root / "output"
+            receipt = output / "validation.json"
+
+            def concurrent_writer(source, target):
+                receipt.write_bytes(b"owned by another writer")
+                target.write(source.read())
+
+            with patch.object(policy_ci.shutil, "copyfileobj", side_effect=concurrent_writer):
+                with self.assertRaises(FileExistsError):
+                    policy_ci._write_artifacts(artifact, output, {})
+            self.assertEqual(list(output.iterdir()), [receipt])
+            self.assertEqual(receipt.read_bytes(), b"owned by another writer")
+
+    def test_catalog_snapshots_stay_within_the_selected_dataset(self):
+        from examples.sql_benchmark.bird import snapshot_path
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "dataset"
+            db = root / "databases" / "example" / "example.sqlite"
+            db.parent.mkdir(parents=True)
+            db.touch()
+            self.assertEqual(snapshot_path(root, "example", directory="databases"), db.resolve())
+            for value in ("", "..", "first/second", r"first\second", "C:example"):
+                with self.subTest(value=value), self.assertRaises(Rejected):
+                    snapshot_path(root, value)
+            outside = Path(tmp) / "outside.sqlite"
+            outside.touch()
+            db.unlink()
+            db.symlink_to(outside)
+            with self.assertRaises(Rejected):
+                snapshot_path(root, "example", directory="databases")
+
+    def test_projection_accepts_only_inline_contexts(self):
+        from examples.verify_projection import offline_graph
+        graph = {"@context": {"label": "https://example.org/label"}, "@graph": []}
+        self.assertIs(offline_graph(graph), graph)
+        remote = "https://example.invalid/context"
+        for context in (remote, [remote], {"@import": remote}, {"term": {"@context": remote}}):
+            with self.subTest(context=context), self.assertRaises(ValueError):
+                offline_graph({**graph, "@context": context})
+        with self.assertRaises(ValueError):
+            offline_graph({**graph, "@graph": [{"node": {"@context": remote}}]})
+
+    def test_embedding_adapter_uses_one_loopback_connection(self):
+        from examples.sql_benchmark import nvidia_local_embeddings as adapter
+        with patch.object(adapter, "HTTPConnection") as make:
+            client = make.return_value
+            response = client.getresponse.return_value.__enter__.return_value
+            response.status = 302
+            with self.assertRaisesRegex(ValueError, "302"):
+                adapter.embed(["synthetic"], "query")
+            make.assert_called_once_with("127.0.0.1", 1234, timeout=100)
+            self.assertEqual(client.request.call_args.args[:2], ("POST", "/v1/embeddings"))
+            client.close.assert_called_once()
+            response.status = 200
+            response.read.return_value = json.dumps({"data": [{"index": 0, "embedding": [0.0] * 768}]})
+            self.assertEqual(adapter.embed(["synthetic"], "query"), [[0.0] * 768])
 
     def test_operator_reads_regular_files_and_rejects_devices(self):
         with tempfile.TemporaryDirectory() as tmp:

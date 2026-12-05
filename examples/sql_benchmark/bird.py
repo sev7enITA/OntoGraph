@@ -8,7 +8,7 @@ import sys
 import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from random import Random
 
 from ontograph._local_files import open_regular
@@ -37,6 +37,17 @@ SQL_RESPONSE_FORMAT = {
                    "required": ["sql"], "additionalProperties": False},
     },
 }
+
+
+def snapshot_path(root, database, *, directory=""):
+    """Resolve a catalog database ID inside the caller-selected dataset."""
+    require(isinstance(database, str) and database not in {"", ".", ".."}
+            and PureWindowsPath(database).name == database and ":" not in database,
+            "Expected a single database identifier")
+    root = root.resolve(strict=True)
+    file = (root / directory / database / f"{database}.sqlite").resolve(strict=True)
+    require(file.is_relative_to(root) and file.is_file(), "Expected a database file within the dataset")
+    return file
 
 
 def file_digest(path):

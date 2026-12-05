@@ -14,7 +14,7 @@ from random import Random
 
 from ontograph.model import require
 
-from .bird import file_digest, read_jsonl
+from .bird import file_digest, read_jsonl, snapshot_path
 
 
 def reader(path):
@@ -135,7 +135,7 @@ def run(args):
         by_question[row["question_id"]] = dict(truth, difficulty=row["difficulty"])
     catalog = json.loads(args.catalog.read_text(encoding="utf-8"))
     for db_id, entry in catalog.items():
-        db_path = args.db_root / db_id / f"{db_id}.sqlite"
+        db_path = snapshot_path(args.db_root, db_id)
         require(file_digest(db_path) == entry["db_sha256"], f"Database bytes changed for {db_id}")
     predicted = defaultdict(dict)
     for path in args.predictions:
@@ -150,7 +150,7 @@ def run(args):
     items = []
     for key, reference in by_question.items():
         db_id = reference["db_id"]
-        db_path = args.db_root / db_id / f"{db_id}.sqlite"
+        db_path = snapshot_path(args.db_root, db_id)
         for arm in predicted.values():
             items.append((reference, arm[key], str(args.official.resolve()), str(db_path), float(args.timeout)))
     args.output.mkdir(parents=True, exist_ok=False)

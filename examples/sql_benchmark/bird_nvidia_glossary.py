@@ -7,7 +7,7 @@ from pathlib import Path
 
 from ontograph.model import require
 
-from .bird import file_digest
+from .bird import file_digest, snapshot_path
 from .evaluate import table_schema
 
 
@@ -17,7 +17,7 @@ def freeze(args):
     catalog = json.loads(args.catalog.read_text(encoding="utf-8"))
     columns = {}
     for db, entry in catalog.items():
-        path = args.db_root / db / f"{db}.sqlite"
+        path = snapshot_path(args.db_root, db)
         require(file_digest(path) == entry["db_sha256"], f"Database bytes changed for {db}")
         _, _, names = table_schema(path)
         columns[db] = {name.casefold(): name for name in names}
