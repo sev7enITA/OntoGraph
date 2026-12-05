@@ -39,15 +39,20 @@ SQL_RESPONSE_FORMAT = {
 }
 
 
+def dataset_file(root, path):
+    """Resolve a regular input belonging to the caller-selected dataset."""
+    resolved = path.resolve(strict=True)
+    require(resolved.is_relative_to(root.resolve(strict=True)) and resolved.is_file(),
+            "Expected a regular file within the selected dataset")
+    return resolved
+
+
 def snapshot_path(root, database, *, directory=""):
     """Resolve a catalog database ID inside the caller-selected dataset."""
     require(isinstance(database, str) and database not in {"", ".", ".."}
             and PureWindowsPath(database).name == database and ":" not in database,
             "Expected a single database identifier")
-    root = root.resolve(strict=True)
-    file = (root / directory / database / f"{database}.sqlite").resolve(strict=True)
-    require(file.is_relative_to(root) and file.is_file(), "Expected a database file within the dataset")
-    return file
+    return dataset_file(root, root / directory / database / f"{database}.sqlite")
 
 
 def file_digest(path):
@@ -133,9 +138,8 @@ def prepare(db_root, output):
     require(len(databases) == 11, "Expected the 11 official SQLite databases")
     for db in databases:
         name = db.stem
-        metadata_path = db.with_name("metadata.json")
-        for source in (db, metadata_path):
-            require(source.resolve(strict=True).is_relative_to(db_root.resolve()), "Dataset file outside the selected root")
+        metadata_path = dataset_file(db_root, db.with_name("metadata.json"))
+        db = dataset_file(db_root, db)
         schema, _, columns = table_schema(db)
         descriptions = read_columns(json.loads(metadata_path.read_text(encoding="utf-8")), columns)
         require(descriptions, f"No usable public metadata for {name}")

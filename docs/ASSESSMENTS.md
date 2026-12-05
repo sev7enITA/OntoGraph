@@ -33,6 +33,8 @@ The [per-finding review](sonar-residual-2026-12-05.csv) records the rule, origin
 
 The production session cookie and seeded benchmark order were reviewed individually. A Chromium keyboard check reached 18 named table regions with Tab at a 360 px viewport and scrolled each with ArrowRight. The same keys reached and panned the Process Studio diagram. These 19 findings are recorded as accessibility false positives. The live [analysis history](https://sonarcloud.io/project/activity?id=sev7enITA_OntoGraph) identifies the scanned revision and its quality gate.
 
+The scan of [merge d5380ecf](https://github.com/sev7enITA/OntoGraph/pull/20) closed the RDF verifier finding. It also reported the empty-directory cleanup under [a new ID](https://sonarcloud.io/project/issues?id=sev7enITA_OntoGraph&open=AaJIDX-MQeifLc_tfBV2&issues=AaJIDX-MQeifLc_tfBV2). The reported source is the local CLI argument parser. Cleanup runs only after exclusive directory creation and preserves nonempty directories. The follow-up also confines BIRD-Interact metadata, schemas and catalog releases to their selected directories and creates the optional CI receipt exclusively. Regression tests cover catalog symlinks, receipt collisions and successful receipt creation.
+
 ## Corrective action register
 
 The entries below map to the original repository assessment. A maintainer can reproduce the technical checks using the linked files and the workflows on the commit being audited. Human and operational acceptance have separate tracking issues.
