@@ -2,7 +2,6 @@
 
 import io
 import json
-import math
 import posixpath
 import re
 from urllib.parse import quote, unquote
@@ -11,6 +10,7 @@ from zipfile import ZIP_DEFLATED, ZIP_STORED, BadZipFile, ZipFile
 from zlib import error as CompressionError
 
 from .model import Rejected, require
+from .workbook_cells import CONTROL_TEXT, _check_text, _decode_text, _encode_text, _scalar
 
 SHEET_NAME = "OntoGraph Release"
 HEADERS = ("Path", "Type", "Value")
@@ -25,14 +25,10 @@ MAX_ARCHIVE_BYTES = 40_000_000
 MAX_ROWS = 40_000
 MAX_DEPTH = 64
 MAX_PATH = 4096
-MAX_CELL = 32767
 JSON_TYPES = {dict: "object", list: "array", str: "string", bool: "boolean", int: "number",
               float: "number", type(None): "null"}
 REFERENCE = re.compile(r"([ABC])([1-9][0-9]{0,5})\Z")
 INDEX = re.compile(r"0|[1-9][0-9]{0,5}\Z")
-EXCEL_ESCAPE = re.compile(r"_x([0-9a-fA-F]{4})_")
-CONTROL_TEXT = re.compile(r"[\x00-\x08\x0b-\x0d\x0e-\x1f\ufffe\uffff]")
-XML_ESCAPE = re.compile(rf"_x[0-9a-fA-F]{{4}}_|{CONTROL_TEXT.pattern}")
 
 
 def _tag(name, namespace=SHEET_NS):
@@ -58,31 +54,6 @@ def _parse_path(path):
     parts = tuple(part.replace("~1", "/").replace("~0", "~") for part in path[1:].split("/"))
     require(len(parts) <= MAX_DEPTH, "Workbook nesting is too deep")
     return parts
-
-
-def _check_text(value):
-    try:
-        length = len(value.encode("utf-16-le")) // 2
-    except UnicodeEncodeError as error:
-        raise Rejected("Workbook contains invalid Unicode") from error
-    require(length <= MAX_CELL, "Workbook cell is too long for Excel")
-
-
-def _encode_text(value):
-    _check_text(value)
-    return XML_ESCAPE.sub(lambda match: ("_x005F_" + match[0][1:]) if len(match[0]) > 1
-                          else f"_x{ord(match[0]):04X}_", value)
-
-
-def _decode_text(value):
-    decoded = EXCEL_ESCAPE.sub(lambda match: chr(int(match[1], 16)), value)
-    try:
-        # Excel can spell astral characters as two escaped UTF-16 code units.
-        decoded = decoded.encode("utf-16-le", errors="surrogatepass").decode("utf-16-le")
-    except UnicodeError as error:
-        raise Rejected("Workbook contains invalid Unicode") from error
-    _check_text(decoded)
-    return decoded
 
 
 def _flatten(value, path, depth, rows):
@@ -311,34 +282,6 @@ def _data_rows(worksheet, shared):
                     "Unexpected or duplicate workbook cell")
             cells[match[1]] = _cell(item, shared)
         yield int(index), [cells.get(column, ("", "blank")) for column in "ABC"]
-
-
-def _scalar(kind, value, representation):
-    if kind in {"object", "array", "null"}:
-        require(not value, "Workbook container or null must have an empty Value")
-        return {"object": {}, "array": [], "null": None}[kind]
-    if kind in {"string", "json-string"}:
-        require(representation in {"text", "blank"}, "Set workbook string values to Text in Excel")
-        if kind == "json-string":
-            try:
-                value = json.loads(value)
-            except ValueError as error:
-                raise Rejected("Invalid JSON-escaped workbook string") from error
-            require(type(value) is str, "Invalid JSON-escaped workbook string")
-            _check_text(value)
-        return value
-    if kind == "boolean":
-        require(representation in {"text", "boolean"} and value in {"true", "false"},
-                "Workbook boolean must be true or false")
-        return value == "true"
-    require(kind == "number" and representation in {"text", "number"}, "Invalid workbook JSON type")
-    try:
-        parsed = json.loads(value)
-    except ValueError as error:
-        raise Rejected("Invalid workbook JSON number") from error
-    require(type(parsed) in {int, float} and (type(parsed) is int or math.isfinite(parsed)),
-            "Workbook requires finite JSON numbers")
-    return parsed
 
 
 def _rebuild(worksheet, shared):

@@ -2,12 +2,15 @@
 // Included by the existing Studio gateway after it loads its private upstream configuration.
 declare(strict_types=1);
 require_once __DIR__ . '/journey.php';
+require_once __DIR__ . '/access.php';
 function decisionError(int $status, string $message): never {
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode(['error'=>$message]);
     exit;
 }
+header('Cache-Control: private, no-store');
+header('X-Content-Type-Options: nosniff');
 $prefix = '/OntoGraph/decisions/';
 $route = substr(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), strlen($prefix));
 $api = str_starts_with($route, 'api/');
@@ -15,6 +18,7 @@ $method = $_SERVER['REQUEST_METHOD'];
 $workspace = $_GET['workspace'] ?? 'wbs';
 if (!is_string($workspace) || !preg_match('/^[a-z][a-z0-9_-]{0,63}$/D',$workspace)) decisionError(400,'Invalid workspace ID.');
 $case = studioJourneyCase($workspace);
+$identity = [];
 $session = $_COOKIE['ontograph_session'] ?? '';
 if (is_string($session) && preg_match('/^[a-zA-Z0-9_-]{20,150}$/D', $session)) {
     $check = curl_init($config['origin'].'/OntoGraph/api/auth/session');
@@ -55,15 +59,13 @@ if (!$api) {
 }
 $operation = substr($route,4);
 if (!in_array($operation,['bootstrap','prepare','save','basis','impact','validate','checklist','checklist-save','checklist-run'],true)) decisionError(404,'Unknown operation.');
-$editable = in_array($user['role'] ?? '', ['admin','editor','reviewer'],true);
+$editable = decisionCanEdit($user);
 $payload = [];
 if (in_array($operation, ['bootstrap', 'checklist'], true)) {
     if ($method !== 'GET') decisionError(405,'Use GET.');
 } else {
     if ($method !== 'POST') decisionError(405,'Use POST.');
-    $csrf = $identity['csrfToken'] ?? '';
-    if (!is_string($csrf) || $csrf === '' || !hash_equals($csrf, $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '') ||
-        ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'cross-site') decisionError(403,'Invalid request token.');
+    if (!decisionValidWriteToken($identity, $_SERVER)) decisionError(403,'Invalid request token.');
     if (in_array($operation, ['prepare', 'save', 'checklist-save'], true) && !$editable) decisionError(403,'A Studio editor or reviewer role is required.');
     if ($operation === 'prepare' && $case === null) decisionError(404,'Unknown guided case.');
     if (strtolower(explode(';',$_SERVER['CONTENT_TYPE'] ?? '')[0])!=='application/json') decisionError(415,'Expected JSON.');

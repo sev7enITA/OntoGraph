@@ -55,9 +55,30 @@ async function main() {
   try {
     const page = await browser.newPage();
     for (const locale of ['en', 'zh-Hans']) {
+      const zh = locale === 'zh-Hans';
+      await page.goto(new URL(zh ? '/demo/zh/' : '/demo/', origin).href);
+      assert.equal(await page.locator('html').getAttribute('lang'), locale);
+      await page.locator(zh ? 'a[href="/pilot/zh/"]' : 'a[href="/pilot/"]').first().click();
+      await page.locator('h1').first().waitFor();
+      await page.goto(new URL((zh ? '/zh' : '') + '/journey/personal-library/', origin).href);
+      const modelUrl = await page.locator('a[download][href="/guide/personal-library.json"]').evaluate(a => a.href);
+      const starter = await page.request.get(modelUrl);
+      assert.equal(starter.status(), 200);
+      assert.ok((await starter.json()).nodes.length);
       await checkFinance(page, locale);
       await checkReader(page, locale);
       console.log(locale + ': five Finance scenarios and the synthetic research article passed');
+    }
+    if (process.argv[3]) {
+      const studio = new URL(process.argv[3]);
+      assert.equal(studio.hostname, '127.0.0.1');
+      await page.goto(studio.href);
+      await page.locator('#open-modeler').waitFor({state: 'attached'});
+      await page.goto(new URL('/governance', studio).href);
+      await page.getByRole('heading', {name: 'Aurora 21', exact: true}).first().waitFor();
+      await page.locator('#sql-tab').click();
+      await page.locator('#panel-sql').waitFor();
+      console.log('Both Studio views and SQL navigation passed.');
     }
   } finally {
     await browser.close();

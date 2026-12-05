@@ -1,5 +1,7 @@
 """Verify the revision and account boundaries of hosted semantic drafts."""
 import json
+import sqlite3
+from contextlib import closing
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -31,6 +33,29 @@ class HostedDrafts(unittest.TestCase):
                 request("first", "wbs", "save", dict(revision=0, model=model))
             self.assertEqual(request("first", "wbs", "save", dict(revision=1, model=model)), {"revision": 2})
 
+
+    def test_backup_restores_account_scopes_and_draft_revisions(self):
+        with TemporaryDirectory() as directory:
+            database = Path(directory) / "live.sqlite"
+            snapshot = Path(directory) / "backup.sqlite"
+            restored = Path(directory) / "restored.sqlite"
+            seed = ROOT / "examples/weighted/finance-close.json"
+
+            def request(db, user, operation="bootstrap", data=None):
+                return service.handle(operation, user, "finance", data or {}, db, seed)
+
+            original = request(database, "author")["model"]
+            saved = dict(original, scope="Synthetic recovery rehearsal")
+            request(database, "author", "save", {"revision": 0, "model": saved})
+            with closing(sqlite3.connect(database)) as live, closing(sqlite3.connect(snapshot)) as backup:
+                live.backup(backup)
+            request(database, "author", "save", {"revision": 1, "model": original})
+            with closing(sqlite3.connect(snapshot)) as backup, closing(sqlite3.connect(restored)) as target:
+                backup.backup(target)
+                self.assertEqual(target.execute("PRAGMA integrity_check").fetchall(), [("ok",)])
+            self.assertEqual(request(restored, "author"), {"revision": 1, "model": saved})
+            self.assertEqual(request(restored, "second-account")["revision"], 0)
+            self.assertEqual(request(database, "author")["revision"], 2)
 
     def test_guided_cases_seed_once_and_reopen_the_saved_draft(self):
         sources = {
