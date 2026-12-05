@@ -843,10 +843,12 @@ window.addEventListener("keydown", event => {
 
 call("./api/bootstrap").then(async boot => {
   if (new URLSearchParams(location.search).get("lesson") === "library") {
-    const {libraryOptions, loadLibrary} = await import("./studio-library/model.js");
+    const {libraryOptions, loadLibrary} = await import("./studio-library/model.js?v=circulation-1");
     const options = libraryOptions(location.search);
     const {model: catalogue} = await loadLibrary(options);
-    bind({...boot, model:catalogue, base:catalogue}, "/library/" + [options.lang,options.returned,options.third].join("/"));
+    const scenario = [options.lang, options.returned, options.third];
+    if (options.cLoans.length) scenario.push(options.cLoans.join(","));
+    bind({...boot, model:catalogue, base:catalogue}, "/library/" + scenario.join("/"));
     const idx = model.nodes.findIndex(n => n.id === (options.third ? "copy-c" : "secret-garden"));
     if (idx >= 0) select(["nodes",idx]);
     return;

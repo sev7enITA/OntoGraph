@@ -1,5 +1,9 @@
 # OnToGraPh changelog
 
+## 2026-12-05 · Lend and return the third library copy
+
+The [library workspace](https://openontograph.org/visual-studio/library/) now opens a loan for copy C, explains a duplicate lending refusal and keeps closed loan records in the graph. The JSON export, shareable workspace URL and local Studio editor carry the loan history.
+
 ## 2026-12-05 · Edit the library in Studio
 
 The introductory lesson opens its title, physical copies and loan record directly in the [Studio library workspace](https://openontograph.org/visual-studio/library/). Adding copy C updates the inventory and the exported lending checks. The handoff preserves a return recorded during the lesson.
