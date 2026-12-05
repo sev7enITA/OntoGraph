@@ -1,6 +1,8 @@
 """Integration checks for local Studio and the reused process workbench."""
 
 import json
+import shutil
+import subprocess
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
@@ -13,7 +15,7 @@ from io import BytesIO
 
 from ontograph.aurora import NOW, example, prepare
 from ontograph.exchange import PW_SCHEMA
-from ontograph.model import digest
+from ontograph.model import digest, validate
 from ontograph.store import Registry
 from ontograph.studio import StudioServer, changes, inspect
 from ontograph.workbook import write_xlsx
@@ -44,6 +46,45 @@ def request(server, path, value=None, headers=None, binary=None):
 
 
 class StudioTests(unittest.TestCase):
+    def test_library_workspace_serves_the_studio_graph_and_portable_seed(self):
+        public = Path(__file__).resolve().parents[1] / "site/visual-studio/library"
+        with studio() as server:
+            for name in ("index.html", "graph.js", "library.css", "library.js", "model.js"):
+                route = "/studio-library/" + ("" if name == "index.html" else name)
+                with request(server, route) as response:
+                    self.assertEqual(response.read(), (public / name).read_bytes())
+            with request(server, "/guide/personal-library.json") as response:
+                self.assertEqual(json.load(response)["rules"][0]["id"], "lend-copy")
+
+    @unittest.skipUnless(shutil.which("node"), "JavaScript runtime required for catalogue exercise")
+    def test_library_copy_preserves_loan_and_only_increases_available_inventory(self):
+        root = Path(__file__).resolve().parents[1]
+        script = """
+          import fs from 'node:fs';
+          const source = fs.readFileSync('site/visual-studio/library/model.js').toString('base64');
+          const {buildLibrary} = await import('data:text/javascript;base64,' + source);
+          const seed = JSON.parse(fs.readFileSync('site/guide/personal-library.json'));
+          const cases = [];
+          for (const returned of [false,true]) {
+            for (const third of [false,true]) {
+              cases.push(buildLibrary(seed,{lang:'en',returned,third}).model);
+            }
+          }
+          console.log(JSON.stringify(cases));
+        """
+        raw = subprocess.check_output(["node", "--input-type=module", "-e", script], cwd=root)
+        for i, model in enumerate(json.loads(raw)):
+            returned, third = bool(i // 2), bool(i % 2)
+            validate(model)
+            copies = {p["id"]: p["expected"] for p in model["probes"] if p["id"].startswith("lend-copy-")}
+            expected = {"lend-copy-a": "allow" if returned else "hold", "lend-copy-b": "allow"}
+            if third:
+                expected["lend-copy-c"] = "allow"
+            self.assertEqual(copies, expected)
+            self.assertEqual([e["target"] for e in model["edges"] if e["source"] == "loan-17"], ["copy-a"])
+            self.assertEqual([e["target"] for e in model["edges"] if e["source"] == "copy-c"],
+                             ["secret-garden"] if third else [])
+
     def test_sql_context_matches_adapter_and_rejects_stale_or_tampered_bundles(self):
         from examples.sql_benchmark.pilot import release_pair
         from ontograph.sql_context import project_sql_context

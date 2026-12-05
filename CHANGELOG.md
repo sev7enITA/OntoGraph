@@ -1,5 +1,9 @@
 # OnToGraPh changelog
 
+## 2026-12-05 · Edit the library in Studio
+
+The introductory lesson opens its title, physical copies and loan record directly in the [Studio library workspace](https://openontograph.org/visual-studio/library/). Adding copy C updates the inventory and the exported lending checks. The handoff preserves a return recorded during the lesson.
+
 ## 2026-12-05 · A first lesson on ontologies
 
 The [library lesson](https://openontograph.org/learn/ontology/) introduces terms, categories and relationships through a title, two physical copies and one loan. Readers can record a return in the browser and continue to the local Studio guide. The repository home now pairs a field-to-concept diagram with a runnable Python projection and its expected output.

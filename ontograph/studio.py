@@ -47,6 +47,15 @@ ASSETS = {
     "/brand-wordmark.png": (BRAND / "ontograph-wordmark.png", "image/png"),
 }
 RESEARCH = RESOURCE_ROOT / "site" / "research"
+LIBRARY = RESEARCH.parent / "visual-studio/library"
+ASSETS.update({
+    "/studio-library/": (LIBRARY / "index.html", "text/html; charset=utf-8"),
+    "/studio-library/graph.js": ASSETS["/graph.js"],
+    "/guide/personal-library.json": (RESEARCH.parent / "guide/personal-library.json", "application/json"),
+})
+for filename, media in (("library.css", "text/css"), ("library.js", "text/javascript"),
+                        ("model.js", "text/javascript")):
+    ASSETS["/studio-library/" + filename] = (LIBRARY / filename, media + "; charset=utf-8")
 ASSETS.update({
     "/regression-explorer.js": (RESEARCH.parent / "assets/regression-explorer.js", "text/javascript; charset=utf-8"),
     "/sql-studio.js": (WEB / "sql-studio.js", "text/javascript; charset=utf-8"),
