@@ -24,7 +24,11 @@ from .store import Registry
 
 WEB = Path(__file__).resolve().parent / "web"
 PROCESS = WEB / "process"
-BRAND = WEB.parent.parent / "assets" / "brand"
+# Wheels carry the same reviewed inputs inside the package.
+RESOURCE_ROOT = WEB.parent / "_resources"
+if not RESOURCE_ROOT.is_dir():
+    RESOURCE_ROOT = WEB.parent.parent
+BRAND = RESOURCE_ROOT / "assets" / "brand"
 ASSETS = {
     "/governance": (WEB / "index.html", "text/html; charset=utf-8"),
     "/index.html": (WEB / "index.html", "text/html; charset=utf-8"),
@@ -42,11 +46,11 @@ ASSETS = {
     "/brand.png": (BRAND / "ontograph-avatar.png", "image/png"),
     "/brand-wordmark.png": (BRAND / "ontograph-wordmark.png", "image/png"),
 }
-RESEARCH = WEB.parent.parent / "site" / "research"
+RESEARCH = RESOURCE_ROOT / "site" / "research"
 ASSETS.update({
     "/regression-explorer.js": (RESEARCH.parent / "assets/regression-explorer.js", "text/javascript; charset=utf-8"),
     "/sql-studio.js": (WEB / "sql-studio.js", "text/javascript; charset=utf-8"),
-    "/examples/studio-orders.release.json": (WEB.parent.parent / "examples/sql_benchmark/studio-orders.release.json", "application/json"),
+    "/examples/studio-orders.release.json": (RESOURCE_ROOT / "examples/sql_benchmark/studio-orders.release.json", "application/json"),
     "/research/discovery-graph.json": (RESEARCH / "methodology/discovery-graph.json", "application/json"),
     "/research/regressions.csv": (RESEARCH / "deepseek-recovery/regressions.csv", "text/csv; charset=utf-8"),
 })

@@ -1,0 +1,53 @@
+# Development checks and candidate verification
+
+The installed engine requires Python 3.10+ and standard SQLite. CI checks the installed wheel on 3.10 and 3.13. The quality job uses 3.13 with the locked developer group. The WBS integration uses Python 3.12, its own locked group and system LibreOffice.
+
+## Reproduce the checks
+
+From the repository root with uv 0.13.7 and Python 3.13 available:
+
+```sh
+uv sync --locked --only-group quality --python 3.13
+.venv/bin/ruff check ontograph tools tests examples deploy
+.venv/bin/ruff format --check ontograph/sql_context.py tools/check_{architecture,install,site_contracts}.py tools/run_quality_suite.py
+.venv/bin/mypy
+.venv/bin/python tools/check_architecture.py
+.venv/bin/python tools/check_site_contracts.py
+.venv/bin/coverage run -m tools.run_quality_suite
+.venv/bin/coverage report
+.venv/bin/python -m build --no-isolation
+```
+
+Ruff checks syntax, imports and selected correctness errors across first-party Python. Format checking and type checking start with the listed files and the documented SQL projection. The quality suite installs SQLGlot and permits only the two named native skips. OPA and WBS run in their own jobs. PRs exercise the OPA pilot. The registry restricts receipt imports to its approved events and branch.
+
+CI measures line and branch coverage of the engine, then appends CLI validation and the HTML/JSON demo. The [workflow](../.github/workflows/quality.yml) sets the combined floor and changed-line threshold. The PR report compares executable engine lines to the merge base. The coverage artifact includes machine-readable files, per-file HTML and the PR diff when applicable. Native integrations, hosted code and JavaScript have separate checks.
+
+## Install the tested wheel
+
+The build produces a source distribution and builds the wheel from that archive. The wheel contains the CLI, both Studio views, bundled JS/CSS, the synthetic glossary and Studio research fixtures. Additional research and hosted deployment tools are available from the source checkout. From a clean directory containing the wheel:
+
+```sh
+python3 -m venv installed
+installed/bin/python -m pip install --no-index --no-deps ./ontograph-*.whl
+installed/bin/python -m ontograph demo
+installed/bin/python -m ontograph studio
+```
+
+## Verify a candidate
+
+The `python-candidate` workflow artifact holds the wheel and source archive. After both offline install jobs pass on main, GitHub signs provenance for those exact files. Record the full main commit from the run independently. Download the artifact to an empty directory and verify both subjects:
+
+```sh
+gh run download "$RUN_ID" -R sev7enITA/OntoGraph -n python-candidate -D candidate
+for file in candidate/*; do
+  gh attestation verify "$file" -R sev7enITA/OntoGraph \
+    --signer-workflow sev7enITA/OntoGraph/.github/workflows/quality.yml \
+    --source-ref refs/heads/main --source-digest "$COMMIT"
+done
+```
+
+The workflow ends after candidate verification. A public release or mirror needs its own distribution decision. For a mirror, compare the downloaded bytes with the attested subject. Existing SourceForge downloads and research tags have their own history.
+
+## Dependency and security maintenance
+
+Dependabot tracks GitHub Actions and the uv lockfile weekly. Dependency review evaluates high and critical findings introduced by PRs. CodeQL uses GitHub's default setup for Python, JavaScript/TypeScript and Actions. PHP gets a syntax check and requires separate gateway review. The CI maintainer reviews pinned OPA, runner software and the versions and license files of vendored browser libraries. These inputs have update paths outside the Python lock. Runtime dependencies remain empty.

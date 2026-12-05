@@ -4,3 +4,7 @@ __pycache__/
 *.sqlite*
 .venv/
 out/
+dist/
+.coverage
+.mypy_cache/
+.ruff_cache/

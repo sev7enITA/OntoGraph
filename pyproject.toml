@@ -1,0 +1,74 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ontograph"
+dynamic = ["version"]
+description = "Offline semantic governance reference engine and Studio"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/sev7enITA/OntoGraph"
+
+[dependency-groups]
+quality = [
+  "build==1.6.1", "coverage==7.18.0", "diff-cover==12.0.0",
+  "hatchling==1.33.0", "mypy==2.4.1", "ruff==0.17.6", "sqlglot==30.38.0",
+]
+wbs = ["beancount==3.2.3", "beanquery==0.2.0"]
+
+[tool.hatch.version]
+path = "ontograph/__init__.py"
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "/ontograph", "/LICENSE", "/README.md", "/pyproject.toml",
+  "/assets/brand/ontograph-avatar.png", "/assets/brand/ontograph-wordmark.png",
+  "/examples/sql_benchmark/studio-orders.release.json", "/site/assets/regression-explorer.js",
+  "/site/research/methodology/discovery-graph.json", "/site/research/deepseek-recovery/regressions.csv",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["ontograph"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"assets/brand/ontograph-avatar.png" = "ontograph/_resources/assets/brand/ontograph-avatar.png"
+"assets/brand/ontograph-wordmark.png" = "ontograph/_resources/assets/brand/ontograph-wordmark.png"
+"examples/sql_benchmark/studio-orders.release.json" = "ontograph/_resources/examples/sql_benchmark/studio-orders.release.json"
+"site/assets/regression-explorer.js" = "ontograph/_resources/site/assets/regression-explorer.js"
+"site/research/methodology/discovery-graph.json" = "ontograph/_resources/site/research/methodology/discovery-graph.json"
+"site/research/deepseek-recovery/regressions.csv" = "ontograph/_resources/site/research/deepseek-recovery/regressions.csv"
+
+[tool.ruff]
+target-version = "py310"
+line-length = 108
+
+[tool.ruff.lint]
+select = ["E4", "E9", "F63", "F7", "F82"]
+
+[tool.mypy]
+python_version = "3.10"
+files = ["ontograph/sql_context.py"]
+follow_imports = "silent"
+disallow_untyped_defs = true
+warn_unused_ignores = true
+
+[tool.coverage.run]
+branch = true
+source = ["ontograph"]
+relative_files = true
+
+[tool.coverage.report]
+precision = 2
+
+[tool.uv.dependency-groups]
+quality = { requires-python = ">=3.11" }
+wbs = { requires-python = ">=3.12" }
+
+[tool.ruff.lint.per-file-ignores]
+# The hosted adapter locates the private package before importing the engine.
+"deploy/hosted-decisions/service.py" = ["E402"]

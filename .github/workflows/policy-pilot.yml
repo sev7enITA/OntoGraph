@@ -3,6 +3,7 @@ name: Verify and package policy
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
     inputs:
       bundle_path:
@@ -59,6 +60,7 @@ jobs:
           python -m ontograph.policy_ci "$POLICY_BUNDLE_PATH" "$RUNNER_TEMP/policy-checks" \
             --opa "$RUNNER_TEMP/opa" --expected-release "$EXPECTED_POLICY_RELEASE" --tracked --receipt
       - name: Publish policy bundle and CI receipt
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ontograph-verified-policy-${{ github.run_attempt }}
