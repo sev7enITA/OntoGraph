@@ -30,7 +30,8 @@ async def inspect_rejection(state, question, sql, tool, costs):
     """Use paid observations and reserve at least one subsequent submission."""
     reserve = costs["submit_sql"]
     probe_cost = costs["execute_sql"]
-    if state["budget_remaining"] < probe_cost + reserve:
+    initial_budget = state["budget_remaining"]
+    if initial_budget < probe_cost + reserve:
         return None, {}
     prepared = prepare_projection(sql, question, state["budget_remaining"])
     if prepared:
@@ -38,7 +39,8 @@ async def inspect_rejection(state, question, sql, tool, costs):
         revised = after_observation(sql, observed)
         if revised != sql:
             return revised, {"observed_output_types": observed[:400]}
-        if state["budget_remaining"] < probe_cost + reserve:
+        # The callback debits the mutable state. Reserve enough for another probe and submission.
+        if min(initial_budget - probe_cost, state["budget_remaining"]) < probe_cost + reserve:
             return None, {}
     observed = await tool("execute_sql", {"sql": sql})
     return None, {"rejected_query_output_sample": observed[:1800],

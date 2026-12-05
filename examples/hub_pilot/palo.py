@@ -9,6 +9,7 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
+from ontograph._local_files import read_regular
 from ontograph.__main__ import load
 from ontograph.exchange import verify_release
 from ontograph.model import digest, require, timestamp
@@ -125,7 +126,7 @@ def main():
     parser.add_argument("--observation", type=Path, help="matched probe artifact (defaults to the status directory)")
     args = parser.parse_args()
     artifact = args.observation or args.status.with_name("probe-matched.json")
-    case = project_case(read(args.release), read(args.status), read(args.signal), artifact.read_bytes())
+    case = project_case(read(args.release), read(args.status), read(args.signal), read_regular(artifact))
     output = args.output.resolve()
     if output.exists():
         parser.error("Choose a fresh output directory")

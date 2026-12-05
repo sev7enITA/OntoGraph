@@ -22,8 +22,8 @@ from ontograph.workbook import write_xlsx
 
 
 @contextmanager
-def studio(registry=None):
-    with StudioServer(0, registry=registry) as server, ThreadPoolExecutor(max_workers=1) as worker:
+def studio(registry=None, document=None):
+    with StudioServer(0, registry=registry, document=document) as server, ThreadPoolExecutor(max_workers=1) as worker:
         worker.submit(server.serve_forever, 0.02)
         try:
             yield server
@@ -140,6 +140,15 @@ class StudioTests(unittest.TestCase):
             full, = targets(question, "revisedPhase1")
             self.assertEqual(full["label"], "Passed" if row["recovery_full_phase1"] == "True" else "Failed")
             self.assertEqual(bool(targets(question, "priorProposalPassedIsolatedReplay")), row["decimal_rescue"] == "True")
+
+    def test_json_response_preserves_text_with_html_delimiters(self):
+        model = example()
+        model["purpose"] = "Compare A < B & C > D"
+        with studio(document=model) as server:
+            with request(server, "/api/bootstrap") as response:
+                raw = response.read()
+                self.assertNotIn(b"<", raw)
+                self.assertEqual(json.loads(raw)["model"]["purpose"], model["purpose"])
 
     def test_landing_preserves_process_workbench_and_links_governance(self):
         with studio() as server:

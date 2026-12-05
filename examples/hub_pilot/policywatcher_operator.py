@@ -10,6 +10,7 @@ from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from ontograph._local_files import read_regular
 from ontograph.__main__ import load
 from ontograph.model import consumer_bundle, evaluate, require, utcnow
 
@@ -27,7 +28,7 @@ console.log(JSON.stringify(queries.map(query => parse(new URLSearchParams(query)
 
 
 def native_parse(source, queries):
-    code = source.read_bytes()
+    code = read_regular(source)
     require(hashlib.sha256(code).hexdigest() == NATIVE_SHA, "Unrecognized PolicyWatcher parser revision")
     with TemporaryDirectory() as temp:
         folder = Path(temp)

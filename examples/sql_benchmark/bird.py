@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from random import Random
 
+from ontograph._local_files import open_regular
 from ontograph.model import digest, require, text_digest
 from ontograph.sql_context import project_sql_context
 from ontograph.store import Registry
@@ -39,7 +40,7 @@ SQL_RESPONSE_FORMAT = {
 
 
 def file_digest(path):
-    with path.open("rb") as stream:
+    with open_regular(path) as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest() if hasattr(hashlib, "file_digest") else _digest_stream(stream)
 
 

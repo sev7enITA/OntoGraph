@@ -57,7 +57,7 @@ async function start() {
     draw();
   }
   $("workspace").hidden=false;
-  $("editor").hidden=!(new URL(import.meta.url).pathname.startsWith("/studio-library/"));
+  $("editor").hidden = !new URL(import.meta.url).pathname.startsWith("/studio-library/");
   render("secret-garden");
   $("add").addEventListener("click",() => {state.third=true;render("copy-c");});
   $("return").addEventListener("click",() => {state.returned=true;render("loan-17");});

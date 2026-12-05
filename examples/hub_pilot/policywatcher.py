@@ -9,6 +9,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from ontograph._local_files import read_regular
 from ontograph.__main__ import load
 from ontograph.exchange import policywatcher_evidence, verify_release
 from ontograph.model import require
@@ -86,7 +87,7 @@ def _verify_pair(packet, signal):
 
 def verified_inputs(packet_path, signal_path):
     """Bind two captured responses using native producer integrity and source identity."""
-    packet_raw, signal_raw = Path(packet_path).read_bytes(), Path(signal_path).read_bytes()
+    packet_raw, signal_raw = read_regular(packet_path), read_regular(signal_path)
     packet, _draft = _verify_packet(packet_raw)
     signal = _read(signal_raw)
     result = _verify_pair(packet, signal)
@@ -104,7 +105,7 @@ def release_source(release_bundle, packet_path, expected_release):
     require(isinstance(expected_release, str) and re.fullmatch(r"[0-9a-f]{64}", expected_release),
             "Reverse lookup requires a pinned release digest")
     release_id = verify_release(release_bundle, expected_release)
-    packet, draft = _verify_packet(Path(packet_path).read_bytes())
+    packet, draft = _verify_packet(read_regular(packet_path))
     model = release_bundle["payload"]
     matches = [e for e in model["evidence"] if e.get("upstream") == draft["upstream"]]
     require(len(matches) == 1, "Expected one released evidence record matching the verified source packet")

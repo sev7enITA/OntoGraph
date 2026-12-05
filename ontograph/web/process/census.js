@@ -378,8 +378,8 @@
       const c = s[0];
       if (!("-?:".includes(c)) || s.length === 1 || /\s/.test(s[1])) plain = false;
     }
-    if (/: |\s#|:$/.test(s) || s !== s.trim() || /[\n\r\u0085]/.test(s) || s.includes("\u2028") || s.includes("\u2029")) plain = false;
-    if (/^---|^\.\.\./.test(s)) plain = false;
+    if (s.includes(": ") || /\s#/.test(s) || s.endsWith(":") || s !== s.trim() || /[\n\r\u0085]/.test(s) || s.includes("\u2028") || s.includes("\u2029")) plain = false;
+    if (s.startsWith("---") || s.startsWith("...")) plain = false;
     for (const ch of s) { const code = ch.codePointAt(0); if (!(ch === "\n" || ch === "\t" || (code >= 0x20 && code <= 0x7e) || code === 0x85 || (code >= 0xa0 && code <= 0xd7ff) || (code >= 0xe000 && code <= 0xfffd) || code > 0xffff)) special = true; }
     if (RE_INT.test(s) || RE_FLOAT.test(s) || RE_BOOL.test(s) || RE_NULL.test(s) || RE_TS.test(s)) plain = false;
     if (plain) return s;

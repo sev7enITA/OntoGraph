@@ -11,6 +11,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from ._local_files import read_regular
 from .model import Rejected, canonical, require
 from .policy import generated_test_names, verify_bundle
 
@@ -115,8 +116,10 @@ def run_checks(bundle, opa, output, *, expected_release=None):
                       "opa_version": version, "test_count": len(results)}
         output.mkdir(mode=0o700)
         try:
-            shutil.copyfile(artifact, output / artifact.name)
-            (output / "validation.json").write_bytes(_json_bytes(validation))
+            with artifact.open("rb") as source_file, (output / artifact.name).open("xb") as target:
+                shutil.copyfileobj(source_file, target)
+            with (output / "validation.json").open("xb") as receipt:
+                receipt.write(_json_bytes(validation))
         except OSError:
             shutil.rmtree(output)
             raise
@@ -216,7 +219,7 @@ def main():
     try:
         require(not args.receipt or args.expected_release is not None,
                 "Set the expected release before recording a CI receipt")
-        contents = _committed_bundle(args.bundle) if args.tracked else args.bundle.read_bytes()
+        contents = _committed_bundle(args.bundle) if args.tracked else read_regular(args.bundle)
         bundle = json.loads(contents, object_pairs_hook=_unique)
         validation = run_checks(bundle, args.opa, args.output, expected_release=args.expected_release)
         if args.receipt:

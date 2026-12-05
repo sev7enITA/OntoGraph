@@ -37,7 +37,11 @@ const apiPaths = new Map([
 async function api(op,body){
   const path = apiPaths.get(op);
   if (!path) throw new Error('Unknown workspace operation');
-  const response=await fetch(path+'?workspace='+encodeURIComponent(workspace),body===undefined?{}:{
+  if (!/^[a-z][a-z0-9_-]{0,63}$/.test(workspace) || workspace.trim() !== workspace)
+    throw new Error(t('Invalid workspace ID.','工作区 ID 无效。'));
+  const endpoint = new URL(path, location.href);
+  endpoint.searchParams.set('workspace', workspace);
+  const response=await fetch(endpoint,body===undefined?{}:{
     method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':boot.csrf},body:JSON.stringify(body)});
   const data=await response.json();
   if(!response.ok){
