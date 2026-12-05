@@ -2,7 +2,11 @@
 
 [![OnToGraPh. One rule, two applications. Aurora 21 shows the CRM applying the new decision while the PMS returns the previous decision. Both report the same release digest.](assets/brand/github-cover.png)](https://openontograph.org/demo/)
 
-[![Verify OntoGraph](https://github.com/sev7enITA/OntoGraph/actions/workflows/verify.yml/badge.svg)](https://github.com/sev7enITA/OntoGraph/actions/workflows/verify.yml)
+[![CodeQL security analysis](https://github.com/sev7enITA/OntoGraph/actions/workflows/github-code-scanning/codeql/badge.svg?branch=main)](https://github.com/sev7enITA/OntoGraph/actions/workflows/github-code-scanning/codeql)
+[![Dependabot updates](https://github.com/sev7enITA/OntoGraph/actions/workflows/dependabot/dependabot-updates/badge.svg?branch=main)](https://github.com/sev7enITA/OntoGraph/actions/workflows/dependabot/dependabot-updates)
+[![Engine and integration tests](https://github.com/sev7enITA/OntoGraph/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/sev7enITA/OntoGraph/actions/workflows/verify.yml)
+[![Quality, package and provenance](https://github.com/sev7enITA/OntoGraph/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/sev7enITA/OntoGraph/actions/workflows/quality.yml)
+[![OPA policy verification](https://github.com/sev7enITA/OntoGraph/actions/workflows/policy-pilot.yml/badge.svg?branch=main)](https://github.com/sev7enITA/OntoGraph/actions/workflows/policy-pilot.yml)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-dffb78?labelColor=101419)](#run-the-engine-and-studio)
 [![Project site](https://img.shields.io/badge/Website-openontograph.org-dffb78?labelColor=101419)](https://openontograph.org/)
 
@@ -11,6 +15,8 @@
 [Project website](https://openontograph.org/) · [简体中文](https://openontograph.org/zh/) · [Wiki](https://github.com/sev7enITA/OntoGraph/wiki) · [Market and standards](docs/wiki/MARKET-AND-STANDARDS.md) · [Issues](https://github.com/sev7enITA/OntoGraph/issues)
 
 ## Start here
+
+[Run the engine in ten minutes](QUICKSTART.md) · [First contribution](CONTRIBUTING.md#first-contribution-in-five-minutes) · [Protocol](docs/PROTOCOL.md) · [Python API](docs/API.md) · [Security assessments and evidence](docs/ASSESSMENTS.md)
 
 New to ontologies? Start with a short lesson in your browser. [What is an ontology?](https://openontograph.org/learn/ontology/) · [Che cos’è un’ontologia?](https://openontograph.org/learn/ontology/it/) · [什么是本体？](https://openontograph.org/zh/learn/ontology/)
 

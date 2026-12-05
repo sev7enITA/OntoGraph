@@ -7,6 +7,7 @@ from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
 from ontograph.model import Rejected
+from ontograph.workbook_cells import _decode_text, _scalar
 from ontograph.workbook import REL_NS, SHEET_NS, read_xlsx, write_xlsx
 
 
@@ -104,6 +105,16 @@ class WorkbookTest(unittest.TestCase):
         altered = replace_parts(data, {SHEET: b'<!DOCTYPE worksheet [<!ENTITY x "bad">]>' + sheet})
         with self.assertRaisesRegex(Rejected, "may not define entities"):
             read_xlsx(altered)
+
+    def test_cell_conversion_preserves_unicode_and_rejects_malformed_values(self):
+        self.assertEqual(_decode_text("_xD83D__xDE00_"), "😀")
+        with self.assertRaisesRegex(Rejected, "invalid Unicode"):
+            _decode_text("_xD83D_")
+        with self.assertRaisesRegex(Rejected, "invalid Unicode"):
+            write_xlsx({"value": chr(0xD800)})
+        for kind, raw in (("json-string", "{"), ("json-string", "123"), ("number", "x")):
+            with self.subTest(kind=kind, raw=raw), self.assertRaises(Rejected):
+                _scalar(kind, raw, "text")
 
     def test_writer_requires_finite_json_and_excel_length(self):
         with self.assertRaisesRegex(Rejected, "finite JSON"):

@@ -9,8 +9,8 @@ from pathlib import Path
 LAYERS = [
     {"ontograph"},
     {"model", "report"},
-    {"exchange", "workbook", "pilot"},
-    {"sql_context", "policy"},
+    {"exchange", "workbook_cells", "pilot"},
+    {"sql_context", "policy", "workbook"},
     {"policy_ci"},
     {"store", "github_policy"},
     {"aurora"},

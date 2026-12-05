@@ -18,3 +18,9 @@ In a pull request, describe the observable change, the checks you ran, and any k
 ## Maintainer checks
 
 Use the [quality and packaging guide](docs/QUALITY-AND-PACKAGING.md) to reproduce the SQL-enabled suite, check the installed distribution and verify candidate provenance. Changes to package imports, public APIs or bilingual examples follow the [architecture and content contracts](docs/ARCHITECTURE.md).
+
+## First contribution in five minutes
+
+After [setup](QUICKSTART.md), run `python3 dev.py doctor` and `python3 -m unittest discover -s tests -p test_workbook.py -v`. Pick the [first-contribution task](https://github.com/sev7enITA/OntoGraph/issues/6) or one small documentation correction. Reproduce the original step, change one example and rerun its check. In the PR include the environment, command and observed result. Changes to hashing, transitions or roles also require protocol review.
+
+Main requires signed commits, a pull request and successful checks. Use your own registered signing key for branch commits or GitHub's verified web commit flow. Merge a signed branch through GitHub. The current reviewer and open succession task are listed in the [assessment register](docs/ASSESSMENTS.md).

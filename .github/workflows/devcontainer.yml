@@ -1,0 +1,29 @@
+name: Check development container
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.devcontainer/**'
+      - '.github/workflows/devcontainer.yml'
+      - 'dev.py'
+jobs:
+  development-environment:
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run the declared post-create command as the container user
+        run: |
+          image=$(jq -er .image .devcontainer/devcontainer.json)
+          account=$(jq -er .remoteUser .devcontainer/devcontainer.json)
+          setup=$(jq -er .postCreateCommand .devcontainer/devcontainer.json)
+          docker create --name og-dev --user "$account" --workdir /tmp/workspace "$image" sleep infinity
+          docker start og-dev
+          docker cp . og-dev:/tmp/workspace
+          docker exec --user root og-dev chown -R "$account" /tmp/workspace
+          docker exec og-dev bash -c "$setup"
+          docker exec og-dev .venv/bin/python -m unittest discover -s tests -p test_workbook.py

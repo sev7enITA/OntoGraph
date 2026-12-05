@@ -1,0 +1,9 @@
+{
+  "name": "OntoGraph Python and SQLite",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.13-bookworm@sha256:0aa711e570b306c02946cdda67587ce8c65978dbb65691341cbcfd4854dfcfff",
+  "remoteUser": "vscode",
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "remoteEnv": {
+    "PATH": "/home/vscode/.local/share/ontograph-tools/bin:${containerEnv:PATH}"
+  }
+}
