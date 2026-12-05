@@ -66,3 +66,9 @@ The reported sixth position is an insertion in a dated Raw DB snapshot. NVIDIA u
 ## What did the manuscript challenge change?
 
 A separate Qwen3.8 27B Uncensored review in LM Studio questioned the post-hoc actor selection, attribution of bundled revisions, causal reading of foreign keys and independence of a replay. We made the missing Qwen outcomes explicit, distinguished a stored SQL verdict from a new generation and included the case-85 counterexample. We checked the reviewer's suggested simulator change against the two protocols: Haiku stayed fixed in the 64-to-82 comparison. Individual adapter effects and transfer to new domains remain open. This was an automated critique, separate from journal peer review.
+
+## Does the gain persist outside the 24 inspected questions?
+
+On the 386 previously evaluated tasks outside that development subset, the earlier DeepSeek system solved 64 and the revised system solved 71. There were 24 gains and 17 losses. A paired bootstrap over the 22 databases yields +1.81 percentage points with a descriptive 95% interval of −1.88 to +5.93. Repeating the calculation on all 410 gives +4.39 points (+0.75 to +8.33). The remaining 386 still have prior benchmark exposure. [Public counts and intervals](https://openontograph.org/research/methodology/paired-sensitivity.json) · [Offline verification code](https://github.com/sev7enITA/OntoGraph/blob/main/tools/verify_bird_paired_results.py)
+
+The final Inkling methods review includes retry accounting, a new SQL spot check and the scope of the ranking comparison. [Read the audit](https://github.com/sev7enITA/OntoGraph/blob/main/docs/BIRD-FINAL-AUDIT.md)

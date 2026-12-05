@@ -1,5 +1,9 @@
 # OnToGraPh changelog
 
+## 2026-12-05 · Final methods audit with Inkling
+
+Published a paired sensitivity check excluding the 24 development regressions, reconciled first-launch and retried episodes, and executed a fresh four-task SQL replay. The revised abstract reports the controlled glossary result and the limits of the Full comparison. [Audit and reviewer response](docs/BIRD-FINAL-AUDIT.md) · [Offline check](tools/verify_bird_paired_results.py)
+
 ## 2026-12-05 · Research methods and manuscript revision
 
 Published a methods section with the actor screen, question-level paired outcomes, semantic observations across all 24 development regressions and the original foreign-key example from the 94-episode audit. The Wiki records each model's role, results and limitations. The evidence graph distinguishes a prior isolated replay from a later successful Full session. The figures, machine-readable graph and manuscript source accompany the PDF. This was an editorial release using the existing evaluation records.

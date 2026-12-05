@@ -19,6 +19,12 @@ cat README.md
 
 Use the [upstream ADK revision](https://github.com/bird-bench/BIRD-Interact/tree/451fe2c3518ee1cf908d8139e2913483bd519381/BIRD-Interact-ADK), the official PostgreSQL databases, the authorized references and executable tests from BIRD, and access to both model endpoints. Follow the extracted README to prepare the catalog, launch the three services, score the 410 sessions and replay the submissions. The public dataset metadata supplies the column definitions used to construct the catalog before inference. No provider credentials are included.
 
+## Offline check of the paired results
+
+From the repository root, run `python3 tools/verify_bird_paired_results.py site/research`. The checker reads the two public case tables, the inspected regression list and the IDs in the frozen protocol. It recomputes the original two-run comparison and a post-hoc sensitivity analysis excluding the 24 earlier regressions. [Expected output](../site/research/methodology/paired-sensitivity.json)
+
+When reproducing the agent, build the catalog from the [pinned public dataset](https://huggingface.co/datasets/birdsql/bird-interact-full/tree/5d78b0722433c3821e1ebda5d8c39d24070049d7) with the dependencies in the validation package. Compare the SHA-256 of the resulting `catalog.json` with `catalog_sha256` in the extracted `protocol.json` before starting services. The same protocol gives the SHA-256 of the verified Query file. Use a new empty episode directory for each independent run. Resuming the same directory skips existing IDs. Run the provided validation scripts with normal Python assertions enabled.
+
 ## What to compare
 
 | Phase 1 evaluation | Passed | First SQL | Phase 2 |
@@ -40,3 +46,5 @@ The Full result measures the configured agent, simulator and adapter together. T
 [Per-question outcomes](../site/research/deepseek-recovery/episodes.csv) · [24 inspected regressions](../site/research/deepseek-recovery/regressions.csv) · [94-case diagnostic checkpoint](../site/research/deepseek-recovery/checkpoint94.csv) · [Results and costs](../site/research/deepseek-recovery/results.json) · [Author manuscript](../site/research/ontograph-text-to-sql.pdf) · [Manuscript source](../site/research/deepseek-recovery/paper-source.zip) · [Bilingual study site](https://openontograph.org/research/)
 
 [Methods, model inventory and research figures](https://openontograph.org/research/#methodology) · [Release history](../CHANGELOG.md)
+
+[Final methods audit and retry accounting](BIRD-FINAL-AUDIT.md)

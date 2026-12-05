@@ -17,3 +17,9 @@
 DeepSeek 和 Haiku 组合在 410 题上的成绩由 64 题提高至 82 题。35 题由错变对，17 题由对变错，47 题两次均答对，311 题两次均未通过。所有题目此前都已评估；独立排名由 BIRD 确认。[研究及图表](https://openontograph.org/zh/research/#methodology) · [英文论文](https://openontograph.org/research/ontograph-text-to-sql.pdf)
 
 本地 LM Studio 中的 Qwen3.8 27B Uncensored 对论文提出四项质疑，涉及事后选型、同时修改多个部件、外键图的因果解释，以及回放和独立重复实验的区别。核对协议后，64 到 82 题的两次实验均使用相同的 Haiku 模拟器。
+
+## 排除 24 道开发题后，差异有多大？
+
+其余 386 题均在以前的评估中出现过。早期配置答对 64 题，调整后答对 71 题，24 题由错变对、17 题由对变错。配对差异为 +1.81 个百分点，按 22 个数据库重采样的描述性 95% 区间为 −1.88 至 +5.93。全部 410 题的差异为 +4.39 个百分点（+0.75 至 +8.33）。[数据](https://openontograph.org/research/methodology/paired-sensitivity.json) · [离线验证脚本](https://github.com/sev7enITA/OntoGraph/blob/main/tools/verify_bird_paired_results.py)
+
+Inkling 最终方法审查记录了重试计数、新的 SQL 回放抽查和排名对比的适用范围。[阅读英文审查记录](https://github.com/sev7enITA/OntoGraph/blob/main/docs/BIRD-FINAL-AUDIT.md)

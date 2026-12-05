@@ -1,0 +1,40 @@
+{
+  "full": {
+    "tasks": 410,
+    "databases": 22,
+    "before": 64,
+    "after": 82,
+    "gains": 35,
+    "losses": 17,
+    "passed_both": 47,
+    "failed_both": 311,
+    "delta_pp": 4.39,
+    "cluster_bootstrap_95_pp": [
+      0.75,
+      8.33
+    ],
+    "leave_one_database_out_delta_pp": [
+      3.33,
+      4.87
+    ]
+  },
+  "outside_24_inspected": {
+    "tasks": 386,
+    "databases": 22,
+    "before": 64,
+    "after": 71,
+    "gains": 24,
+    "losses": 17,
+    "passed_both": 47,
+    "failed_both": 298,
+    "delta_pp": 1.81,
+    "cluster_bootstrap_95_pp": [
+      -1.88,
+      5.93
+    ],
+    "leave_one_database_out_delta_pp": [
+      0.55,
+      2.44
+    ]
+  }
+}
