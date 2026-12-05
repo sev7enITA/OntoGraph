@@ -7,7 +7,6 @@ from .bird_first_projection import after_observation
 from .bird_interact import readonly_query
 
 VERSION = "grounded-completion/1"
-PROBE = re.compile(r"^SELECT concat_ws\('\|',pg_typeof\(q\.og_0\)::text.*? LEFT JOIN \((.*)\) AS q\(og_0(?:,og_\d+)*\) ON FALSE$", re.S)
 SYSTEM = (
     "Complete this PostgreSQL task with one final read-only SQL statement. The user's clarifications and "
     "retrieved domain definitions determine population, units, numerator, denominator and time window. "
@@ -15,6 +14,17 @@ SYSTEM = (
     "labels, order, ties and PostgreSQL numeric types. Use the actual observed column and JSON key spellings. "
     "When a prior answer was rejected, fix a concrete semantic mismatch. Return only a JSON object with the sql field."
 )
+
+
+def probe_query(statement):
+    prefix = "SELECT concat_ws('|',pg_typeof(q.og_0)::text"
+    if not statement.startswith(prefix):
+        return None
+    _, join, rest = statement.partition(" LEFT JOIN (")
+    sql, alias, columns = rest.rpartition(") AS q(")
+    if join and alias and re.fullmatch(r"og_0(?:,og_\d+)*\) ON FALSE", columns):
+        return sql
+    return None
 
 
 def eligible_evidence(history):
@@ -33,10 +43,9 @@ def projection_alternative(history):
             break
         if e.get("tool") != "execute_sql":
             continue
-        match = PROBE.fullmatch(str(e.get("args", {}).get("sql", "")))
-        if not match:
+        sql = probe_query(str(e.get("args", {}).get("sql", "")))
+        if sql is None:
             continue
-        sql = match[1]
         if sql not in seen and readonly_query(sql) and after_observation(sql, e.get("result", "")) in rejected:
             return sql
     return None
@@ -47,7 +56,7 @@ def completion_context(question, history, terminal_text, schema):
     observations = concise_observations(question, non_submissions, schema)
     previous = [e["args"]["sql"] for e in history if e.get("tool") == "submit_sql"]
     last = next((e.get("args", {}).get("sql", "") for e in reversed(non_submissions)
-                 if e.get("tool") == "execute_sql" and not PROBE.fullmatch(e.get("args", {}).get("sql", ""))), "")
+                 if e.get("tool") == "execute_sql" and probe_query(e.get("args", {}).get("sql", "")) is None), "")
     return (observations + "\nLast SQL explored (may be a diagnostic):\n" + last[:2800]
             + "\nMost recent rejected proposal:\n" + (previous[-1][:3500] if previous else "(none)")
             + "\nAgent's unfinished response (verify against the request):\n" + terminal_text[-3800:])

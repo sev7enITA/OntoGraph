@@ -14,6 +14,7 @@ from pathlib import Path
 from .model import Rejected, canonical, require
 from .policy import generated_test_names, verify_bundle
 
+CI_OPA_SHA256 = "830ab11f61ffec760b5e19db0d7ad02bf037e13f5ef4d665faeaf17632177527"
 RECEIPT_FORMAT = "ontograph.ci-receipt/1"
 VALIDATION_FIELDS = {"release", "bundle_sha256", "artifact_sha256", "opa_version", "test_count"}
 RECEIPT_FIELDS = VALIDATION_FIELDS | {"format", "provider", "repository", "commit", "run_url", "run_attempt"}
@@ -55,7 +56,7 @@ def trusted_opa(requested):
     with binary.open("rb") as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             checksum.update(chunk)
-    require(checksum.hexdigest() == "830ab11f61ffec760b5e19db0d7ad02bf037e13f5ef4d665faeaf17632177527",
+    require(checksum.hexdigest() == CI_OPA_SHA256,
             "Use the OPA installation on PATH or the pinned CI binary")
     return str(binary)
 
@@ -183,14 +184,16 @@ def ci_receipt(validation):
     return validate_receipt(receipt, validation["release"], validation["bundle_sha256"])
 
 
-def _require_committed(path, contents):
+def _committed_bundle(path):
     root = Path(_run(["git", "rev-parse", "--show-toplevel"]).decode().strip())
     try:
         relative = path.resolve().relative_to(root).as_posix()
     except ValueError as error:
         raise Rejected("CI policy source must be in the checked-out repository") from error
     committed = _run(["git", "show", "HEAD:" + relative])
+    contents = (root / relative).read_bytes()
     require(committed == contents, "Policy bundle bytes do not match the checked-out commit")
+    return contents
 
 
 def _unique(pairs):
@@ -213,14 +216,12 @@ def main():
     try:
         require(not args.receipt or args.expected_release is not None,
                 "Set the expected release before recording a CI receipt")
-        contents = args.bundle.read_bytes()
+        contents = _committed_bundle(args.bundle) if args.tracked else args.bundle.read_bytes()
         bundle = json.loads(contents, object_pairs_hook=_unique)
-        if args.tracked:
-            _require_committed(args.bundle, contents)
         validation = run_checks(bundle, args.opa, args.output, expected_release=args.expected_release)
         if args.receipt:
             if args.tracked:
-                _require_committed(args.bundle, contents)
+                require(_committed_bundle(args.bundle) == contents, "The committed bundle changed during validation")
             receipt = ci_receipt(validation)
             (args.output / "receipt.json").write_bytes(_json_bytes(receipt))
         print(canonical(validation))

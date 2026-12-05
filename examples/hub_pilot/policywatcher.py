@@ -84,14 +84,19 @@ def _verify_pair(packet, signal):
     }
 
 
-def verify_inputs(packet_path, signal_path):
+def verified_inputs(packet_path, signal_path):
     """Bind two captured responses using native producer integrity and source identity."""
     packet_raw, signal_raw = Path(packet_path).read_bytes(), Path(signal_path).read_bytes()
     packet, _draft = _verify_packet(packet_raw)
-    result = _verify_pair(packet, _read(signal_raw))
+    signal = _read(signal_raw)
+    result = _verify_pair(packet, signal)
     result["packet_file_sha256"] = hashlib.sha256(packet_raw).hexdigest()
     result["signal_file_sha256"] = hashlib.sha256(signal_raw).hexdigest()
-    return result
+    return packet, signal, result
+
+
+def verify_inputs(packet_path, signal_path):
+    return verified_inputs(packet_path, signal_path)[2]
 
 
 def release_source(release_bundle, packet_path, expected_release):

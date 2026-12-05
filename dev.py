@@ -1,6 +1,7 @@
 """Common checkout commands for contributors. Run python dev.py --help."""
 
 import argparse
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -45,8 +46,13 @@ def main():
             subprocess.run([bindir / "ruff", "check", "ontograph", "tools", "tests", "examples", "deploy", "dev.py"], cwd=ROOT, check=True)
             subprocess.run([bindir / "mypy"], cwd=ROOT, check=True)
         return
-    args = ["unittest", "discover", "-s", "tests", "-v"] if options.task == "test" else ["ontograph", options.task]
-    raise SystemExit(subprocess.call([sys.executable, "-m", *args, *options.args], cwd=ROOT))
+    os.chdir(ROOT)
+    if options.task == "test":
+        import unittest
+        unittest.main(module=None, argv=["unittest", "discover", "-s", str(ROOT / "tests"), "-v", *options.args])
+    else:
+        from ontograph.__main__ import main as run_ontograph
+        raise SystemExit(run_ontograph([options.task, *options.args]))
 
 
 if __name__ == "__main__":

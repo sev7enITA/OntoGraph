@@ -121,8 +121,10 @@ def prepare(db_root, output):
     require(len(databases) == 11, "Expected the 11 official SQLite databases")
     for db in databases:
         name = db.stem
-        schema, _, columns = table_schema(db)
         metadata_path = db.with_name("metadata.json")
+        for source in (db, metadata_path):
+            require(source.resolve(strict=True).is_relative_to(db_root.resolve()), "Dataset file outside the selected root")
+        schema, _, columns = table_schema(db)
         descriptions = read_columns(json.loads(metadata_path.read_text(encoding="utf-8")), columns)
         require(descriptions, f"No usable public metadata for {name}")
         metadata_sha = file_digest(metadata_path)

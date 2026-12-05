@@ -5,7 +5,9 @@ import re
 
 
 def mentions_term(text, name):
-    parts = {name, re.sub(r"\s*\([^)]+\)$", "", name), *re.findall(r"\(([A-Z][A-Z0-9]{1,10})\)", name)}
+    stem, opening, suffix = name.partition("(")
+    short = stem.rstrip() if opening and suffix.endswith(")") and ")" not in suffix[:-1] and len(suffix) > 1 else name
+    parts = {name, short, *re.findall(r"\(([A-Z][A-Z0-9]{1,10})\)", name)}
     return any(len(term.strip()) >= 2 and re.search(r"(?<!\w)" + re.escape(term) + r"(?!\w)", text, re.I)
                for term in parts)
 

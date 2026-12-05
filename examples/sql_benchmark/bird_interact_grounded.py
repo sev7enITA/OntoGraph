@@ -10,6 +10,13 @@ from .bird_identifiers import physical_identifiers
 from ontograph.model import digest
 
 
+def action_parts(text):
+    header = re.match(r"(ASK|PROBE)\b[\s:]+", text, re.I)
+    if header is None or header.end() == len(text):
+        return None
+    return header[1].upper(), text[header.end():]
+
+
 def compact_schema(schema):
     # Keep every table and constraint plus a representative row, including JSON keys.
     sections = re.split(r'(?im)(?=^\s*"?CREATE"?\s+TABLE\b)', schema)
@@ -120,17 +127,17 @@ async def run_candidate(state, record, tool, complete, *, use_glossary=True):
         ) + json.dumps(evidence, ensure_ascii=False, separators=(",", ":"))
         state["model_turns"] = state.get("model_turns", 0) + 1
         reply = (await complete(SYSTEM, prompt)).strip()
-        action = re.match(r"^(ASK|PROBE)\b[\s:]+(.+)$", reply, re.I | re.S)
-        if can_probe and action and action[1].upper() == "PROBE":
-            probe = extract_statement(action[2])
+        action = action_parts(reply)
+        if can_probe and action and action[0] == "PROBE":
+            probe = extract_statement(action[1])
             if probe:
                 probe = physical_identifiers(probe, physical)
                 observation = await tool("execute_sql", {"sql": probe})
                 history.extend([("Probe", probe), ("Observed", observation[:3000])])
                 probe_count[phase] += 1
                 continue
-        if can_ask and action and action[1].upper() == "ASK" and len(reply) <= 1200:
-            question = action[2].strip()
+        if can_ask and action and action[0] == "ASK" and len(reply) <= 1200:
+            question = action[1].strip()
             answer = await tool("ask_user", {"question": question})
             history.extend([("Question", question), ("User", answer)])
             clarify_count[phase] += 1

@@ -11,8 +11,13 @@ from ontograph.store import verify_events
 
 
 def package(folder, destination):
-    folder = Path(folder)
-    summary = json.loads((folder / "summary.json").read_text())
+    folder = Path(folder).resolve(strict=True)
+    def member(name):
+        path = (folder / name).resolve(strict=True)
+        if not path.is_relative_to(folder) or not path.is_file():
+            raise ValueError(f"Evidence file is outside the capture directory: {name}")
+        return path
+    summary = json.loads(member("summary.json").read_text())
     allowed = ["summary.json", "audit.json", "readbacks.json"]
     for release in summary["releases"]:
         key = release["candidate"]
@@ -21,9 +26,10 @@ def package(folder, destination):
         allowed.append(key + ".json")
     allowed.extend("artifacts/" + p.name for p in (folder / "artifacts").iterdir()
                    if re.fullmatch("[a-f0-9]{64}", p.name) and p.is_file())
+    members = [(name, member(name)) for name in sorted(allowed)]
     with ZipFile(destination, "x", ZIP_DEFLATED) as archive:
-        for filename in sorted(allowed):
-            archive.write(folder / filename, filename)
+        for name, path in members:
+            archive.write(path, name)
 
 
 def verify(path, expected_tip=None):

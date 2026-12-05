@@ -53,19 +53,27 @@ def render(path):
 def build(source, output):
     source = source.resolve()
     root = Path(__file__).resolve().parents[1]
-    if source.is_relative_to(root) or output.resolve().is_relative_to(root):
+    output = output.parent.resolve(strict=True) / output.name
+    if output.is_symlink() or source.is_relative_to(root) or output.is_relative_to(root):
         raise ValueError("Keep private source and output outside the public checkout.")
+
+    def source_file(name):
+        candidate = (source / name).resolve(strict=True)
+        if not candidate.is_relative_to(source) or not candidate.is_file():
+            raise ValueError("Research input must be a file in the source directory")
+        return candidate
+
     archive = []
     ids = set()
-    for item in json.loads((source / "manifest.json").read_text()):
+    for item in json.loads(source_file("manifest.json").read_text()):
         doc = {k: item[k] for k in ("id", "title", "zhTitle", "summary", "zhSummary", "category", "date")}
         doc["zhCategory"] = item["zhCategory"]
         name = doc["id"]
         if not re.fullmatch(r"[a-z][a-z0-9-]{0,63}", name) or name in ids:
             raise ValueError(f"Invalid or duplicate document identifier {name!r}")
         ids.add(name)
-        doc["html"] = render(source / f"{name}.en.md")
-        doc["zhHtml"] = render(source / f"{name}.zh.md")
+        doc["html"] = render(source_file(f"{name}.en.md"))
+        doc["zhHtml"] = render(source_file(f"{name}.zh.md"))
         archive.append(doc)
     if not archive:
         raise ValueError("Empty archive")

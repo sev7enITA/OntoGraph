@@ -23,7 +23,7 @@ async function main() {
   if (hash(source) !== "a982a75b7278d9b3943d14845b0a8046fc6ac6d251cce20a9aa77693ef057428")
     throw Error("Unexpected PALO client revision");
   const window = {};
-  vm.runInNewContext(source.toString("utf8"), { window, URL });
+  vm.runInNewContext(source.toString("utf8"), { window, URL }, { timeout: 1000, contextCodeGeneration: { strings: false, wasm: false } });
   const palo = window.PALOPolicyWatcherSignal;
   const facts = {};
   for (const field of fields) {
