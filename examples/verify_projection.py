@@ -9,7 +9,10 @@ from rdflib.compare import isomorphic
 
 
 def main(report_file):
-    report = json.loads(Path(report_file).read_text(encoding="utf-8"))
+    path = Path(report_file)
+    if not path.is_file():
+        raise ValueError("Select a regular JSON report file")
+    report = json.loads(path.read_text(encoding="utf-8"))
     release = report["releases"][1]
     original = Graph().parse(data=json.dumps(release["graph"]), format="json-ld")
     round_trip = Graph().parse(data=original.serialize(format="nt"), format="nt")

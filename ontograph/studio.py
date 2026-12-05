@@ -2,7 +2,9 @@
 
 import io
 import json
+import os
 import re
+import shutil
 import sqlite3
 from functools import lru_cache
 from http import HTTPStatus
@@ -11,6 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from zipfile import ZIP_DEFLATED, ZipFile
 
+from ._local_files import read_regular
 from .aurora import example, run
 from .exchange import policywatcher_evidence
 from .model import (
@@ -28,6 +31,8 @@ PROCESS = WEB / "process"
 RESOURCE_ROOT = WEB.parent / "_resources"
 if not RESOURCE_ROOT.is_dir():
     RESOURCE_ROOT = WEB.parent.parent
+RESEARCH = RESOURCE_ROOT / "site" / "research"
+LIBRARY = RESEARCH.parent / "visual-studio/library"
 BRAND = RESOURCE_ROOT / "assets" / "brand"
 ASSETS = {
     "/governance": (WEB / "index.html", "text/html; charset=utf-8"),
@@ -38,7 +43,7 @@ ASSETS = {
     "/studio.js": (WEB / "studio.js", "text/javascript; charset=utf-8"),
     "/assertions.js": (WEB / "assertions.js", "text/javascript; charset=utf-8"),
     "/weights.js": (WEB / "weights.js", "text/javascript; charset=utf-8"),
-    "/graph.js": (WEB / "graph.js", "text/javascript; charset=utf-8"),
+    "/graph.js": (LIBRARY / "graph.js", "text/javascript; charset=utf-8"),
     "/inspector.js": (WEB / "inspector.js", "text/javascript; charset=utf-8"),
     "/evidence.js": (WEB / "evidence.js", "text/javascript; charset=utf-8"),
     "/pilot.js": (WEB / "pilot.js", "text/javascript; charset=utf-8"),
@@ -46,8 +51,6 @@ ASSETS = {
     "/brand.png": (BRAND / "ontograph-avatar.png", "image/png"),
     "/brand-wordmark.png": (BRAND / "ontograph-wordmark.png", "image/png"),
 }
-RESEARCH = RESOURCE_ROOT / "site" / "research"
-LIBRARY = RESEARCH.parent / "visual-studio/library"
 ASSETS.update({
     "/studio-library/": (LIBRARY / "index.html", "text/html; charset=utf-8"),
     "/studio-library/graph.js": ASSETS["/graph.js"],
@@ -274,10 +277,10 @@ class StudioHandler(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass
 
-    def _send(self, content, media, status=HTTPStatus.OK, filename=None):
+    def _headers(self, size, media, status=HTTPStatus.OK, filename=None):
         self.send_response(status)
         self.send_header("Content-Type", media)
-        self.send_header("Content-Length", str(len(content)))
+        self.send_header("Content-Length", str(size))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
@@ -290,10 +293,13 @@ class StudioHandler(BaseHTTPRequestHandler):
         if filename:
             self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
         self.end_headers()
-        self.wfile.write(content)
 
     def _json(self, result, status=HTTPStatus.OK):
-        self._send(canonical(result).encode(), "application/json; charset=utf-8", status)
+        # Keep HTML-sensitive characters escaped even when an API response is embedded in a page.
+        text = canonical(result).translate({60: r"\u003c", 62: r"\u003e", 38: r"\u0026"})
+        content = text.encode("utf-8")
+        self._headers(len(content), "application/json; charset=utf-8", status)
+        self.wfile.write(content)
 
     def _host_ok(self):
         if self.headers.get("Host") != self.server.host:
@@ -313,11 +319,13 @@ class StudioHandler(BaseHTTPRequestHandler):
         elif path in ASSETS:
             asset, media = ASSETS[path]
             try:
-                data = asset.read_bytes()
+                source = asset.open("rb")
             except FileNotFoundError:
                 self._json({"error": "Asset not found"}, HTTPStatus.NOT_FOUND)
                 return
-            self._send(data, media)
+            with source:
+                self._headers(os.fstat(source.fileno()).st_size, media)
+                shutil.copyfileobj(source, self.wfile)
         elif path == "/api/bootstrap":
             model = self.server.document
             base = example(1) if equal(model, example()) else model
@@ -328,7 +336,9 @@ class StudioHandler(BaseHTTPRequestHandler):
         elif path == "/api/pilot-example":
             self._json(example_from_report(demo_data()))
         elif path == "/evidence-report":
-            self._send(render_report(demo_data()).encode(), "text/html; charset=utf-8")
+            html = render_report(demo_data()).encode()
+            self._headers(len(html), "text/html; charset=utf-8")
+            self.wfile.write(html)
         else:
             self._json({"error": "Not found"}, HTTPStatus.NOT_FOUND)
 
@@ -380,7 +390,8 @@ class StudioHandler(BaseHTTPRequestHandler):
                 self._json({"evidence": evidence})
             elif path == "/api/export":
                 content, media, filename = create_export(payload)
-                self._send(content, media, filename=filename)
+                self._headers(len(content), media, filename=filename)
+                self.wfile.write(content)
             elif path == "/api/registry":
                 self._registry(payload)
             else:
@@ -400,7 +411,7 @@ class StudioHandler(BaseHTTPRequestHandler):
 
 
 def serve(port=8765, model=None, registry=None):
-    document = parse_json(model.read_bytes()) if model else None
+    document = parse_json(read_regular(model)) if model else None
     require(registry is None or registry.is_file(), "Registry file does not exist. Initialize it with the CLI.")
     with StudioServer(port, document, registry) as server:
         print(f"OntoGraph Studio · {server.url}", flush=True)

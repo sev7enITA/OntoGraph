@@ -8,7 +8,7 @@ from pathlib import Path
 # Modules may import only a lower layer. Package metadata is available to all.
 LAYERS = [
     {"ontograph"},
-    {"model", "report"},
+    {"_local_files", "model", "report"},
     {"exchange", "workbook_cells", "pilot"},
     {"sql_context", "policy", "workbook"},
     {"policy_ci"},

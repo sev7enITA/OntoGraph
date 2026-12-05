@@ -3,6 +3,8 @@
 [![OnToGraPh. One rule, two applications. Aurora 21 shows the CRM applying the new decision while the PMS returns the previous decision. Both report the same release digest.](assets/brand/github-cover.png)](https://openontograph.org/demo/)
 
 [![Security assessment evidence, 5 December 2026](https://img.shields.io/badge/Security_assessment-2026--12--05-36546d)](docs/ASSESSMENTS.md)
+[![SonarQube quality gate](https://sonarcloud.io/api/project_badges/measure?project=sev7enITA_OntoGraph&metric=alert_status)](https://sonarcloud.io/dashboard?id=sev7enITA_OntoGraph)
+[![SonarQube security rating](https://sonarcloud.io/api/project_badges/measure?project=sev7enITA_OntoGraph&metric=security_rating)](https://sonarcloud.io/project/issues?id=sev7enITA_OntoGraph)
 [![CodeQL security analysis](https://github.com/sev7enITA/OntoGraph/actions/workflows/github-code-scanning/codeql/badge.svg?branch=main)](https://github.com/sev7enITA/OntoGraph/actions/workflows/github-code-scanning/codeql)
 [![Dependabot updates](https://github.com/sev7enITA/OntoGraph/actions/workflows/dependabot/dependabot-updates/badge.svg?branch=main)](https://github.com/sev7enITA/OntoGraph/actions/workflows/dependabot/dependabot-updates)
 [![Engine and integration tests](https://github.com/sev7enITA/OntoGraph/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/sev7enITA/OntoGraph/actions/workflows/verify.yml)

@@ -19,7 +19,14 @@ async function main() {
   if (digest !== delivery.delivery_sha256) throw Error("Delivery integrity mismatch");
   if (hash(JSON.stringify(ordered(model))) !== delivery.payload_sha256) throw Error("Dictionary integrity mismatch");
   const fields = model.nodes.filter(node => node.kind === "field");
-  const source = fs.readFileSync(process.argv[2]);
+  const descriptor = fs.openSync(process.argv[2], fs.constants.O_RDONLY | fs.constants.O_NONBLOCK);
+  let source;
+  try {
+    if (!fs.fstatSync(descriptor).isFile()) throw Error("Select a regular PALO client file");
+    source = fs.readFileSync(descriptor);
+  } finally {
+    fs.closeSync(descriptor);
+  }
   if (hash(source) !== "a982a75b7278d9b3943d14845b0a8046fc6ac6d251cce20a9aa77693ef057428")
     throw Error("Unexpected PALO client revision");
   const window = {};
