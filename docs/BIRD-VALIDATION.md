@@ -4,7 +4,7 @@ On 5 December 2026 the authors measured 82/410 Phase 1 successes (20.00%) with D
 
 ## Which build to evaluate
 
-Use the [frozen validation package](../site/research/deepseek-recovery/validation-source.zip) in this tag. It contains the evaluated actor service, simulator transport, adapter, release projection, protocol, portable runner and replay instructions. The development tree includes other experiments in `bird_interact.py`, `bird_first_sql.py` and `bird_rank_candidate.py`. Extract the package into an empty directory to keep its imports isolated. Its SHA-256 is `ddf588af50a533966a18f6bb9ee8ef94e5bfe1f232cb759aa3687dcf93b5cd29`.
+Use the [frozen validation package](../site/research/deepseek-recovery/validation-source.zip) in this tag. It contains the evaluated actor service, simulator transport, adapter, release projection, protocol, portable runner and replay instructions. The development tree includes other experiments in `bird_interact.py`, `bird_first_sql.py` and `bird_rank_candidate.py`. The development SQLite pilot also handles the Python 3.10 multi-statement exception in `evaluate.py`. The Full scoring path uses PostgreSQL. Extract the package into an empty directory to keep its imports isolated. Its SHA-256 is `ddf588af50a533966a18f6bb9ee8ef94e5bfe1f232cb759aa3687dcf93b5cd29`.
 
 From the root of the tagged checkout, verify the evidence and read the reproduction steps:
 

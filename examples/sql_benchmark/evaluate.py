@@ -58,7 +58,11 @@ def execute(path, tables, statement):
             db.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 1_000_000)
         db.set_authorizer(authorize)
         db.set_progress_handler(check_budget, 1000)
-        cursor = db.execute(statement)
+        try:
+            cursor = db.execute(statement)
+        except sqlite3.Warning as exc:
+            # Python 3.10 reports multiple statements as Warning instead of ProgrammingError.
+            raise sqlite3.ProgrammingError(str(exc)) from exc
         if cursor.description is None:
             raise ValueError("Expected a SELECT result")
         rows = cursor.fetchmany(10001)
