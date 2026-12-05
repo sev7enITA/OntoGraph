@@ -147,3 +147,5 @@ The [library lesson](https://openontograph.org/learn/ontology/) opens the catalo
 Download the JSON to import the complete lending model, including its availability probes, into Semantic Studio. In a local checkout, start Studio and select **Library** in the semantic workspace. **Open full local editor** opens the same scenario directly in the general graph editor.
 
 In the library workspace, lend copy C to open loan 18. Try lending it again while that loan is open. The refusal identifies the active loan, and the available count stays the same. Register the return to close the record. Lending C again creates loan 19 and preserves the earlier record in the graph and JSON export.
+
+Choose a fictional reader before lending copy C. Try Anna first, then select Luca while loan 18 is open. The refusal identifies the current holder and leaves the catalogue intact. Return C and lend it to Luca. The reader nodes link to their individual loan records, and the history shows Anna’s closed loan 18 and Luca’s open loan 19. Older shared scenarios retain any loans whose reader was unrecorded.

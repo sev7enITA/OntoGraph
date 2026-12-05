@@ -1,5 +1,5 @@
 import {createGraph} from "./graph.js";
-import {buildLibrary, changeCopyCLoan, libraryOptions, words} from "./model.js?v=circulation-1";
+import {buildLibrary, changeCopyCLoan, libraryOptions, readers, words} from "./model.js?v=readers-1";
 
 const $ = id => document.getElementById(id);
 const state = libraryOptions(location.search);
@@ -11,21 +11,21 @@ const copy = {
 }[state.lang];
 const circulation = {
   en: {
-    hint:"Lend C, then try lending it again before registering its return.", lend:"Lend copy C", giveBack:"Register return of copy C",
-    lent:n => `Loan ${n} opened for copy C.`,
-    alreadyOpen:n => `Loan refused. Copy C is already on loan under record ${n}. Register its return before lending it again.`,
+    reader:"Reader", history:"Copy C loan history", unknown:"Reader not recorded", borrowed:"borrowed under", hint:"Choose a reader for copy C. Before returning it, choose the other reader and try lending it again.", lend:"Lend copy C", giveBack:"Register return of copy C",
+    lent:(n, holder) => `Loan ${n} opened. ${holder} has copy C.`,
+    alreadyOpen:(n, holder, requester) => `Loan refused for ${requester}. Copy C is already on loan (${n} · ${holder}). Register its return first.`,
     returned:n => `Loan ${n} closed. Copy C is available again.`,
   },
   it: {
-    hint:"Presta C, poi prova a prestarla ancora prima di registrarne la restituzione.", lend:"Presta la copia C", giveBack:"Registra la restituzione della copia C",
-    lent:n => `Prestito ${n} aperto per la copia C.`,
-    alreadyOpen:n => `Prestito rifiutato. La copia C è già in prestito con la scheda ${n}. Registra la restituzione prima di prestarla di nuovo.`,
+    reader:"Lettore", history:"Storico dei prestiti della copia C", unknown:"Lettore non registrato", borrowed:"ha preso in prestito con la scheda", hint:"Scegli a chi prestare C. Prima di registrare la restituzione, seleziona l’altra persona e riprova.", lend:"Presta la copia C", giveBack:"Registra la restituzione della copia C",
+    lent:(n, holder) => `Prestito ${n} aperto. La copia C è in prestito a ${holder}.`,
+    alreadyOpen:(n, holder, requester) => `Prestito rifiutato per ${requester}. La copia C è già in prestito (scheda ${n} · ${holder}). Registra prima la restituzione.`,
     returned:n => `Prestito ${n} chiuso. La copia C è di nuovo disponibile.`,
   },
   "zh-Hans": {
-    hint:"借出副本 C，在登记归还前尝试再次借出。", lend:"借出副本 C", giveBack:"登记副本 C 归还",
-    lent:n => `已为副本 C 建立借阅记录 ${n}。`,
-    alreadyOpen:n => `无法再次借出：副本 C 的借阅记录 ${n} 尚未关闭。请先登记归还。`,
+    reader:"读者", history:"副本 C 借阅历史", unknown:"未记录读者", borrowed:"借阅记录为", hint:"选择借阅副本 C 的读者。归还前，切换到另一位读者并尝试再次借出。", lend:"借出副本 C", giveBack:"登记副本 C 归还",
+    lent:(n, holder) => `副本 C 已借给 ${holder}，借阅记录为 ${n}。`,
+    alreadyOpen:(n, holder, requester) => `${requester} 无法借阅。副本 C 仍在借出中（记录 ${n} · ${holder}），请先登记归还。`,
     returned:n => `借阅记录 ${n} 已关闭，副本 C 可再次借出。`,
   },
 }[state.lang];
@@ -41,8 +41,12 @@ async function start() {
   let selected = ["nodes",0];
   let library;
   const graph = createGraph($("graph"), path => { selected = path; draw(); }, {
-    headings:[loanStage,copyStage,titleStage],
-    indexFor:node => node.id.startsWith("loan-") ? 0 : node.id === "secret-garden" ? 2 : 1,
+    headings:[circulation.reader,loanStage,copyStage,titleStage],
+    indexFor:node => {
+      if (node.id.startsWith("reader-")) return 0;
+      if (node.id.startsWith("loan-")) return 1;
+      return node.id === "secret-garden" ? 3 : 2;
+    },
   });
   function draw() {
     const {catalogue} = library;
@@ -54,7 +58,10 @@ async function start() {
     } else {
       const edge = catalogue.edges[index];
       const label = id => catalogue.nodes.find(node => node.id === id).label;
-      $("inspect").textContent = [label(edge.source),edge.source.startsWith("loan-") ? records : belongs,label(edge.target)].join(" ");
+      let relation = belongs;
+      if (edge.source.startsWith("loan-")) relation = records;
+      if (edge.source.startsWith("reader-")) relation = circulation.borrowed;
+      $("inspect").textContent = [label(edge.source),relation,label(edge.target)].join(" ");
     }
   }
   function render(focusId) {
@@ -62,31 +69,45 @@ async function start() {
     selected = ["nodes",library.catalogue.nodes.findIndex(n => n.id === focusId)];
     const {copies} = library;
     $("summary").textContent = inventory + " · " + copies.filter(c => c.available).length + " / " + copies.length;
+    const activeLoan = library.history.find(loan => loan.status === "open");
     $("copies").replaceChildren(...copies.map(c => {
       const item = document.createElement("li");
       item.textContent = c.label + " · " + (c.available ? w.free : w.out);
+      if (c.id === "copy-c" && activeLoan) item.textContent += " · " + (readers.get(activeLoan.reader) ?? circulation.unknown);
       return item;
     }));
     $("add").disabled = state.third;
     $("return").disabled = state.returned;
     $("c-actions").hidden = !state.third;
-    $("return-c").disabled = !state.cLoans.includes("open");
+    $("return-c").disabled = !activeLoan;
+    $("c-history").hidden = !library.history.length;
+    $("history-list").replaceChildren(...library.history.map(loan => {
+      const item = document.createElement("li");
+      item.textContent = [w.loan + " " + loan.number, readers.get(loan.reader) ?? circulation.unknown, w[loan.status]].join(" · ");
+      return item;
+    }));
     const url = new URL(location.href);
     url.searchParams.delete("cLoan");
-    for (const status of state.cLoans) url.searchParams.append("cLoan", status);
+    for (const loan of state.cLoans) url.searchParams.append("cLoan", loan);
     url.searchParams.set("loan",state.returned ? "closed" : "open");
     url.searchParams.set("copies",state.third ? "3" : "2");
     history.replaceState(null,"",url);
     $("editor").href = "/governance" + url.search + "&lesson=library";
     draw();
   }
+  $("reader-label").textContent = circulation.reader;
+  $("history-title").textContent = circulation.history;
+  for (const [id, name] of readers) $("reader").add(new Option(name, id));
   $("c-hint").textContent = circulation.hint;
   $("lend-c").textContent = circulation.lend;
   $("return-c").textContent = circulation.giveBack;
   function circulationAction(action) {
-    const {outcome, number} = changeCopyCLoan(state, action);
+    const requester = $("reader").value;
+    const {outcome, number} = changeCopyCLoan(state, action, requester);
     if (outcome !== "alreadyOpen") render("loan-" + number);
-    $("loan-feedback").textContent = circulation[outcome](number);
+    const loan = library.history[library.history.length - 1];
+    const holder = readers.get(loan.reader) ?? circulation.unknown;
+    $("loan-feedback").textContent = circulation[outcome](number, holder, readers.get(requester));
     if (outcome === "returned") $("lend-c").focus();
   }
   $("lend-c").addEventListener("click", () => circulationAction("lend"));
@@ -94,7 +115,7 @@ async function start() {
   $("workspace").hidden=false;
   $("editor").hidden = !new URL(import.meta.url).pathname.startsWith("/studio-library/");
   render("secret-garden");
-  $("add").addEventListener("click",() => {state.third=true;render("copy-c");$("lend-c").focus();});
+  $("add").addEventListener("click",() => {state.third=true;render("copy-c");$("reader").focus();});
   $("return").addEventListener("click",() => {state.returned=true;render("loan-17");});
   $("download").addEventListener("click",() => {
     const url=URL.createObjectURL(new Blob([JSON.stringify(library.model,null,2)],{type:"application/json"}));

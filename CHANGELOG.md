@@ -1,5 +1,9 @@
 # OnToGraPh changelog
 
+## 2026-12-05 · Readers in the library graph
+
+The Studio library connects each named reader to their loan record. The exercise explains why a second reader must wait and preserves both records after a return and a new loan. Historical scenarios with anonymous loans remain readable.
+
 ## 2026-12-05 · Lend and return the third library copy
 
 The [library workspace](https://openontograph.org/visual-studio/library/) now opens a loan for copy C, explains a duplicate lending refusal and keeps closed loan records in the graph. The JSON export, shareable workspace URL and local Studio editor carry the loan history.
