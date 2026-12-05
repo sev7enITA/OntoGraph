@@ -157,9 +157,13 @@ function focusGraph(graph, selection, previousKey, showProbes) {
   };
 }
 
-function arrange(nodes) {
-  const stages = STAGES.map(() => []);
-  for (const node of nodes.values()) stages[STAGE_FOR_KIND[node.kind] ?? 0].push(node);
+function arrange(nodes, columns) {
+  const headings = columns?.headings ?? STAGES;
+  const stages = headings.map(() => []);
+  for (const node of nodes.values()) {
+    const column = columns ? columns.indexFor(node) : (STAGE_FOR_KIND[node.kind] ?? 0);
+    stages[column].push(node);
+  }
   const height = Math.max(334, 68 + Math.max(...stages.map(stage => stage.length)) * ROW_HEIGHT);
   const width = PADDING * 2 + (stages.length - 1) * COLUMN_WIDTH + NODE_WIDTH;
   const positions = new Map();
@@ -172,7 +176,7 @@ function arrange(nodes) {
       x: PADDING + column * COLUMN_WIDTH, y: top + row * ROW_HEIGHT
     }));
   });
-  return { height, width, positions, stages };
+  return { height, width, positions, stages, headings };
 }
 
 function edgeGeometry(left, right, index) {
@@ -292,7 +296,7 @@ function drawGraph(graph, layout, id, focus, onSelect, zh) {
   stages.forEach((stage, column) => {
     if (!stage.length) return;
     const x = PADDING + column * COLUMN_WIDTH;
-    const name = column === 4 && stage.some(node => node.kind === "probe") ? "Applications and probes" : STAGES[column];
+    const name = column === 4 && stage.some(node => node.kind === "probe") ? "Applications and probes" : layout.headings[column];
     svg.append(
       svgElement("text", { class: "og-stage", x, y: 32 }, name),
       svgElement("line", { class: "og-stage-line", x1: x, y1: 42, x2: x + NODE_WIDTH, y2: 42 })
@@ -349,7 +353,7 @@ function drawGraph(graph, layout, id, focus, onSelect, zh) {
   return svg;
 }
 
-export function createGraph(container, onSelect) {
+export function createGraph(container, onSelect, columns) {
   const id = ++graphCount;
   let svg;
   let layout;
@@ -435,7 +439,7 @@ export function createGraph(container, onSelect) {
       currentMode = mode;
       anchorKey = visible.anchor ?? anchorKey;
       drawnSignature = signature;
-      layout = arrange(visible.nodes);
+      layout = arrange(visible.nodes, columns);
       svg = drawGraph(visible, layout, id, mode === "focus", onSelect, zh);
       container.replaceChildren(svg);
       applySelection(svg, path);

@@ -12,5 +12,9 @@ control.addEventListener('click', () => {
   availability.textContent = availability.dataset[state];
   status.textContent = status.dataset[state];
   control.textContent = control.dataset[state];
+  const studio = document.getElementById("open-library");
+  const url = new URL(studio.href);
+  url.searchParams.set("loan", returned ? "closed" : "open");
+  studio.href = url.href;
 });
 control.hidden = false;
