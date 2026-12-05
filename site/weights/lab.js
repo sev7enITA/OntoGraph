@@ -35,12 +35,16 @@ for (const id of ['scenario','endpoint']) {
   const select = el(id), value = query.get(id);
   if (Array.from(select.options).some(option => option.value === value)) select.value = value;
 }
+const scenarioFiles = new Map(
+  ['initial', 'corroborated', 'missing', 'disputed', 'complete'].map(name =>
+    [name, {model: base + name + '-model.json', report: base + name + '-report.json'}])
+);
 const cached = new Map();
 let request = 0;
-async function load(scenario) {
+async function load(scenario, files) {
   if (cached.has(scenario)) return cached.get(scenario);
   const data = await Promise.all(['model','report'].map(async kind => {
-    const response = await fetch(base + scenario + '-' + kind + '.json');
+    const response = await fetch(files[kind]);
     if (!response.ok) throw new Error(response.status);
     return response.json();
   }));
@@ -68,7 +72,9 @@ async function show() {
   el('feedback').textContent = tr('Loading the selected model and impact report…','正在加载所选模型和影响报告…');
   el('result').hidden = true;
   try {
-    const [model,report] = await load(scenario);
+    const files = scenarioFiles.get(scenario);
+    if (!files) throw new Error('Unknown scenario');
+    const [model,report] = await load(scenario, files);
     if (sequence !== request) return;
     const route = report.paths.find(path => path.nodes.at(-1) === endpoint);
     el('path').replaceChildren(...route.nodes.map(id => make('li',names[id] || id)));
@@ -108,8 +114,8 @@ async function show() {
       }else box.append(make('p',tr('The model records the dependency; its evidence and grades are still missing.','模型记录了依赖关系，相关证据和评级尚未补充。')));
       return box;
     }));
-    el('model').href=base+scenario+'-model.json';
-    el('report').href=base+scenario+'-report.json';
+    el('model').href=files.model;
+    el('report').href=files.report;
     el('feedback').textContent='';
     el('result').hidden=false;
   }catch(error){

@@ -4,3 +4,8 @@ __pycache__/
 *.sqlite*
 .venv/
 out/
+dist/
+.coverage
+.mypy_cache/
+.ruff_cache/
+tools/research-room-assets/node_modules/

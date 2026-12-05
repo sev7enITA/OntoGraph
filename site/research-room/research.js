@@ -82,12 +82,21 @@
   workspace.append(menu, reader);
   root.replaceChildren(banner, workspace);
 
-  // Parse in an inert template. Copy only recognized document elements and explicit safe attributes.
+  if (!window.DOMPurify?.isSupported) {
+    root.textContent = t('The document reader could not be loaded. Reload to retry.', '无法加载文档阅读器，请刷新重试。');
+    root.setAttribute('role', 'alert');
+    return;
+  }
+  // Sanitize the stored article before building headings, citations and accessible tables.
   const permitted = new Set('P H1 H2 H3 H4 H5 H6 OL UL LI EM STRONG B I TABLE CAPTION THEAD TBODY TFOOT TH TD TR BLOCKQUOTE PRE CODE A HR BR DL DD DT SUP SUB S DEL'.split(' '));
   const dropped = new Set('SCRIPT STYLE TEMPLATE NOSCRIPT IFRAME OBJECT EMBED IMG VIDEO AUDIO FORM SVG MATH LINK META BASE'.split(' '));
   function documentContent(html) {
-    const template = document.createElement('template');
-    template.innerHTML = typeof html === 'string' ? html : '';
+    const fragment = window.DOMPurify.sanitize(typeof html === 'string' ? html : '', {
+      ALLOWED_TAGS: Array.from(permitted, tag => tag.toLowerCase()),
+      ALLOWED_ATTR: ['href', 'id', 'colspan', 'rowspan', 'scope'],
+      ADD_FORBID_CONTENTS: Array.from(dropped, tag => tag.toLowerCase()),
+      RETURN_DOM_FRAGMENT: true
+    });
     const unique = new Map();
     const headings = [];
     const anchors = new Map();
@@ -141,7 +150,7 @@
       }
     }
     const content = element('div', 'rr-prose');
-    copy(template.content, content);
+    copy(fragment, content);
     const ids = new Map();
     for (const [i, h] of headings.entries()) {
       h.node.id = 'rr-section-' + i;
