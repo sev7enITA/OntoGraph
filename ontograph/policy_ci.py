@@ -239,7 +239,8 @@ def main():
             if args.tracked:
                 require(_committed_bundle(args.bundle) == contents, "The committed bundle changed during validation")
             receipt = ci_receipt(validation)
-            (args.output / "receipt.json").write_bytes(_json_bytes(receipt))
+            with (args.output / "receipt.json").open("xb") as target:
+                target.write(_json_bytes(receipt))
         print(canonical(validation))
     except (OSError, ValueError, TypeError, KeyError) as error:
         print(f"OntoGraph CI: {error}", file=sys.stderr)

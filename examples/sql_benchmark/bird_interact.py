@@ -10,7 +10,7 @@ from pathlib import Path
 from ontograph.model import digest, require
 from ontograph.sql_context import project_sql_context
 
-from .bird import choose_terms, file_digest, new_release, read_jsonl
+from .bird import choose_terms, dataset_file, file_digest, new_release, read_jsonl
 
 DATASET_REVISION = "5d78b0722433c3821e1ebda5d8c39d24070049d7"
 DATASET_URL = f"https://huggingface.co/datasets/birdsql/bird-interact-full/tree/{DATASET_REVISION}"
@@ -105,9 +105,10 @@ def prepare(dataset, output, *, synthetic_screen=False):
     source_description = ("Authored column meanings for the synthetic PostgreSQL screen." if synthetic_screen
                           else "The official BIRD-Interact database-level column meanings.")
     output.mkdir(parents=True, exist_ok=False)
-    for metadata_path in sorted(dataset.glob("*/*_column_meaning_base.json")):
-        db = metadata_path.parent.name
-        schema_path = metadata_path.with_name(f"{db}_schema.txt")
+    for entry in sorted(dataset.glob("*/*_column_meaning_base.json")):
+        db = entry.parent.name
+        schema_path = dataset_file(dataset, entry.with_name(f"{db}_schema.txt"))
+        metadata_path = dataset_file(dataset, entry)
         allowed = physical_columns(schema_path.read_text(encoding="utf-8"))
         raw = json.loads(metadata_path.read_text(encoding="utf-8"))
         meanings = {key.lower(): value for key, value in raw.items()}
@@ -124,7 +125,7 @@ def prepare(dataset, output, *, synthetic_screen=False):
                 excluded.append(key)
         require(mapped, f"No usable public column descriptions for {db}")
         source_hash = file_digest(metadata_path)
-        address = f"urn:sha256:{source_hash}" if synthetic_screen else f"{source}/{db}/{metadata_path.name}"
+        address = f"urn:sha256:{source_hash}" if synthetic_screen else f"{source}/{db}/{entry.name}"
         package, release = new_release(output / f"{db}.sqlite", db, mapped, source_hash,
                                        benchmark=benchmark, dialect="PostgreSQL",
                                        source_uri=address, source_description=source_description)
@@ -141,7 +142,8 @@ def prepare(dataset, output, *, synthetic_screen=False):
 def load_catalog(path):
     records = json.loads(path.read_text(encoding="utf-8"))["databases"]
     for record in records.values():
-        bundle = json.loads(path.with_name(record["file"]).read_text(encoding="utf-8"))
+        release_path = dataset_file(path.parent, path.with_name(record["file"]))
+        bundle = json.loads(release_path.read_text(encoding="utf-8"))
         record["glossary"] = project_sql_context(bundle, record["release"], set(record["physical_columns"]))
     return records
 
