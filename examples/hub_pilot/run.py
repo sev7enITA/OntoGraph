@@ -88,9 +88,17 @@ def release_model(draft, gate, signal, now):
                                  "observed_at": now, "applicability": "Pinned PALO catalogue defines the pilot review gate."}]}
 
 
+def _checkout_asset(checkout, relative):
+    root = checkout.resolve(strict=True)
+    file = (root / relative).resolve(strict=True)
+    require(file.is_relative_to(root) and file.is_file(), "Expected an asset inside the PALO checkout")
+    return file.read_bytes()
+
+
 def run(packet_path, signal_path, palo, output, db):
     packet, original, proof = verified_inputs(packet_path, signal_path)
-    gates = (palo / "data/decision-gates.json").read_bytes()
+    gates = _checkout_asset(palo, "data/decision-gates.json")
+    client = _checkout_asset(palo, "assets/palo-policywatcher-signal.js").decode("utf-8")
     require(hashlib.sha256(gates).hexdigest() == GATE_HASH, "Unexpected PALO gate catalogue")
     gate, = [g for g in json.loads(gates)["gates"] if g["gateId"] == GATE]
     draft = policywatcher_evidence(packet, proof["excerpt"])
@@ -121,10 +129,9 @@ def run(packet_path, signal_path, palo, output, db):
     delivery = db.consumer_release(roles["consumer"])
     graph = release["payload"]
     require(delivery["release"] == rid and delivery["activation"] == activation, "Wrong activation")
-    inputs = {"delivery": delivery, "model": graph, "gate": GATE}
+    inputs = {"delivery": delivery, "model": graph, "gate": GATE, "palo_client": client}
     def observe(candidate_signal):
-        response = subprocess.run(["node", str(Path(__file__).with_name("intake.cjs")),
-                                   str(palo / "assets/palo-policywatcher-signal.js")],
+        response = subprocess.run(["node", str(Path(__file__).with_name("intake.cjs"))],
                                   input=json.dumps({**inputs, "signal_json": canonical(candidate_signal)}), text=True,
                                   capture_output=True, timeout=20)
         require(response.returncode == 0, f"Pilot intake failed: {response.stderr.strip()}")
