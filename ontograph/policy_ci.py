@@ -1,6 +1,7 @@
 """Validate compiled policy and package it for OPA on a CI runner."""
 
 import argparse
+from contextlib import ExitStack, suppress
 import hashlib
 import json
 import os
@@ -74,10 +75,23 @@ def _policy_inputs(bundle):
 
 
 def _write_artifacts(artifact, output, validation):
-    with artifact.open("rb") as source_file, (output / artifact.name).open("xb") as target:
-        shutil.copyfileobj(source_file, target)
-    with (output / "validation.json").open("xb") as receipt:
-        receipt.write(_json_bytes(validation))
+    output.mkdir(mode=0o700)
+    try:
+        with ExitStack() as rollback:
+            bundle_path = output / artifact.name
+            with artifact.open("rb") as source_file, bundle_path.open("xb") as target:
+                rollback.callback(bundle_path.unlink, missing_ok=True)
+                shutil.copyfileobj(source_file, target)
+            receipt_path = output / "validation.json"
+            with receipt_path.open("xb") as receipt:
+                rollback.callback(receipt_path.unlink, missing_ok=True)
+                receipt.write(_json_bytes(validation))
+            rollback.pop_all()
+    except OSError:
+        # Keep files added by another writer during a failed publication.
+        with suppress(OSError):
+            output.rmdir()
+        raise
 
 
 def run_checks(bundle, opa, output, *, expected_release=None):
@@ -121,12 +135,7 @@ def run_checks(bundle, opa, output, *, expected_release=None):
         validation = {"release": bundle["release"], "bundle_sha256": bundle_hash,
                       "artifact_sha256": hashlib.sha256(artifact.read_bytes()).hexdigest(),
                       "opa_version": version, "test_count": len(results)}
-        output.mkdir(mode=0o700)
-        try:
-            _write_artifacts(artifact, output, validation)
-        except OSError:
-            shutil.rmtree(output)
-            raise
+        _write_artifacts(artifact, output, validation)
     return validation
 
 

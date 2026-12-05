@@ -15,7 +15,7 @@ from zipfile import ZipFile
 from ontograph.model import digest, require
 
 from .bird import (SQL_RESPONSE_FORMAT, file_digest, new_release, question_prompt,
-                   read_jsonl)
+                   read_jsonl, snapshot_path)
 from .bird_adapter import compact_prompt, compile_error, repair_prompt
 from .bird_holdout import question_key
 from .bird_score import reader
@@ -134,7 +134,7 @@ def predict(data, output, model, workers):
     require(file_digest(data / "questions.jsonl") == lock["questions"]
             and file_digest(data / "catalog.json") == lock["catalog"], "Holdout lock changed")
     for database, entry in catalog.items():
-        path = data / "databases" / database / f"{database}.sqlite"
+        path = snapshot_path(data, database, directory="databases")
         require(file_digest(path) == entry["db_sha256"], f"Physical snapshot changed for {database}")
     options = SimpleNamespace(model=model, base_url="http://127.0.0.1:1234/v1", max_tokens=512,
                               timeout=150, response_format=SQL_RESPONSE_FORMAT, request_seed=127,
@@ -147,7 +147,7 @@ def predict(data, output, model, workers):
     def run_case(case):
         db_id, text = case["db_id"], case["question"]
         entry = catalog[db_id]
-        snapshot = data / "databases" / db_id / f"{db_id}.sqlite"
+        snapshot = snapshot_path(data, db_id, directory="databases")
         started = time.monotonic()
         v1 = infer(options, question_prompt(entry, text, "ontograph"))
         compact = compact_prompt(entry, text)

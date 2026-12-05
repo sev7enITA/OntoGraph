@@ -27,6 +27,12 @@ The [corrective PR](https://github.com/sev7enITA/OntoGraph/pull/8) exercised 112
 
 The full-code issue register records membership in each scan by ID. A changed ID can represent a moved flow. On the final application commit, all six Studio export responses were checked in a browser with synthetic data. The JSON and JSON-LD downloads preserve decoded values while escaping HTML delimiters. GitHub measured 90.62% engine coverage. [Studio export changes](https://github.com/sev7enITA/OntoGraph/pull/17) · [CI evidence](https://github.com/sev7enITA/OntoGraph/actions/runs/47564592493)
 
+## Follow-up on the 27 residual findings
+
+The [per-finding review](sonar-residual-2026-12-05.csv) records the rule, original location, decision, evidence and Sonar link for each finding. Four security findings led to changes in the benchmark database paths, RDF report parsing, local embedding transport and policy artifact rollback. Studio retains loopback HTTP and the hub pilot executes a digest-pinned client. Reassess these two decisions before exposing Studio remotely or updating the pin.
+
+The production session cookie and seeded benchmark order were reviewed individually. A Chromium keyboard check reached 18 named table regions with Tab at a 360 px viewport and scrolled each with ArrowRight. The same keys reached and panned the Process Studio diagram. These 19 findings are recorded as accessibility false positives. The live [analysis history](https://sonarcloud.io/project/activity?id=sev7enITA_OntoGraph) identifies the scanned revision and its quality gate.
+
 ## Corrective action register
 
 The entries below map to the original repository assessment. A maintainer can reproduce the technical checks using the linked files and the workflows on the commit being audited. Human and operational acceptance have separate tracking issues.

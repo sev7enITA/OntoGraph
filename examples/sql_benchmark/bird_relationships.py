@@ -11,7 +11,7 @@ from zipfile import ZipFile
 
 from ontograph.model import digest, require
 
-from .bird import SQL_RESPONSE_FORMAT, file_digest, read_jsonl, words
+from .bird import SQL_RESPONSE_FORMAT, file_digest, read_jsonl, snapshot_path, words
 from .bird_adapter import compact_prompt, identifier_words
 from .bird_followup import infer, repair, write_json
 from .bird_holdout import question_key
@@ -93,7 +93,7 @@ def lock(archive, prior, output):
             candidates[row["db_id"]].append((index, row))
     questions, references, keys, counts = [], [], {}, {}
     for db_id, entry in sorted(catalog.items()):
-        snapshot = prior / "databases" / db_id / f"{db_id}.sqlite"
+        snapshot = snapshot_path(prior, db_id, directory="databases")
         require(file_digest(snapshot) == entry["db_sha256"], f"Snapshot differs for {db_id}")
         keys[db_id] = physical_keys(snapshot)
         count = 0
@@ -133,7 +133,7 @@ def predict(prior, data, output, model):
     keys = json.loads((data / "keys.json").read_text())
     questions = read_jsonl(data / "questions.jsonl")
     for db, entry in catalog.items():
-        require(file_digest(prior / "databases" / db / f"{db}.sqlite") == entry["db_sha256"], f"Snapshot changed for {db}")
+        require(file_digest(snapshot_path(prior, db, directory="databases")) == entry["db_sha256"], f"Snapshot changed for {db}")
     settings = SimpleNamespace(model=model, base_url="http://127.0.0.1:1234/v1", max_tokens=512,
         timeout=150, response_format=SQL_RESPONSE_FORMAT, request_seed=127, reasoning_effort=None, no_thinking=False)
     output.mkdir(parents=True, exist_ok=False)
@@ -146,7 +146,7 @@ def predict(prior, data, output, model):
         question = case["question"]
         baseline = compact_prompt(catalog[db], question)
         treatment = relationship_prompt(baseline, keys[db], question)
-        snapshot = prior / "databases" / db / f"{db}.sqlite"
+        snapshot = snapshot_path(prior, db, directory="databases")
         return [{"arm": arm, "question_id": case["question_id"], "db_id": db,
                  **repair(settings, snapshot, prompt, infer(settings, prompt))}
                 for arm, prompt in (("ontograph", baseline), ("ontograph_relationships", treatment))]
