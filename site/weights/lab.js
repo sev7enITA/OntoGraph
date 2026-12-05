@@ -127,4 +127,4 @@ async function show() {
 }
 el('scenario').addEventListener('change',show);
 el('endpoint').addEventListener('change',show);
-show();
+void show();

@@ -13,7 +13,7 @@ async function main() {
   // This pilot's scoped payload contains only string keys, string values and arrays.
   const ordered = value => Array.isArray(value) ? value.map(ordered)
     : value && typeof value === "object"
-      ? Object.fromEntries(Object.keys(value).sort().map(k => [k, ordered(value[k])])) : value;
+      ? Object.fromEntries(Object.keys(value).sort((a, b) => a < b ? -1 : Number(a > b)).map(k => [k, ordered(value[k])])) : value;
   const hash = bytes => crypto.createHash("sha256").update(bytes).digest("hex");
   const digest = hash(JSON.stringify(ordered(delivery.payload)));
   if (digest !== delivery.delivery_sha256) throw Error("Delivery integrity mismatch");
@@ -23,7 +23,7 @@ async function main() {
   if (hash(source) !== "a982a75b7278d9b3943d14845b0a8046fc6ac6d251cce20a9aa77693ef057428")
     throw Error("Unexpected PALO client revision");
   const window = {};
-  vm.runInNewContext(source.toString("utf8"), { window, URL });
+  vm.runInNewContext(source.toString("utf8"), { window, URL }, { timeout: 1000, contextCodeGeneration: { strings: false, wasm: false } });
   const palo = window.PALOPolicyWatcherSignal;
   const facts = {};
   for (const field of fields) {

@@ -9,6 +9,7 @@ from pathlib import Path
 
 from ontograph.aurora import NOW, example, prepare
 from ontograph.model import Rejected, canonical, digest, require
+from ontograph.policy_ci import trusted_opa
 from ontograph.store import Registry, verify_events
 
 
@@ -48,7 +49,9 @@ def prepare_stage(folder):
     return {"release": release, "bundle_sha256": bundle["bundle_sha256"]}
 
 
-def decision(opa, arguments, probe):
+def decision(opa, probe, *, bundle=None, policy=None, data=None):
+    arguments = ["--bundle", str(bundle.resolve())] if bundle is not None else [
+        "-d", str(policy.resolve()), "-d", str(data.resolve())]
     request = {"application": probe["application"], "rule": probe["rule"], "facts": probe["facts"]}
     check = subprocess.run([opa, "eval", "--format=raw", "--stdin-input", *arguments,
                             "data.ontograph.decision"], input=canonical(request), capture_output=True,
@@ -68,6 +71,7 @@ def fixture_receipt(validation):
 
 
 def finish_stage(folder, checks, opa, simulate=False):
+    opa = trusted_opa(opa)
     state = read_json(folder / "local-state.json")
     tokens, release = state["tokens"], state["release"]
     registry = Registry(folder / "registry.sqlite", clock=lambda: NOW)
@@ -109,11 +113,11 @@ def finish_stage(folder, checks, opa, simulate=False):
         app = probe["application"]
         delivery = registry.consumer_release(tokens[app])
         if app == "crm":
-            outcome = decision(opa, ["--bundle", str(artifact)], probe)
+            outcome = decision(opa, probe, bundle=artifact)
             require(outcome == probe["expected"], "The tested production bundle gave a different outcome")
             source = actual_sha
         else:
-            outcome = decision(opa, ["-d", str(prior_policy), "-d", str(prior_data)], probe)
+            outcome = decision(opa, probe, policy=prior_policy, data=prior_data)
             source = prior["bundle_sha256"]
         probes.append(observe(app, "activate", probe["id"], delivery["delivery_sha256"], outcome, source))
     active = registry.status(tokens["auditor"], activation)

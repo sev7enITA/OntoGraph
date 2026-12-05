@@ -7,6 +7,7 @@ from examples.sql_benchmark.bird_identifiers import physical_identifiers
 from examples.sql_benchmark.bird_interact_grounded import (
     SYSTEM,
     compact_schema,
+    action_parts,
     semantic_context,
     extract_statement,
 )
@@ -78,10 +79,10 @@ async def run_candidate(state, record, tool, complete, *, use_glossary=True):
         )
         state["model_turns"] = state.get("model_turns", 0) + 1
         response = (await complete(SYSTEM + " /no_think", prompt)).strip()
-        option = re.match(r"^(ASK|PROBE)\b[\s:]+(.+)$", response, re.I | re.S)
+        option = action_parts(response)
         if allowed and option:
             info[phase] = True
-            intent, detail = option[1].upper(), option[2].strip()
+            intent, detail = option[0], option[1].strip()
             if intent == "ASK" and len(detail) <= 1000:
                 reply = await tool("ask_user", {"question": detail})
                 events.extend([("Question", detail), ("User", reply)])

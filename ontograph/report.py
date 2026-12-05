@@ -1,5 +1,7 @@
 """Render the synthetic Aurora evidence as a self-contained HTML document."""
 
+import base64
+import hashlib
 from html import escape
 
 _PHASES = (
@@ -278,12 +280,13 @@ def render_report(report, language="en"):
         "Expand an application to compare its declaration with the observed probe outcomes. "
         "Verified applies to the cases shown."
     )
+    css_hash = base64.b64encode(hashlib.sha256(_STYLES.encode()).digest()).decode("ascii")
     return f"""<!doctype html>
 <html lang="{language}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-{css_hash}'">
 <title>{title} | OnToGraPh</title>
 <style>{_STYLES}</style>
 </head>

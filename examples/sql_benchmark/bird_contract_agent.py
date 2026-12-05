@@ -38,8 +38,8 @@ async def inspect_rejection(state, question, sql, tool, costs):
         revised = after_observation(sql, observed)
         if revised != sql:
             return revised, {"observed_output_types": observed[:400]}
-    if state["budget_remaining"] < probe_cost + reserve:
-        return None, {}
+        if state["budget_remaining"] < probe_cost + reserve:
+            return None, {}
     observed = await tool("execute_sql", {"sql": sql})
     return None, {"rejected_query_output_sample": observed[:1800],
                   "revision": "Check the requested output columns and row grain against the observed result. Verify units, arithmetic, filters and order against the user clarification. Return the corrected action."}

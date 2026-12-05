@@ -12,7 +12,7 @@ from ontograph.exchange import policywatcher_evidence, verify_release
 from ontograph.model import Rejected, canonical, digest, require, text_digest, utcnow
 from ontograph.store import Registry, verify_events
 
-from .policywatcher import reverse_lookup, verify_inputs
+from .policywatcher import reverse_lookup, verified_inputs
 
 PALO_REV = "8cce101a653572cc9ec7f888a2422806536a93d1"
 GATE_HASH = "b8978bb6cf9dfae5e7091a6439b7baaf3969b9905606be79423f21717a7f3d04"
@@ -89,9 +89,7 @@ def release_model(draft, gate, signal, now):
 
 
 def run(packet_path, signal_path, palo, output, db):
-    proof = verify_inputs(packet_path, signal_path)
-    packet = json.loads(packet_path.read_bytes())
-    original = json.loads(signal_path.read_bytes())
+    packet, original, proof = verified_inputs(packet_path, signal_path)
     gates = (palo / "data/decision-gates.json").read_bytes()
     require(hashlib.sha256(gates).hexdigest() == GATE_HASH, "Unexpected PALO gate catalogue")
     gate, = [g for g in json.loads(gates)["gates"] if g["gateId"] == GATE]

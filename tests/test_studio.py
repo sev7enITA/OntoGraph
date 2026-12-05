@@ -196,6 +196,9 @@ class StudioTests(unittest.TestCase):
             self.assertEqual(details()["resolution_state"], "stale_resolution")
             for format_name in ("mermaid", "plantuml"):
                 with request(server, "/api/export", {"model": model, "format": format_name}) as response:
+                    self.assertIn("sandbox", response.headers["Content-Security-Policy"])
+                    self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
+                    self.assertTrue(response.headers["Content-Disposition"].startswith("attachment;"))
                     self.assertIn(b"stale_resolution", response.read())
 
     def test_weighted_impact_validates_the_draft_and_exports_the_edge_assessment(self):
@@ -210,6 +213,9 @@ class StudioTests(unittest.TestCase):
             self.assertEqual((path["criticality"], path["confidence"]), (5, 0))
             for format_name in ("mermaid", "plantuml"):
                 with request(server, "/api/export", {"model": model, "format": format_name}) as response:
+                    self.assertIn("sandbox", response.headers["Content-Security-Policy"])
+                    self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
+                    self.assertTrue(response.headers["Content-Disposition"].startswith("attachment;"))
                     self.assertIn(b"criticality 5/5", response.read())
             model["required_assessment_origins"] = [edge["target"]]
             with request(server, "/api/weighted-impact", {"model": model, "node_id": edge["target"]}) as response:

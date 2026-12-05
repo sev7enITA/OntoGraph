@@ -38,7 +38,7 @@
     for (const c of canonicals) {
       if (glossary.some((g) => g.canonical === c && g.status !== "approved"))
         warnings.push({ code: "DG-SEM-003", field: `glossary.${c}`, message: `Canonical term '${c}' is still provisional in the glossary.` });
-      const sys = [...new Set(outs.filter((e) => get(e, "canonical", "") === c).map((e) => e.system))].sort();
+      const sys = [...new Set(outs.filter((e) => get(e, "canonical", "") === c).map((e) => e.system))].sort((a, b) => a < b ? -1 : Number(a > b));
       if (sys.length > 1)
         warnings.push({ code: "DG-SEM-004", field: `glossary.${c}`, message: `Canonical entity '${c}' is replicated across systems (${sys.join(", ")}). Verify name uniqueness and synchronization rules.` });
     }

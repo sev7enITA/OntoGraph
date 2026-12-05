@@ -28,7 +28,7 @@ MAX_PATH = 4096
 JSON_TYPES = {dict: "object", list: "array", str: "string", bool: "boolean", int: "number",
               float: "number", type(None): "null"}
 REFERENCE = re.compile(r"([ABC])([1-9][0-9]{0,5})\Z")
-INDEX = re.compile(r"0|[1-9][0-9]{0,5}\Z")
+INDEX = re.compile(r"(?:0|[1-9][0-9]{0,5})\Z")
 
 
 def _tag(name, namespace=SHEET_NS):

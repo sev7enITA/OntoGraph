@@ -77,8 +77,10 @@ def freeze(args):
 
 def sql_text(response):
     text = (response or "").rsplit("</think>", 1)[-1].strip()
-    fence = re.fullmatch(r"```(?:postgresql|sql)?\s*\n(.*?)\n```", text, re.S | re.I)
-    return fence.group(1).strip() if fence else text
+    header, separator, body = text.partition("\n")
+    if separator and header.rstrip().lower() in {"```", "```sql", "```postgresql"} and body.endswith("\n```"):
+        return body[:-4].strip()
+    return text
 
 
 def ask(client, messages):

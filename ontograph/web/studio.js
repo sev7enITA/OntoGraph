@@ -344,7 +344,7 @@ function render() {
     renderInspector($("inspector"), {document: model, path: selection, onSelect: select, onUpdate: update, onDelete: remove});
     synchronizeZoom();
   } else if (view === "weights") {
-    weights.panel();
+    weights.panel().catch(error => tell(error.message, "error"));
   } else if (view === "studio") {
     renderStudio();
   } else if (view === "versions") {
@@ -639,7 +639,11 @@ function renderBridge() {
       if (!item || !model.nodes.some(node => node.id === target && node.kind === "control")) {
         throw new Error("Select a process and a control.");
       }
-      const slug = String(item.id).toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
+      const cleaned = String(item.id).toLowerCase().replace(/[^a-z0-9_-]+/g, "-");
+      const first = cleaned.search(/[^-]/);
+      let end = cleaned.length;
+      while (end > 0 && cleaned[end - 1] === "-") end--;
+      const slug = first < 0 ? "" : cleaned.slice(first, end);
       if (!slug) throw new Error("The process must have an ID.");
       const id = "process-" + slug.slice(0, 55);
       const draft = clone(model);

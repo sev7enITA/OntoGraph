@@ -39,7 +39,7 @@ def display(data, stream=sys.stdout):
     stream.write("\n")
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(prog="python3 -m ontograph")
     parser.add_argument("--version", action="version", version=__version__)
     subs = parser.add_subparsers(dest="command", required=True)
@@ -83,7 +83,7 @@ def main():
     github.add_argument("--run", required=True, type=int, help="Actions run ID")
     github.add_argument("--attempt", type=int, default=1)
     github.add_argument("--branch", default="main", help="trusted source branch for the policy workflow")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     try:
         if args.command == "demo":
             report = run()

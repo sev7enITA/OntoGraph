@@ -150,7 +150,7 @@ function render() {
   }));
   const missing=[t('release contract','发布契约'),t('CI artifact','CI 制品'),t('tested runtime','经测试的运行时')].filter((_,i)=>!gates[i]);
   el('capabilities').replaceChildren(...upstream.map(([labels,ids]) => {
-    const providers = rows.filter(row => ids.includes(row[0]) && active(row[0])).map(name);
+    const providers = rows.filter(row => ids.includes(row[0]) && active(row[0])).map(row => name(row));
     return element('li',t(...labels)+' · '+(providers.join(', ') || t('unassigned','未分配')));
   }));
   el('history').hidden = caseIndex !== 0;

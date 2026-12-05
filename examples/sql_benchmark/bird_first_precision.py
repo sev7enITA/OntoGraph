@@ -43,7 +43,7 @@ def wrap_first_submission(original):
                 and not any(e.get("tool") == "submit_sql" for e in state.get("tool_trajectory", ()))):
             state["ontograph_first_precision_checked"] = True
             args["sql"] = exact_decimal_casts(args["sql"], state.get("user_query", ""))
-        return response
+        return None
 
     return before_tool
 

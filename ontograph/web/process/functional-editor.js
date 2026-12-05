@@ -61,7 +61,7 @@ const DGFunctionalEditor = (() => {
   }
   function changed(keepInspector = false) {
     ownChange = true; signature = snapshot();
-    recompute(); renderKpis(); renderSteps(); renderDiagram(); renderVerdicts(); renderCode(); save();
+    recompute(); renderKpis(); renderSteps(); refreshDiagram(); renderVerdicts(); renderCode(); save();
     ownChange = false; canvas(); if (!keepInspector) inspector(); code(); validate(); permissions();
   }
   function validate() {
@@ -168,7 +168,7 @@ const DGFunctionalEditor = (() => {
     else if(action==='fit')fit();
     else if(action==='actual'){const b=bounds();view={x:b.x,y:b.y,w:$('#fe-canvas').clientWidth||900,h:$('#fe-canvas').clientHeight||500};canvas();}
     else if(action==='in'||action==='out'){const f=action==='in'?.8:1.25;view.w=Math.max(200,Math.min(20000,view.w*f));view.h=view.w*($('#fe-canvas').clientHeight||500)/($('#fe-canvas').clientWidth||900);canvas();}
-    else if(action==='open-step'){const n=graph().nodes.find(n=>n.id===selected.id);sel=n.subprocess_id;setVisible(false);renderSteps();$('#steps').querySelector(`[data-id="${CSS.escape(sel)}"]`)?.scrollIntoView({block:'center'});}
+    else if(action==='open-step'){const n=graph().nodes.find(n=>n.id===selected.id);selectInventoryStep(n.subprocess_id);setVisible(false);renderSteps();$('#steps').querySelector(`[data-id="${CSS.escape(sel)}"]`)?.scrollIntoView({block:'center'});}
     else if(action==='apply'){
       if(!editable()||!pending())return;
       let candidate;try{candidate=JSON.parse(drafts.get(pid));}catch(error){$('#fe-code-state').textContent='Invalid JSON: '+error.message;return;}
@@ -187,7 +187,7 @@ const DGFunctionalEditor = (() => {
     const key=e.target.dataset.feField;if(!key||!editable()||pending())return;const val=e.target.value;
     mutation(()=>{const g=graph();if(selected.type==='edge'){g.edges.find(x=>x.id===selected.id)[key]=val;return;}const n=g.nodes.find(x=>x.id===selected.id);if(n.kind!=='task'){n[key]=val;return;}const sp=proc().subprocesses.find(s=>s.id===n.subprocess_id);if(key==='master'){sp.master=sp.master||[];if(val){if(sp.master[0])sp.master[0].system=val;else sp.master.push({system:val,role:''});if(!sp.systems.includes(val))sp.systems.push(val);}else sp.master.shift();}else sp[key]=val;},`property:${selected.id}:${key}`,true);
   });
-  $('#fe-process').addEventListener('change',e=>{pid=e.target.value;sel=null;renderProcSelect();renderSteps();renderDiagram();renderVerdicts();sync();});
+  $('#fe-process').addEventListener('change',e=>{selectInventoryProcess(e.target.value);renderProcSelect();renderSteps();refreshDiagram();renderVerdicts();sync();});
   $('#fe-format').addEventListener('change',code);$('#fe-existing').addEventListener('change',permissions);
   $('#fe-source').addEventListener('input',()=>{if(!editable()||$('#fe-format').value!=='json'||!graph())return;const raw=$('#fe-source').value;if(raw===JSON.stringify(graph(),null,2))drafts.delete(pid);else drafts.set(pid,raw);$('#fe-code-state').textContent=pending()?'Use Apply JSON to validate and update the model.':'Source matches the model.';permissions();});
   const world=e=>{const svg=$('#fe-canvas svg');if(!svg)return null;const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());};
@@ -215,9 +215,9 @@ const DGFunctionalEditor = (() => {
   }
   function confirmLeave(){if(!drafts.size)return true;if(!window.confirm('Discard unapplied JSON edits and continue?'))return false;drafts.clear();return true;}
   for (const id of ['dl-code','dl-xlsx']) $('#'+id)?.addEventListener('click', e => { if(drafts.size){e.stopImmediatePropagation();e.preventDefault();toast('Apply or discard JSON edits before exporting the model.');} }, true);
-  const oldSave=save;save=function(){oldSave();if(!ownChange)sync();};
-  const oldRender=renderAll;renderAll=function(){oldRender();sync();};
-  const oldProc=renderProcSelect;renderProcSelect=function(){oldProc();if(!ownChange)sync();};
+  inventoryHooks.saved = () => { if (!ownChange) sync(); };
+  inventoryHooks.rendered = sync;
+  inventoryHooks.processChanged = inventoryHooks.saved;
   $('#open-modeler')?.addEventListener('click',()=>setVisible(true));
   $('#close-modeler')?.addEventListener('click',()=>setVisible(false));
   window.addEventListener('beforeunload',e=>{if(drafts.size){e.preventDefault();e.returnValue='';}});

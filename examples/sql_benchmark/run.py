@@ -206,6 +206,7 @@ def run(args, token, output, workspace):
     with (output / "predictions.jsonl").open("x", encoding="utf-8") as log:
         for case in selected:
             arms = list(ARMS)
+            # Reproduce treatment order from the recorded benchmark seed.
             rng.shuffle(arms)
             per_case = results[case.id] = {}
             for arm in arms:
