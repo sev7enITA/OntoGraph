@@ -6,7 +6,7 @@ The badges on the [repository home](../README.md) show workflow status for main.
 
 | Assessment | Observed result and scope |
 |---|---|
-| SonarQube Cloud | The first scan of `65a8c698` recorded 109 open issues. The scan of `a29720f1` after PR #14 returned 45, including 38 original IDs and seven new IDs. Both Python configuration warnings cleared. The second pass covers the remaining HTTP response paths, local file reads, accessibility and duplicate graph code. The repository home links directly to the live security rating and quality gate. [Project history](https://sonarcloud.io/project/activity?id=sev7enITA_OntoGraph) · [First fixes](https://github.com/sev7enITA/OntoGraph/pull/14) |
+| SonarQube Cloud | On 5 December, the baseline contained 109 open IDs. The next three scans returned 45, 29 and 27. All three original blockers cleared. At `c9b61db9`, 25 original IDs and two later IDs remained open. The new-code gate failed on security (C). Reliability and maintainability were A, duplication was 0%, and both scanner warnings cleared. [Issue register](sonar-2026-12-05.csv) · [Analysis history](https://sonarcloud.io/project/activity?id=sev7enITA_OntoGraph) · [Code changes](https://github.com/sev7enITA/OntoGraph/compare/65a8c698...c9b61db9) |
 | Code scanning | Three high-severity alerts in the Finance page and research reader on the initial baseline. CodeQL marked all three **fixed** after the changes reached main. [Initial run](https://github.com/sev7enITA/OntoGraph/actions/runs/47544531548) · [Verification run](https://github.com/sev7enITA/OntoGraph/actions/runs/47546074123) |
 | Dependencies | Dependency graph, Dependabot alerts and automated security updates enabled. Dependency review passed on the first implementation. Dependabot's first version update passed its PR checks and was merged. [Dependency update](https://github.com/sev7enITA/OntoGraph/pull/2) |
 | Credential exposure | Private reporting, GitHub secret scanning and push protection enabled. A separate redacted Gitleaks 8.30.1 scan covered 53 reachable commits at the pre-change baseline, the 0.1.0 source candidate and the unpacked wheel. Its single distinct match was reviewed in the vendored renderer and identified as a debug counter expression. No credential was identified in that match. Keep detailed scan output private. [Report an issue privately](../SECURITY.md) |
@@ -15,6 +15,17 @@ The badges on the [repository home](../README.md) show workflow status for main.
 | Hosted assurance | Synthetic tests exercise account/workspace separation, stale revisions, role and write-token decisions, consistent SQLite backup and recovery. The hosted operator records staging and deployment evidence separately. [Controls](HOSTED-ASSURANCE.md) · [Operator acceptance](https://github.com/sev7enITA/OntoGraph/issues/5) |
 
 The [corrective PR](https://github.com/sev7enITA/OntoGraph/pull/8) exercised 112 tests in the SQL-enabled suite, with the two native skips covered by dedicated jobs. Combined engine coverage was 88.53%, and all 50 changed executable lines were covered. Chromium exercised both Studio views, SQL navigation and the bilingual site flows. The pinned development container passed its non-root setup and workbook smoke test on a fresh Linux runner. [Quality run](https://github.com/sev7enITA/OntoGraph/actions/runs/47550759834) · [Container run](https://github.com/sev7enITA/OntoGraph/actions/runs/47550759923)
+
+## Review of the remaining Sonar findings on 5 December
+
+| Impact or rule | Remaining evidence on `c9b61db9` |
+|---|---|
+| Keyboard navigation (19) | On a 360 px viewport, all 18 named table regions across the English and Chinese research pages received focus and scrolled with ArrowRight, including both expandable tables. The Process Studio diagram handles keyboard navigation directly. Preserve this behavior during accessibility review. [W3C scrollable content rule](https://www.w3.org/WAI/standards-guidelines/act/rules/0ssw9k/) |
+| Local file access (3) | Inspect the command-line RDF report reader, the regular-file helper, and the OPA output directory. Their operators explicitly choose local paths. The helper validates the open descriptor, and CI writes fixed artifact names exclusively. An automated caller with a narrower filesystem grant must enforce that grant before invoking the CLI. |
+| Local transport (2) | Studio and the optional embedding adapter bind to 127.0.0.1. Reassess transport if either endpoint becomes remotely accessible. |
+| Session cookie, experiment order, pinned PALO code (3) | The live research session cookie carried Secure, HttpOnly and SameSite=Strict. The experiment seed determines a reproducible arm order. The hub pilot executes a digest-verified client in a restricted VM with a timeout. Reassess the code when updating the pin. |
+
+The full-code issue register records membership in each scan by ID. A changed ID can represent a moved flow. On the final application commit, all six Studio export responses were checked in a browser with synthetic data. The JSON and JSON-LD downloads preserve decoded values while escaping HTML delimiters. GitHub measured 90.62% engine coverage. [Studio export changes](https://github.com/sev7enITA/OntoGraph/pull/17) · [CI evidence](https://github.com/sev7enITA/OntoGraph/actions/runs/47564592493)
 
 ## Corrective action register
 
