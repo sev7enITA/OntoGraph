@@ -26,6 +26,27 @@ async function checkFinance(page, locale) {
   }
 }
 
+async function checkFinanceNavigation(page, locale) {
+  const entry = new URL(locale === 'en' ? '/weights/' : '/weights/zh/', origin).href;
+  const sharedMenu = '<nav class="site-locales"><a href="/weights/" hreflang="en">EN</a>' +
+    '<a href="/weights/zh/" hreflang="zh-Hans">简体中文</a></nav>';
+  await page.route(entry, async route => {
+    const response = await route.fetch();
+    const html = await response.text();
+    const body = html.replace(/<a id="language"[^>]*>[^<]*<\/a>/, sharedMenu);
+    assert.ok(body.includes('class="site-locales"'));
+    await route.fulfill({ response, body });
+  });
+  await page.goto(entry);
+  await page.selectOption('#scenario', 'complete');
+  await page.locator('#result').waitFor({ state: 'visible' });
+  assert.match(await page.locator('#report').getAttribute('href'), /complete-report\.json$/);
+  for (const link of await page.locator('.site-locales a[hreflang]').all()) {
+    assert.equal(new URL(await link.evaluate(a => a.href)).searchParams.get('scenario'), 'complete');
+  }
+  await page.unroute(entry);
+}
+
 async function checkReader(page, locale) {
   const title = locale === 'en' ? 'Library' : '图书馆';
   const heading = locale === 'en' ? 'Catalogue' : '目录';
@@ -66,6 +87,7 @@ async function main() {
       assert.equal(starter.status(), 200);
       assert.ok((await starter.json()).nodes.length);
       await checkFinance(page, locale);
+      await checkFinanceNavigation(page, locale);
       await checkReader(page, locale);
       console.log(locale + ': five Finance scenarios and the synthetic research article passed');
     }

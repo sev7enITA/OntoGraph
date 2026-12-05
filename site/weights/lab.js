@@ -29,7 +29,7 @@ const translations = new Map([
   ['In this training scenario Finance reconciled old and new project formats against the ledger.','在此培训场景中，财务团队已对照账本核对旧版和新版项目格式。']
 ]);
 const localText = value => zh ? translations.get(value) || value : value;
-const languageURL = new URL(el('language').href);
+const languageLinks = document.querySelectorAll('#language, .site-locales a[hreflang]');
 const query = new URLSearchParams(location.search);
 for (const id of ['scenario','endpoint']) {
   const select = el(id), value = query.get(id);
@@ -67,8 +67,11 @@ async function show() {
     else url.searchParams.set(id,key.value);
   }
   history.replaceState(null,'',url);
-  languageURL.search = url.search;
-  el('language').href = languageURL.href;
+  for (const link of languageLinks) {
+    const destination = new URL(link.href);
+    destination.search = url.search;
+    link.href = destination.href;
+  }
   el('feedback').textContent = tr('Loading the selected model and impact report…','正在加载所选模型和影响报告…');
   el('result').hidden = true;
   try {
