@@ -29,6 +29,23 @@ Expected output:
 
 Here the first invocation supplies just the two columns for one term. The Studio quickstart starts with the entire example schema, so its counts are five and four. Both exercises withhold the same definition when the status column is removed.
 
+## Read the graph behind the result
+
+```mermaid
+flowchart LR
+    S["Field · returns.status"] -->|mapsTo| T["Concept · Returned units"]
+    Q["Field · returns.received_units"] -->|mapsTo| T
+```
+
+These are two stored relationships from the [orders release](../examples/sql_benchmark/studio-orders.release.json). Read each edge from the physical field to the business concept. Both fields must be available to include this concept in the glossary.
+
+| Object in the bundle | Read it when you need to… |
+| --- | --- |
+| `payload.nodes` | Find a concept’s stable ID, display label, definition and owner, or a physical field’s column label. |
+| `payload.edges` | Trace each `mapsTo` relationship from its source field ID to its target concept ID. |
+| `manifest` and `release` | Verify which frozen bundle produced the projection using a trusted release pin. |
+| `graph` | Inspect the portable JSON-LD representation of the release. |
+
 ## Where the application connects
 
 ```mermaid
