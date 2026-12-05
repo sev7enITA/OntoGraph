@@ -1,0 +1,642 @@
+{
+  "release": "e13fa903680628d6d2482cf05be9baed02cc83e07d85e0916f98350d306a7f75",
+  "manifest": {
+    "author": "pilot-author",
+    "base": 11,
+    "created_at": "2026-11-30T10:00:00Z",
+    "deliveries": {
+      "analytics": "9197386725ae258c9502b5cfb207455975872a81b2faa4a3f170785df41be3f5"
+    },
+    "format": "ontograph.manifest/1",
+    "impact": [
+      "analytics",
+      "analytics-contract",
+      "booked-revenue",
+      "customers-active",
+      "customers-id",
+      "invoices-gross-cents",
+      "invoices-order-id",
+      "invoices-status",
+      "invoices-tax-cents",
+      "orders-customer-id",
+      "orders-id",
+      "payments-amount-cents",
+      "payments-status",
+      "publish-glossary",
+      "returned-units",
+      "returns-received-units",
+      "returns-requested-units",
+      "returns-status",
+      "trading-customers"
+    ],
+    "observation_max_age_seconds": 3600,
+    "payload_sha256": "d945a490d233bd1febe4db40d83c93b557619b5440dbf1e14e9fa979254b49f5",
+    "quorum": 1,
+    "reason": "Synthetic order analytics pilot glossary",
+    "reviewers": [
+      "pilot-reviewer"
+    ],
+    "workspace": "order-analytics"
+  },
+  "payload": {
+    "domain": "order-analytics",
+    "edges": [
+      {
+        "predicate": "mapsTo",
+        "source": "invoices-status",
+        "target": "booked-revenue"
+      },
+      {
+        "predicate": "mapsTo",
+        "source": "invoices-gross-cents",
+        "target": "booked-revenue"
+      },
+      {
+        "predicate": "mapsTo",
+        "source": "invoices-tax-cents",
+        "target": "booked-revenue"
+      },
+      {
+        "predicate": "mapsTo",
+        "source": "returns-status",
+        "target": "returned-units"
+      },
+      {
+        "predicate": "mapsTo",
+        "source": "returns-received-units",
+        "target": "returned-units"
+      },
+      {
+        "predicate": "mapsTo",
+        "source": "customers-id",
+        "target": "trading-customers"
+      },
+      {
+        "predicate": "mapsTo",
+        "source": "orders-id",
+        "target": "trading-customers"
+      },
+      {
+        "predicate": "mapsTo",
+        "source": "orders-customer-id",
+        "target": "trading-customers"
+      },
+      {
+        "predicate": "mapsTo",
+        "source": "invoices-order-id",
+        "target": "trading-customers"
+      },
+      {
+        "predicate": "mapsTo",
+        "source": "invoices-status",
+        "target": "trading-customers"
+      },
+      {
+        "predicate": "mapsTo",
+        "source": "orders-state",
+        "target": "gross-order-value"
+      },
+      {
+        "predicate": "mapsTo",
+        "source": "orders-subtotal-cents",
+        "target": "gross-order-value"
+      },
+      {
+        "predicate": "mapsTo",
+        "source": "invoices-status",
+        "target": "invoice-backlog"
+      },
+      {
+        "predicate": "mapsTo",
+        "source": "invoices-id",
+        "target": "invoice-backlog"
+      },
+      {
+        "predicate": "implements",
+        "source": "publish-glossary",
+        "target": "analytics-contract"
+      },
+      {
+        "predicate": "consumes",
+        "source": "analytics",
+        "target": "analytics-contract"
+      }
+    ],
+    "effective_at": "2026-11-24T09:00:00Z",
+    "evidence": [
+      {
+        "applicability": "Synthetic benchmark only",
+        "excerpt": "The steward approves release-bound analytics definitions for this synthetic warehouse.",
+        "id": "signoff",
+        "observed_at": "2026-11-24T09:00:00Z",
+        "sha256": "9c0fd17d139a1238f1b8898267f84967f2b7741ac9584ef295f421030e011c13",
+        "status": "confirmed",
+        "uri": "urn:ontograph:sql-pilot:24"
+      }
+    ],
+    "format": "ontograph.release/1",
+    "nodes": [
+      {
+        "aliases": [
+          "BR"
+        ],
+        "definition": "Use invoices in posted status. Sum each posted invoice's gross amount less its tax, in cents. Include every posted invoice and disregard payments and order state.",
+        "id": "booked-revenue",
+        "kind": "concept",
+        "label": "Booked revenue",
+        "owner": "Synthetic Finance stewardship"
+      },
+      {
+        "definition": "Physical warehouse field invoices.status.",
+        "id": "invoices-status",
+        "kind": "field",
+        "label": "invoices.status",
+        "owner": "Synthetic Finance stewardship"
+      },
+      {
+        "definition": "Physical warehouse field invoices.gross_cents.",
+        "id": "invoices-gross-cents",
+        "kind": "field",
+        "label": "invoices.gross_cents",
+        "owner": "Synthetic Finance stewardship"
+      },
+      {
+        "definition": "Physical warehouse field invoices.tax_cents.",
+        "id": "invoices-tax-cents",
+        "kind": "field",
+        "label": "invoices.tax_cents",
+        "owner": "Synthetic Finance stewardship"
+      },
+      {
+        "aliases": [
+          "return volume"
+        ],
+        "definition": "Sum the received quantity on return records in received status. Requested quantity does not count.",
+        "id": "returned-units",
+        "kind": "concept",
+        "label": "Returned units",
+        "owner": "Synthetic Finance stewardship"
+      },
+      {
+        "definition": "Physical warehouse field returns.status.",
+        "id": "returns-status",
+        "kind": "field",
+        "label": "returns.status",
+        "owner": "Synthetic Finance stewardship"
+      },
+      {
+        "definition": "Physical warehouse field returns.received_units.",
+        "id": "returns-received-units",
+        "kind": "field",
+        "label": "returns.received_units",
+        "owner": "Synthetic Finance stewardship"
+      },
+      {
+        "aliases": [
+          "trading accounts"
+        ],
+        "definition": "Count each customer once if at least one invoice for their orders is posted. Join invoices to orders by order ID and orders to customers by customer ID. Ignore the active flag.",
+        "id": "trading-customers",
+        "kind": "concept",
+        "label": "Trading customers",
+        "owner": "Synthetic Finance stewardship"
+      },
+      {
+        "definition": "Physical warehouse field customers.id.",
+        "id": "customers-id",
+        "kind": "field",
+        "label": "customers.id",
+        "owner": "Synthetic Finance stewardship"
+      },
+      {
+        "definition": "Physical warehouse field orders.id.",
+        "id": "orders-id",
+        "kind": "field",
+        "label": "orders.id",
+        "owner": "Synthetic Finance stewardship"
+      },
+      {
+        "definition": "Physical warehouse field orders.customer_id.",
+        "id": "orders-customer-id",
+        "kind": "field",
+        "label": "orders.customer_id",
+        "owner": "Synthetic Finance stewardship"
+      },
+      {
+        "definition": "Physical warehouse field invoices.order_id.",
+        "id": "invoices-order-id",
+        "kind": "field",
+        "label": "invoices.order_id",
+        "owner": "Synthetic Finance stewardship"
+      },
+      {
+        "aliases": [
+          "GOV"
+        ],
+        "definition": "Sum the order subtotal for orders in either open or complete state, excluding canceled orders.",
+        "id": "gross-order-value",
+        "kind": "concept",
+        "label": "Gross order value",
+        "owner": "Synthetic Finance stewardship"
+      },
+      {
+        "definition": "Physical warehouse field orders.state.",
+        "id": "orders-state",
+        "kind": "field",
+        "label": "orders.state",
+        "owner": "Synthetic Finance stewardship"
+      },
+      {
+        "definition": "Physical warehouse field orders.subtotal_cents.",
+        "id": "orders-subtotal-cents",
+        "kind": "field",
+        "label": "orders.subtotal_cents",
+        "owner": "Synthetic Finance stewardship"
+      },
+      {
+        "aliases": [
+          "billing backlog"
+        ],
+        "definition": "Count invoice records in draft status. The unit counted is the invoice, including separate drafts for one order.",
+        "id": "invoice-backlog",
+        "kind": "concept",
+        "label": "Invoice backlog",
+        "owner": "Synthetic Finance stewardship"
+      },
+      {
+        "definition": "Physical warehouse field invoices.id.",
+        "id": "invoices-id",
+        "kind": "field",
+        "label": "invoices.id",
+        "owner": "Synthetic Finance stewardship"
+      },
+      {
+        "definition": "Whether this glossary passed steward review.",
+        "id": "verified-source",
+        "kind": "field",
+        "label": "Verified source",
+        "owner": "Synthetic Finance stewardship"
+      },
+      {
+        "definition": "Allow a verified glossary to be published.",
+        "id": "publish-glossary",
+        "kind": "control",
+        "label": "Publish glossary",
+        "owner": "Synthetic Finance stewardship"
+      },
+      {
+        "definition": "Publishes a version of the glossary.",
+        "id": "analytics-contract",
+        "kind": "contract",
+        "label": "Analytics contract",
+        "owner": "Synthetic Finance stewardship"
+      },
+      {
+        "definition": "Consumes the glossary release.",
+        "id": "analytics",
+        "kind": "application",
+        "label": "Analytics",
+        "owner": "Synthetic Finance stewardship"
+      }
+    ],
+    "owner": "Synthetic Finance stewardship",
+    "probes": [
+      {
+        "application": "analytics",
+        "expected": "allow",
+        "facts": {
+          "verified-source": true
+        },
+        "id": "allow",
+        "rule": "verified"
+      },
+      {
+        "application": "analytics",
+        "expected": "hold",
+        "facts": {
+          "verified-source": false
+        },
+        "id": "hold",
+        "rule": "verified"
+      }
+    ],
+    "purpose": "Record versioned business terms for order analytics.",
+    "rules": [
+      {
+        "applies": {},
+        "control": "publish-glossary",
+        "evidence": "signoff",
+        "id": "verified",
+        "requires": {
+          "verified-source": true
+        }
+      }
+    ],
+    "scope": "Synthetic warehouse for the SQL glossary benchmark."
+  },
+  "graph": {
+    "@context": {
+      "og": "https://github.com/sev7enITA/OntoGraph#",
+      "skos": "http://www.w3.org/2004/02/skos/core#",
+      "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+      "owl": "http://www.w3.org/2002/07/owl#",
+      "prov": "http://www.w3.org/ns/prov#",
+      "dct": "http://purl.org/dc/terms/"
+    },
+    "@graph": [
+      {
+        "@id": "urn:ontograph:order-analytics:release:e13fa903680628d6d2482cf05be9baed02cc83e07d85e0916f98350d306a7f75",
+        "@type": "prov:Entity",
+        "prov:wasDerivedFrom": [
+          {
+            "@id": "urn:ontograph:order-analytics:evidence:3f164cd7577e38b981edf0e8bab0d1808dddc4932665b784296a5e3cf555989a"
+          }
+        ],
+        "og:sha256": "e13fa903680628d6d2482cf05be9baed02cc83e07d85e0916f98350d306a7f75"
+      },
+      {
+        "@id": "urn:ontograph:order-analytics:scheme",
+        "@type": "skos:ConceptScheme",
+        "dct:title": "order-analytics"
+      },
+      {
+        "@id": "urn:ontograph:order-analytics:node:booked-revenue",
+        "@type": "skos:Concept",
+        "skos:prefLabel": "Booked revenue",
+        "skos:definition": "Use invoices in posted status. Sum each posted invoice's gross amount less its tax, in cents. Include every posted invoice and disregard payments and order state.",
+        "skos:altLabel": [
+          "BR"
+        ],
+        "og:owner": "Synthetic Finance stewardship",
+        "skos:inScheme": {
+          "@id": "urn:ontograph:order-analytics:scheme"
+        }
+      },
+      {
+        "@id": "urn:ontograph:order-analytics:node:invoices-status",
+        "@type": "og:Field",
+        "skos:prefLabel": "invoices.status",
+        "skos:definition": "Physical warehouse field invoices.status.",
+        "skos:altLabel": [],
+        "og:owner": "Synthetic Finance stewardship",
+        "og:mapsTo": [
+          {
+            "@id": "urn:ontograph:order-analytics:node:booked-revenue"
+          },
+          {
+            "@id": "urn:ontograph:order-analytics:node:trading-customers"
+          },
+          {
+            "@id": "urn:ontograph:order-analytics:node:invoice-backlog"
+          }
+        ]
+      },
+      {
+        "@id": "urn:ontograph:order-analytics:node:invoices-gross-cents",
+        "@type": "og:Field",
+        "skos:prefLabel": "invoices.gross_cents",
+        "skos:definition": "Physical warehouse field invoices.gross_cents.",
+        "skos:altLabel": [],
+        "og:owner": "Synthetic Finance stewardship",
+        "og:mapsTo": [
+          {
+            "@id": "urn:ontograph:order-analytics:node:booked-revenue"
+          }
+        ]
+      },
+      {
+        "@id": "urn:ontograph:order-analytics:node:invoices-tax-cents",
+        "@type": "og:Field",
+        "skos:prefLabel": "invoices.tax_cents",
+        "skos:definition": "Physical warehouse field invoices.tax_cents.",
+        "skos:altLabel": [],
+        "og:owner": "Synthetic Finance stewardship",
+        "og:mapsTo": [
+          {
+            "@id": "urn:ontograph:order-analytics:node:booked-revenue"
+          }
+        ]
+      },
+      {
+        "@id": "urn:ontograph:order-analytics:node:returned-units",
+        "@type": "skos:Concept",
+        "skos:prefLabel": "Returned units",
+        "skos:definition": "Sum the received quantity on return records in received status. Requested quantity does not count.",
+        "skos:altLabel": [
+          "return volume"
+        ],
+        "og:owner": "Synthetic Finance stewardship",
+        "skos:inScheme": {
+          "@id": "urn:ontograph:order-analytics:scheme"
+        }
+      },
+      {
+        "@id": "urn:ontograph:order-analytics:node:returns-status",
+        "@type": "og:Field",
+        "skos:prefLabel": "returns.status",
+        "skos:definition": "Physical warehouse field returns.status.",
+        "skos:altLabel": [],
+        "og:owner": "Synthetic Finance stewardship",
+        "og:mapsTo": [
+          {
+            "@id": "urn:ontograph:order-analytics:node:returned-units"
+          }
+        ]
+      },
+      {
+        "@id": "urn:ontograph:order-analytics:node:returns-received-units",
+        "@type": "og:Field",
+        "skos:prefLabel": "returns.received_units",
+        "skos:definition": "Physical warehouse field returns.received_units.",
+        "skos:altLabel": [],
+        "og:owner": "Synthetic Finance stewardship",
+        "og:mapsTo": [
+          {
+            "@id": "urn:ontograph:order-analytics:node:returned-units"
+          }
+        ]
+      },
+      {
+        "@id": "urn:ontograph:order-analytics:node:trading-customers",
+        "@type": "skos:Concept",
+        "skos:prefLabel": "Trading customers",
+        "skos:definition": "Count each customer once if at least one invoice for their orders is posted. Join invoices to orders by order ID and orders to customers by customer ID. Ignore the active flag.",
+        "skos:altLabel": [
+          "trading accounts"
+        ],
+        "og:owner": "Synthetic Finance stewardship",
+        "skos:inScheme": {
+          "@id": "urn:ontograph:order-analytics:scheme"
+        }
+      },
+      {
+        "@id": "urn:ontograph:order-analytics:node:customers-id",
+        "@type": "og:Field",
+        "skos:prefLabel": "customers.id",
+        "skos:definition": "Physical warehouse field customers.id.",
+        "skos:altLabel": [],
+        "og:owner": "Synthetic Finance stewardship",
+        "og:mapsTo": [
+          {
+            "@id": "urn:ontograph:order-analytics:node:trading-customers"
+          }
+        ]
+      },
+      {
+        "@id": "urn:ontograph:order-analytics:node:orders-id",
+        "@type": "og:Field",
+        "skos:prefLabel": "orders.id",
+        "skos:definition": "Physical warehouse field orders.id.",
+        "skos:altLabel": [],
+        "og:owner": "Synthetic Finance stewardship",
+        "og:mapsTo": [
+          {
+            "@id": "urn:ontograph:order-analytics:node:trading-customers"
+          }
+        ]
+      },
+      {
+        "@id": "urn:ontograph:order-analytics:node:orders-customer-id",
+        "@type": "og:Field",
+        "skos:prefLabel": "orders.customer_id",
+        "skos:definition": "Physical warehouse field orders.customer_id.",
+        "skos:altLabel": [],
+        "og:owner": "Synthetic Finance stewardship",
+        "og:mapsTo": [
+          {
+            "@id": "urn:ontograph:order-analytics:node:trading-customers"
+          }
+        ]
+      },
+      {
+        "@id": "urn:ontograph:order-analytics:node:invoices-order-id",
+        "@type": "og:Field",
+        "skos:prefLabel": "invoices.order_id",
+        "skos:definition": "Physical warehouse field invoices.order_id.",
+        "skos:altLabel": [],
+        "og:owner": "Synthetic Finance stewardship",
+        "og:mapsTo": [
+          {
+            "@id": "urn:ontograph:order-analytics:node:trading-customers"
+          }
+        ]
+      },
+      {
+        "@id": "urn:ontograph:order-analytics:node:gross-order-value",
+        "@type": "skos:Concept",
+        "skos:prefLabel": "Gross order value",
+        "skos:definition": "Sum the order subtotal for orders in either open or complete state, excluding canceled orders.",
+        "skos:altLabel": [
+          "GOV"
+        ],
+        "og:owner": "Synthetic Finance stewardship",
+        "skos:inScheme": {
+          "@id": "urn:ontograph:order-analytics:scheme"
+        }
+      },
+      {
+        "@id": "urn:ontograph:order-analytics:node:orders-state",
+        "@type": "og:Field",
+        "skos:prefLabel": "orders.state",
+        "skos:definition": "Physical warehouse field orders.state.",
+        "skos:altLabel": [],
+        "og:owner": "Synthetic Finance stewardship",
+        "og:mapsTo": [
+          {
+            "@id": "urn:ontograph:order-analytics:node:gross-order-value"
+          }
+        ]
+      },
+      {
+        "@id": "urn:ontograph:order-analytics:node:orders-subtotal-cents",
+        "@type": "og:Field",
+        "skos:prefLabel": "orders.subtotal_cents",
+        "skos:definition": "Physical warehouse field orders.subtotal_cents.",
+        "skos:altLabel": [],
+        "og:owner": "Synthetic Finance stewardship",
+        "og:mapsTo": [
+          {
+            "@id": "urn:ontograph:order-analytics:node:gross-order-value"
+          }
+        ]
+      },
+      {
+        "@id": "urn:ontograph:order-analytics:node:invoice-backlog",
+        "@type": "skos:Concept",
+        "skos:prefLabel": "Invoice backlog",
+        "skos:definition": "Count invoice records in draft status. The unit counted is the invoice, including separate drafts for one order.",
+        "skos:altLabel": [
+          "billing backlog"
+        ],
+        "og:owner": "Synthetic Finance stewardship",
+        "skos:inScheme": {
+          "@id": "urn:ontograph:order-analytics:scheme"
+        }
+      },
+      {
+        "@id": "urn:ontograph:order-analytics:node:invoices-id",
+        "@type": "og:Field",
+        "skos:prefLabel": "invoices.id",
+        "skos:definition": "Physical warehouse field invoices.id.",
+        "skos:altLabel": [],
+        "og:owner": "Synthetic Finance stewardship",
+        "og:mapsTo": [
+          {
+            "@id": "urn:ontograph:order-analytics:node:invoice-backlog"
+          }
+        ]
+      },
+      {
+        "@id": "urn:ontograph:order-analytics:node:verified-source",
+        "@type": "og:Field",
+        "skos:prefLabel": "Verified source",
+        "skos:definition": "Whether this glossary passed steward review.",
+        "skos:altLabel": [],
+        "og:owner": "Synthetic Finance stewardship"
+      },
+      {
+        "@id": "urn:ontograph:order-analytics:node:publish-glossary",
+        "@type": "og:Control",
+        "skos:prefLabel": "Publish glossary",
+        "skos:definition": "Allow a verified glossary to be published.",
+        "skos:altLabel": [],
+        "og:owner": "Synthetic Finance stewardship",
+        "og:implements": [
+          {
+            "@id": "urn:ontograph:order-analytics:node:analytics-contract"
+          }
+        ]
+      },
+      {
+        "@id": "urn:ontograph:order-analytics:node:analytics-contract",
+        "@type": "og:Contract",
+        "skos:prefLabel": "Analytics contract",
+        "skos:definition": "Publishes a version of the glossary.",
+        "skos:altLabel": [],
+        "og:owner": "Synthetic Finance stewardship"
+      },
+      {
+        "@id": "urn:ontograph:order-analytics:node:analytics",
+        "@type": "og:Application",
+        "skos:prefLabel": "Analytics",
+        "skos:definition": "Consumes the glossary release.",
+        "skos:altLabel": [],
+        "og:owner": "Synthetic Finance stewardship",
+        "og:consumes": [
+          {
+            "@id": "urn:ontograph:order-analytics:node:analytics-contract"
+          }
+        ]
+      },
+      {
+        "@id": "urn:ontograph:order-analytics:evidence:3f164cd7577e38b981edf0e8bab0d1808dddc4932665b784296a5e3cf555989a",
+        "@type": "prov:Entity",
+        "dct:source": {
+          "@id": "urn:ontograph:sql-pilot:24"
+        },
+        "og:sha256": "9c0fd17d139a1238f1b8898267f84967f2b7741ac9584ef295f421030e011c13",
+        "og:status": "confirmed"
+      }
+    ]
+  }
+}

@@ -16,6 +16,12 @@ def project_sql_context(bundle, expected_release, allowed_columns):
             "A pinned OnToGraPh release digest is required")
     release = verify_release(bundle, expected_release)
     payload = bundle["payload"]
+    return {"release": release, "effective_at": payload["effective_at"],
+            "terms": scoped_terms(payload, allowed_columns)}
+
+
+def mapped_terms(payload):
+    """Enumerate field-to-concept mappings in an already validated payload."""
     nodes = {node["id"]: node for node in payload["nodes"]}
     mappings = defaultdict(set)
     for edge in payload["edges"]:
@@ -24,11 +30,14 @@ def project_sql_context(bundle, expected_release, allowed_columns):
             mappings[target["id"]].add(source["label"])
     terms = []
     for concept_id, columns in sorted(mappings.items()):
-        if columns <= allowed_columns:
-            node = nodes[concept_id]
-            terms.append({"id": concept_id, "term": node["label"], "definition": node["definition"],
-                          "aliases": node.get("aliases", []), "columns": sorted(columns)})
-    return {"release": release, "effective_at": payload["effective_at"], "terms": terms}
+        node = nodes[concept_id]
+        terms.append({"id": concept_id, "term": node["label"], "definition": node["definition"],
+                      "aliases": node.get("aliases", []), "columns": sorted(columns)})
+    return terms
+
+
+def scoped_terms(payload, allowed_columns):
+    return [term for term in mapped_terms(payload) if set(term["columns"]) <= allowed_columns]
 
 
 def index_sql_columns(context):

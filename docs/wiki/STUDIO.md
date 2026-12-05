@@ -20,6 +20,30 @@ The native Process Modeler is the first screen. It includes the process inventor
 
 [Process modeler preview](../../assets/studio/process-modeler.png)
 
+## Inspect the SQL agent's glossary
+
+Start the standalone workbench with `python3 -m ontograph studio` and choose **Semantic Studio → SQL glossary**. Select **Synthetic orders release**. Enter these three column labels on separate lines, then choose **Preview glossary → Booked revenue**.
+
+```text
+invoices.status
+invoices.gross_cents
+invoices.tax_cents
+```
+
+The inspector shows the definition supplied to the agent. Expand **Agent context (JSON)** to inspect the full projection. Remove `invoices.tax_cents` and preview again. *Booked revenue* drops out because its definition requires all three fields. The author can inspect the reason outside the agent JSON. For your own bundle, choose **Pinned release**, upload a registry export and enter its SHA-256 from the independent review record. Verification checks the bundle and its scope. Activation is recorded separately in the registry.
+
+![Synthetic orders release and its scoped glossary](../../assets/studio/sql-glossary.png)
+
+## Review a mapping before changing the draft
+
+In **Graph**, select **Semantics → Entire model** to see fields and concepts together. Drag a field onto a concept, or use **Map SQL field** with the keyboard. The dialog previews the selected concept before and after the proposed link under the column scope entered in **SQL glossary**. Cancel to leave the draft intact, or choose **Apply to draft**. **Undo**, local versions and the existing registry review workflow still apply. Use **Current draft** in the glossary to inspect your edits. A release uploaded for inspection remains independent of the working draft.
+
+## Trace the benchmark evidence
+
+Open **Regression evidence** in Studio or [browse the same 24 records on the research site](https://openontograph.org/research/#regression-evidence). Select any of the earlier regressions. Each card links its question to the author's observation and classification, its revised Full Phase 1 outcome, any recorded passing isolated intervention, and the original CSV data row. A successful replay applies to the recorded proposal. A later Full result alone cannot establish its cause. Browsing these records leaves both benchmark outcomes and the ontology untouched.
+
+![A paired observation, Full outcome and isolated replay](../../assets/studio/regression-evidence.png)
+
 ## Move from a process to a control
 
 1. Open **Semantic Studio** from the process modeler.

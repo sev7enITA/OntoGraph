@@ -517,3 +517,10 @@ dialog::backdrop { background: rgb(4 10 16 / .76); }
 .weights-gate { display: flex; align-items: center; gap: .5rem; margin-top: .75rem; }
 
 .assertion-record{overflow-wrap:anywhere}.decision-state{font-weight:650}.decision-state[data-state="unresolved_conflict"],.decision-state[data-state="stale_resolution"]{color:#ffc78e}
+
+#sql-release-inputs[hidden] { display: none; }
+#panel-sql .form-stack { max-width: 46rem; }
+#panel-sql pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+#research-detail dd, #sql-results dd { margin: .25rem 0 1rem; overflow-wrap: anywhere; }
+#graph .mapping-source { cursor: grab; touch-action: none; }
+#graph .mapping-target rect { stroke: var(--accent, #087b78); stroke-width: 3px; }

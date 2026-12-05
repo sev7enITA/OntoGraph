@@ -180,7 +180,7 @@ vertical-align: middle;
 <link rel="canonical" href="https://openontograph.org/guide/">
 </head>
 <body>
-<nav aria-label="Language"><p>English · <a href="zh-Hans.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p> · <a href="../">Project home</a> · <a href="../architecture/">Architecture puzzle</a> · <a href="OnToGraPh-practical-guide.zip?v=wbs-evidence-2" download>Download both guides and examples (ZIP)</a></nav>
+<nav aria-label="Language"><p>English · <a href="zh-Hans.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p> · <a href="../">Project home</a> · <a href="../architecture/">Architecture puzzle</a> · <a href="OnToGraPh-practical-guide.zip?v=sql-studio-1" download>Download both guides and examples (ZIP)</a></nav>
 <nav id="TOC" role="doc-toc">
 <ul>
 <li><a href="#use-ontograph-for-your-app-file-exchange-or-copilot-agent" id="toc-use-ontograph-for-your-app-file-exchange-or-copilot-agent">Use
@@ -227,6 +227,10 @@ and expected test cases. <strong>Save version</strong> keeps a working
 copy in this browser. <strong>Export → JSON</strong> saves the portable
 model with rules and tests. Use <strong>Versions</strong> to compare
 edits.</p>
+<section id="sql-studio"><h2>Inspect the SQL agent’s glossary</h2>
+<p>In the standalone Semantic Studio, open <strong>SQL glossary</strong> and select <strong>Synthetic orders release</strong>. Enter <code>invoices.status</code>, <code>invoices.gross_cents</code> and <code>invoices.tax_cents</code> on separate lines. Preview <strong>Booked revenue</strong>, remove the tax column and inspect why the term disappears.</p>
+<p>In <strong>Graph</strong>, drag a field onto a concept to preview the effect before applying the mapping to the draft. In <strong>Regression evidence</strong>, each of 24 questions links to its original observation, later Full outcome and any recorded passing isolated replay.</p>
+<p><a href="https://github.com/sev7enITA/OntoGraph/wiki/Visual-Studio">Illustrated reviewer walkthrough</a> · <a href="https://github.com/sev7enITA/OntoGraph">Get the standalone Studio</a></p></section>
 <h2 id="personal-project-build-a-lending-app">Personal project · build a
 lending app</h2>
 <ol type="1">

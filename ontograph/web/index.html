@@ -65,6 +65,7 @@
         <div class="view-group" role="group" aria-labelledby="views-release">
           <span id="views-release">Release</span>
           <div class="view-buttons">
+            <button type="button" id="sql-tab" data-view="sql" aria-controls="panel-sql" aria-pressed="false">SQL glossary</button>
             <button type="button" data-view="versions" aria-pressed="false" aria-controls="panel-versions">Versions</button>
             <button type="button" id="open-registry" aria-controls="registry-panel" hidden>Registry &amp; CI</button>
           </div>
@@ -72,6 +73,7 @@
         <div class="view-group" role="group" aria-labelledby="views-verification">
           <span id="views-verification">Verification</span>
           <div class="view-buttons">
+            <button type="button" id="research-tab" data-view="research" aria-controls="panel-research" aria-pressed="false">Regression evidence</button>
             <button type="button" data-view="evidence" aria-pressed="false" aria-controls="panel-evidence">Evidence</button>
             <button type="button" data-view="pilot" aria-pressed="false" aria-controls="panel-pilot">Pilot</button>
           </div>
@@ -113,6 +115,7 @@
       <div class="canvas-pane">
         <div class="canvas-heading">
           <h2>Semantic graph</h2>
+          <button id="map-field" type="button">Map SQL field</button>
           <button id="add-relation" class="accent-button" type="button">+ Relationship</button>
         </div>
         <div class="graph-tools" role="group" aria-label="Graph controls">
@@ -153,6 +156,25 @@
       </aside>
     </section>
 
+    <section id="panel-sql" class="content-panel" data-panel="sql" aria-labelledby="sql-title" hidden>
+      <h2 id="sql-title">SQL glossary</h2>
+      <div class="form-stack">
+        <label><span id="sql-mode-label">Source</span><select id="sql-mode"><option value="draft">Current draft</option><option value="release">Pinned release</option><option value="example">Synthetic orders release</option></select></label>
+        <div id="sql-release-inputs" class="form-stack" hidden>
+          <label><span id="sql-file-label">Registry export (.json)</span><input id="sql-file" type="file" accept=".json,application/json"></label>
+          <label><span id="sql-pin-label">Expected release SHA-256 from the review record</span><input id="sql-pin" type="text" maxlength="64" spellcheck="false"></label>
+        </div>
+        <label><span id="sql-columns-label">Allowed column labels, one per line</span><textarea rows="4" id="sql-columns" spellcheck="false"></textarea></label>
+        <button id="sql-preview" type="button">Preview glossary</button>
+      </div>
+      <div id="sql-results" aria-live="polite"></div>
+    </section>
+    <section id="panel-research" class="content-panel" data-panel="research" aria-labelledby="research-title" hidden>
+      <h2 id="research-title">Regression evidence</h2>
+      <p id="research-scope"></p>
+      <label><span id="case-label">Question</span> <select id="research-case"></select></label>
+      <div id="research-detail" aria-live="polite"></div>
+    </section>
     <section id="panel-weights" class="content-panel" data-panel="weights" aria-labelledby="weights-title" hidden>
       <div class="section-heading">
         <h2 id="weights-title">Weighted impact</h2>

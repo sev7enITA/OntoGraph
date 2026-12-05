@@ -44,6 +44,62 @@ def request(server, path, value=None, headers=None, binary=None):
 
 
 class StudioTests(unittest.TestCase):
+    def test_sql_context_matches_adapter_and_rejects_stale_or_tampered_bundles(self):
+        from examples.sql_benchmark.pilot import release_pair
+        from ontograph.sql_context import project_sql_context
+
+        with TemporaryDirectory() as work, studio() as server:
+            pair = release_pair(Path(work) / "registry.sqlite")
+            bundle = pair["current"]
+            with request(server, "/examples/studio-orders.release.json") as response:
+                self.assertEqual(json.load(response), bundle)
+            columns = {n["label"] for n in bundle["payload"]["nodes"] if n["kind"] == "field"}
+            for scope in (columns, columns - {"invoices.tax_cents"}, set()):
+                body = {"bundle": bundle, "expected_release": bundle["release"], "allowed_columns": sorted(scope)}
+                with request(server, "/api/sql-preview", body) as response:
+                    preview = json.load(response)
+                self.assertEqual(preview["context"], project_sql_context(bundle, bundle["release"], scope))
+                excluded = {item["id"]: item for item in preview["excluded"]}
+                if scope != columns:
+                    self.assertIn("invoices.tax_cents", excluded["booked-revenue"]["missing"])
+                with request(server, "/api/sql-preview", {"model": bundle["payload"], "allowed_columns": sorted(scope)}) as response:
+                    draft = json.load(response)
+                self.assertEqual(draft["mode"], "draft")
+                self.assertNotIn("release", draft["context"])
+                self.assertEqual(draft["context"]["terms"], preview["context"]["terms"])
+            invalid = [dict(body, expected_release=pair["historical"]["release"]),
+                       dict(body, allowed_columns="invoices.tax_cents"),
+                       dict(body, model=bundle["payload"])]
+            tampered = json.loads(json.dumps(bundle))
+            tampered["payload"]["nodes"][0]["definition"] += " changed"
+            for bad in [*invalid, dict(body, bundle=tampered)]:
+                with self.assertRaises(HTTPError) as error:
+                    request(server, "/api/sql-preview", bad)
+                self.assertEqual(error.exception.code, 400)
+
+    def test_regression_explorer_resolves_all_24_published_rows(self):
+        import csv
+
+        with studio() as server:
+            with request(server, "/research/discovery-graph.json") as response:
+                graph = json.load(response)
+            with request(server, "/research/regressions.csv") as response:
+                rows = list(csv.DictReader(response.read().decode().splitlines()))
+        nodes = {n["id"]: n for n in graph["nodes"]}
+        def targets(key, relation):
+            return [nodes[e["to"]] for e in graph["edges"] if e["from"] == key and e["relation"] == relation]
+        self.assertEqual(len(rows), 24)
+        self.assertEqual({q["id"] for q in nodes.values() if q["kind"] == "Question"}, {r["id"] for r in rows})
+        for i, row in enumerate(rows, 1):
+            question = row["id"]
+            observation, = targets(question, "hasObservation")
+            self.assertEqual((observation["source_row"], observation["excerpt"]), (i, row["observation"]))
+            family, = targets(observation["id"], "classifiedAs")
+            self.assertEqual(family["kind"], "ObservationFamily")
+            full, = targets(question, "revisedPhase1")
+            self.assertEqual(full["label"], "Passed" if row["recovery_full_phase1"] == "True" else "Failed")
+            self.assertEqual(bool(targets(question, "priorProposalPassedIsolatedReplay")), row["decimal_rescue"] == "True")
+
     def test_landing_preserves_process_workbench_and_links_governance(self):
         with studio() as server:
             with request(server, "/") as response:

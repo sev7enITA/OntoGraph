@@ -217,3 +217,9 @@
 .comparison-track { height: .45rem; border-radius: 1rem; background: #29373e; overflow: hidden; }
 .comparison-track i { display: block; height: 100%; background: var(--research-accent); border-radius: inherit; }
 .comparison-bar.nv i { background: #68aee0; }
+
+#regression-evidence { margin-block: 2rem; }
+#regression-evidence select { max-width: 100%; padding: .5rem; font: inherit; }
+#regression-evidence dl { max-width: 70ch; }
+#regression-evidence dt { color: var(--research-contrast); margin-top: 1rem; }
+#regression-evidence dd { margin: .25rem 0 0; overflow-wrap: anywhere; }

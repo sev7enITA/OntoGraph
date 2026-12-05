@@ -1,5 +1,9 @@
 # OnToGraPh changelog
 
+## 2026-12-05 · Visual SQL governance and regression evidence
+
+Semantic Studio now previews the SQL adapter's release-scoped glossary, explains excluded concepts, and previews draft field-to-concept mappings by drag or keyboard. Its evidence browser links 24 development regressions to the published CSV. The benchmark scores and candidate identity refer to their original runs. [Walkthrough and screenshots](docs/wiki/STUDIO.md#inspect-the-sql-agents-glossary)
+
 ## 2026-12-05 · Final methods audit with Inkling
 
 Published a paired sensitivity check excluding the 24 development regressions, reconciled first-launch and retried episodes, and executed a fresh four-task SQL replay. The revised abstract reports the controlled glossary result and the limits of the Full comparison. [Audit and reviewer response](docs/BIRD-FINAL-AUDIT.md) · [Offline check](tools/verify_bird_paired_results.py)

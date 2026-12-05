@@ -19,6 +19,7 @@ from .model import (
 )
 from .pilot import assess, example_from_report
 from .report import render_report
+from .sql_context import mapped_terms, project_sql_context, scoped_terms
 from .store import Registry
 
 WEB = Path(__file__).resolve().parent / "web"
@@ -41,6 +42,14 @@ ASSETS = {
     "/brand.png": (BRAND / "ontograph-avatar.png", "image/png"),
     "/brand-wordmark.png": (BRAND / "ontograph-wordmark.png", "image/png"),
 }
+RESEARCH = WEB.parent.parent / "site" / "research"
+ASSETS.update({
+    "/regression-explorer.js": (RESEARCH.parent / "assets/regression-explorer.js", "text/javascript; charset=utf-8"),
+    "/sql-studio.js": (WEB / "sql-studio.js", "text/javascript; charset=utf-8"),
+    "/examples/studio-orders.release.json": (WEB.parent.parent / "examples/sql_benchmark/studio-orders.release.json", "application/json"),
+    "/research/discovery-graph.json": (RESEARCH / "methodology/discovery-graph.json", "application/json"),
+    "/research/regressions.csv": (RESEARCH / "deepseek-recovery/regressions.csv", "text/csv; charset=utf-8"),
+})
 ASSETS.update({
     "/processi/" + name: (PROCESS / name, "text/javascript; charset=utf-8")
     for name in ("process-studio.js", "boot.js", "seed.js", "functional-editor.js",
@@ -144,6 +153,32 @@ def basis_for_request(payload):
     edge = model["edges"][index]
     require(bool(edge.get("assertions")), "Add an assertion before resolution")
     return edge_assessment(edge, indexed(model["evidence"], "evidence"))["metadata"]
+
+
+def sql_preview(request):
+    """Author-side diagnostics accompany, but never enter, the agent glossary."""
+    pinned = "bundle" in request
+    keys = ("bundle", "expected_release", "allowed_columns") if pinned else ("model", "allowed_columns")
+    record(request, keys, "SQL preview")
+    columns = request["allowed_columns"]
+    require(isinstance(columns, list) and all(isinstance(c, str) and c.strip() for c in columns),
+            "Expected a list of non-empty column labels")
+    allowed = set(columns)
+    if pinned:
+        context = project_sql_context(request["bundle"], request["expected_release"], allowed)
+        model = request["bundle"]["payload"]
+    else:
+        model = validate(request["model"])
+        context = {"effective_at": model["effective_at"], "terms": scoped_terms(model, allowed)}
+    by_id = {term["id"]: term for term in mapped_terms(model)}
+    included = {term["id"] for term in context["terms"]}
+    excluded = []
+    for node in model["nodes"]:
+        if node["kind"] == "concept" and node["id"] not in included:
+            term = by_id.get(node["id"])
+            excluded.append({"id": node["id"], "mapped": term is not None,
+                             "missing": sorted(set(term["columns"]) - allowed) if term else []})
+    return {"mode": "release" if pinned else "draft", "context": context, "excluded": excluded}
 
 
 def diagram(document, style):
@@ -308,6 +343,8 @@ class StudioHandler(BaseHTTPRequestHandler):
             payload = parse_json(data)
             if path == "/api/validate":
                 self._json(inspect(payload))
+            elif path == "/api/sql-preview":
+                self._json(sql_preview(payload))
             elif path == "/api/assertion-basis":
                 self._json(basis_for_request(payload))
             elif path == "/api/weighted-impact":

@@ -1,3 +1,4 @@
+import {createSQLStudio} from "./sql-studio.js";
 import {createWeights} from "./weights.js";
 import {createGraph} from "./graph.js";
 import {renderInspector} from "./inspector.js";
@@ -95,6 +96,9 @@ const graph = createGraph($("graph"), select);
 const weights = createWeights({$, el, field, option, call, openDialog, change: changed, select, render,
   getModel: () => model, getSelection: () => selection, canChange});
 
+const sql = createSQLStudio({$, el, field, selectInput, call, openDialog, changed, canChange, tell,
+  getModel: () => model, getSelection: () => selection, isChinese: weights.isChinese});
+
 function safeLoad(key) {
   try {
     return JSON.parse(localStorage.getItem(key));
@@ -153,6 +157,7 @@ function changed(draft, path = selection) {
 }
 function replace(draft, path = selection) {
   model = draft;
+  sql.invalidateDraft();
   selection = look(model, path) === undefined ? [] : [...path];
   checked = null;
   activeCheck += 1;
@@ -330,6 +335,8 @@ function render() {
   $("discard-code").disabled = !sourceDirty;
   if (!sourceDirty) $("code-editor").value = show(model);
   weights.labels();
+  sql.labels();
+  if (view === "research") void sql.explore();
   if (view === "graph") {
     $("assess-edge").hidden = selection[0] !== "edges" || !model.edges[selection[1]];
     renderNavigator();
@@ -812,6 +819,7 @@ $("import-input").addEventListener("change", async event => {
   }
 });
 $("code-editor").addEventListener("input", () => {
+  sql.invalidateDraft();
   sourceDirty = model !== undefined && $("code-editor").value !== show(model);
   $("apply-code").disabled = !sourceDirty;
   $("discard-code").disabled = !sourceDirty;

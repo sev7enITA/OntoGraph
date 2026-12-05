@@ -331,6 +331,7 @@ function drawGraph(graph, layout, id, focus, onSelect, zh) {
       transform: `translate(${x} ${y})`, "data-kind": node.kind, "data-kinds": node.kind
     });
     group.style.setProperty("--node-color", color);
+    if (node.kind === "field") group.classList.add("mapping-source");
     interactive(group, node.path, `${kind} · ${node.label}`, onSelect);
     const lines = labelLines(node.label);
     group.append(

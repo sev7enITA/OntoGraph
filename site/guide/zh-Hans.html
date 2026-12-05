@@ -181,7 +181,7 @@ vertical-align: middle;
 </head>
 <body>
 <nav aria-label="语言"><p><a href="index.html" lang="en" hreflang="en">English</a> ·
-简体中文</p> · <a href="../zh/">项目首页</a> · <a href="../architecture/?lang=zh-Hans">架构拼图</a> · <a href="OnToGraPh-practical-guide.zip?v=wbs-evidence-2" download>下载双语指南及示例（ZIP）</a></nav>
+简体中文</p> · <a href="../zh/">项目首页</a> · <a href="../architecture/?lang=zh-Hans">架构拼图</a> · <a href="OnToGraPh-practical-guide.zip?v=sql-studio-1" download>下载双语指南及示例（ZIP）</a></nav>
 <nav id="TOC" role="doc-toc">
 <ul>
 <li><a href="#用-ontograph-开发个人应用对接业务文件并配置-copilot-术语表" id="toc-用-ontograph-开发个人应用对接业务文件并配置-copilot-术语表">用
@@ -222,6 +222,10 @@ Object</strong> 添加概念或字段，再使用 <strong>+ Relationship</strong
 将工作版本保存在当前浏览器中。通过 <strong>Export → JSON</strong>
 保存包含规则和测试的模型文件，在 <strong>Versions</strong>
 中比较修改。</p>
+<section id="sql-studio"><h2>查看 SQL 代理的术语表</h2>
+<p>在独立语义工作台中打开<strong>SQL 术语表</strong>并选择<strong>合成订单示例版本</strong>。逐行输入 <code>invoices.status</code>、<code>invoices.gross_cents</code> 和 <code>invoices.tax_cents</code>。预览 <strong>Booked revenue</strong>，然后删除税额列，查看该术语被排除的原因。</p>
+<p>在图中将字段拖到概念上，或使用键盘选择两者，先预览影响，再决定是否应用到草稿。<strong>回归证据</strong>展示 24 个问题的观察记录、修订后的完整测试结果和已记录的独立回放，并链接到原始 CSV 数据行。</p>
+<p><a href="https://github.com/sev7enITA/OntoGraph/wiki/Visual-Studio">图文审查指南（英文）</a> · <a href="https://github.com/sev7enITA/OntoGraph">获取独立工作台</a></p></section>
 <h2 id="个人项目做一个借书应用">个人项目：做一个借书应用</h2>
 <ol type="1">
 <li><strong>区分版本和单本藏书。</strong> 同一版本的两本书可以有相同的
