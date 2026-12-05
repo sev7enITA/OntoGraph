@@ -81,6 +81,24 @@ class PolicyInputTests(unittest.TestCase):
             with self.assertRaises(Rejected):
                 snapshot_path(root, "example", directory="databases")
 
+    def test_interact_catalog_resolves_release_files_within_its_directory(self):
+        from examples.sql_benchmark.bird_interact import load_catalog
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "dataset"
+            root.mkdir()
+            catalog = root / "catalog.json"
+            record = {"file": "release.json", "release": "fixture", "physical_columns": []}
+            catalog.write_text(json.dumps({"databases": {"example": record}}), encoding="utf-8")
+            release = root / record["file"]
+            release.write_text("{}", encoding="utf-8")
+            with patch("examples.sql_benchmark.bird_interact.project_sql_context", return_value=[]):
+                self.assertEqual(load_catalog(catalog)["example"]["glossary"], [])
+            external = Path(tmp) / "external.json"
+            release.rename(external)
+            release.symlink_to(external)
+            with self.assertRaises(Rejected):
+                load_catalog(catalog)
+
     def test_projection_accepts_only_inline_contexts(self):
         from examples.verify_projection import offline_graph
         graph = {"@context": {"label": "https://example.org/label"}, "@graph": []}
@@ -143,6 +161,26 @@ class PolicyInputTests(unittest.TestCase):
             with patch.object(policy_ci, "_run", return_value=str(root).encode()):
                 with self.assertRaises(Rejected):
                     policy_ci._committed_bundle(root.parent / "outside.json")
+
+    def test_receipt_preserves_an_existing_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bundle = root / "input.json"
+            bundle.write_text("{}", encoding="utf-8")
+            receipt = root / "receipt.json"
+            receipt.write_bytes(b"existing")
+            args = ["policy_ci", str(bundle), tmp, "--receipt", "--expected-release", "fixture"]
+            with (patch.object(policy_ci.sys, "argv", args),
+                  patch.object(policy_ci, "run_checks", return_value={}),
+                  patch.object(policy_ci, "ci_receipt", return_value={}),
+                  contextlib.redirect_stderr(io.StringIO()) as errors):
+                self.assertEqual(policy_ci.main(), 1)
+                self.assertIn("exist", errors.getvalue().lower())
+                self.assertEqual(receipt.read_bytes(), b"existing")
+                receipt.unlink()
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(policy_ci.main(), 0)
+                self.assertEqual(json.loads(receipt.read_bytes()), {})
 
     def test_receipt_rechecks_the_tracked_input_after_validation(self):
         with tempfile.TemporaryDirectory() as tmp:
