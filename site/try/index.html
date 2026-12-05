@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Try OnToGraPh | OnToGraPh Studio</title><meta name="description" content="Which definitions can an agent use with the columns available to it? Test one change in the Studio, then try a definition of your own. You need a desktop computer and Python 3.10 or later."><link rel="canonical" href="https://openontograph.org/try/"><link rel="alternate" hreflang="en" href="https://openontograph.org/try/"><link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/try/"><link rel="alternate" hreflang="it" href="https://openontograph.org/try/it/">
+<link rel="icon" href="/assets/icon.png"><link rel="stylesheet" href="/try/guide.css"><script defer src="/try/draft.js"></script></head><body>
+<nav><a href="/"><img src="/assets/on-tograph-logo.png" alt="OnToGraPh"></a><span><a lang="zh-Hans" hreflang="zh-Hans" href="/zh/try/">简体中文</a> <a lang="it" hreflang="it" href="/try/it/">Italiano</a></span></nav>
+<main><header><h1>Try OnToGraPh</h1><p>Which definitions can an agent use with the columns available to it? Test one change in the Studio, then try a definition of your own. You need a desktop computer and Python 3.10 or later.</p></header>
+<section><h2>1. Open the Studio</h2><a class="action" href="https://github.com/sev7enITA/OntoGraph/archive/19d495cb0a06f791b39faf2030ff62e837a23083.zip">Download Studio source (ZIP)</a><p>Extract the ZIP. Open a terminal in the extracted folder containing README.md and run the command below. On Windows, use <code>py -3</code> in place of <code>python3</code>.</p><pre><code>python3 -m ontograph studio</code></pre><p>Leave the terminal running. Open the local address it prints and choose <strong>Semantic Studio</strong>. The example runs on your computer without an account or an API key.</p></section>
+<section><h2>2. See what the agent receives</h2><p>An analyst asks how many returned units were received. The definition needs both the recorded quantity and the status distinguishing received returns from requests.</p><ol><li>Open <strong>SQL glossary</strong>. Under <strong>Source</strong>, choose <strong>Synthetic orders release</strong>. Paste these column names into <strong>Allowed column labels</strong>, one per line.<pre id="scope"><code>invoices.status
+invoices.gross_cents
+invoices.tax_cents
+returns.status
+returns.received_units
+customers.id
+orders.id
+orders.customer_id
+invoices.order_id
+orders.state
+orders.subtotal_cents
+invoices.id</code></pre></li><li>Choose <strong>Preview glossary</strong>. You should see <strong>5 / 5</strong>. Under <strong>Inspect concept</strong>, select <strong>Returned units</strong> to see its definition and two columns.</li><li>Delete only <code>returns.status</code> from the list and preview again. The count falls to <strong>4 / 5</strong>. Select <code>returned-units</code> in the inspector to see the missing column. Expand <strong>Agent context (JSON)</strong> to see the four terms the agent would receive.</li><li>Restore the line and preview once more. All five terms return. The preview uses the column list you supplied. Database permissions are managed separately.</li></ol></section>
+<section><h2>3. Try your own definition</h2><p>Choose one term that depends on two columns. Replace the example below with your term, the inclusion rule, its owner and the exact column names. The form builds a draft in your browser. Only schema labels and a definition are needed.</p><form id="draft" data-distinct="Use two different columns." data-saved="Draft downloaded. Import my-definition.json in the Studio." data-error="Download failed. Reload the page and try again.">
+<label>Business term<input name="term" value="Accepted delivery units" required maxlength="120"></label>
+<label>Definition<textarea rows="2" name="definition" required maxlength="500">Sum delivered units only for deliveries marked accepted.</textarea></label>
+<label>Owner<input name="owner" value="Logistics data steward" required maxlength="120"></label>
+<label>First column<input name="first" value="deliveries.status" required maxlength="120"></label>
+<label>Second column<input name="second" value="deliveries.units" required maxlength="120"></label>
+<button type="submit" disabled>Download my draft</button><p id="feedback" role="status"></p><noscript>This form requires JavaScript.</noscript></form><ol><li>In Semantic Studio, use <strong>Import</strong> to open <code>my-definition.json</code>. In <strong>SQL glossary</strong>, choose <strong>Current draft</strong>. Paste your two column names on separate lines and preview. You should see <strong>1 / 1</strong> and your definition.</li><li>Remove either column and preview again. You should see <strong>0 / 1</strong> and the missing field in the inspector. Restore the field to get <strong>1 / 1</strong>. The file is a local draft with synthetic review evidence. Adoption in a live workflow requires the owner’s approval and the actual application’s column scope.</li></ol></section>
+</main><footer><a href="/visual-studio/">Studio guide</a></footer></body></html>

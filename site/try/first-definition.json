@@ -1,0 +1,123 @@
+{
+  "domain": "first-definition",
+  "edges": [
+    {
+      "predicate": "mapsTo",
+      "source": "first-field",
+      "target": "my-term"
+    },
+    {
+      "predicate": "mapsTo",
+      "source": "second-field",
+      "target": "my-term"
+    },
+    {
+      "predicate": "implements",
+      "source": "publish-glossary",
+      "target": "analytics-contract"
+    },
+    {
+      "predicate": "consumes",
+      "source": "analytics",
+      "target": "analytics-contract"
+    }
+  ],
+  "effective_at": "2026-11-24T09:00:00Z",
+  "evidence": [
+    {
+      "applicability": "Synthetic benchmark only",
+      "excerpt": "The steward approves release-bound analytics definitions for this synthetic warehouse.",
+      "id": "signoff",
+      "observed_at": "2026-11-24T09:00:00Z",
+      "sha256": "9c0fd17d139a1238f1b8898267f84967f2b7741ac9584ef295f421030e011c13",
+      "status": "confirmed",
+      "uri": "urn:ontograph:sql-pilot:24"
+    }
+  ],
+  "format": "ontograph.release/1",
+  "nodes": [
+    {
+      "definition": "Sum the received quantity on return records in received status. Requested quantity does not count.",
+      "id": "my-term",
+      "kind": "concept",
+      "label": "Returned units",
+      "owner": "Synthetic Finance stewardship"
+    },
+    {
+      "definition": "Physical warehouse field returns.status.",
+      "id": "first-field",
+      "kind": "field",
+      "label": "returns.status",
+      "owner": "Synthetic Finance stewardship"
+    },
+    {
+      "definition": "Physical warehouse field returns.received_units.",
+      "id": "second-field",
+      "kind": "field",
+      "label": "returns.received_units",
+      "owner": "Synthetic Finance stewardship"
+    },
+    {
+      "definition": "Whether this glossary passed steward review.",
+      "id": "verified-source",
+      "kind": "field",
+      "label": "Verified source",
+      "owner": "Synthetic Finance stewardship"
+    },
+    {
+      "definition": "Allow a verified glossary to be published.",
+      "id": "publish-glossary",
+      "kind": "control",
+      "label": "Publish glossary",
+      "owner": "Synthetic Finance stewardship"
+    },
+    {
+      "definition": "Publishes a version of the glossary.",
+      "id": "analytics-contract",
+      "kind": "contract",
+      "label": "Analytics contract",
+      "owner": "Synthetic Finance stewardship"
+    },
+    {
+      "definition": "Consumes the glossary release.",
+      "id": "analytics",
+      "kind": "application",
+      "label": "Analytics",
+      "owner": "Synthetic Finance stewardship"
+    }
+  ],
+  "owner": "Synthetic Finance stewardship",
+  "probes": [
+    {
+      "application": "analytics",
+      "expected": "allow",
+      "facts": {
+        "verified-source": true
+      },
+      "id": "allow",
+      "rule": "verified"
+    },
+    {
+      "application": "analytics",
+      "expected": "hold",
+      "facts": {
+        "verified-source": false
+      },
+      "id": "hold",
+      "rule": "verified"
+    }
+  ],
+  "purpose": "Preview one mapped business definition.",
+  "rules": [
+    {
+      "applies": {},
+      "control": "publish-glossary",
+      "evidence": "signoff",
+      "id": "verified",
+      "requires": {
+        "verified-source": true
+      }
+    }
+  ],
+  "scope": "Local authoring exercise. Governance controls, probes and evidence are synthetic fixtures."
+}

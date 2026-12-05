@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prova OnToGraPh | OnToGraPh Studio</title><meta name="description" content="Quali definizioni può usare un agente con le colonne a sua disposizione? Cambia un solo campo nello Studio, osserva il risultato e ripeti la prova con una tua definizione. Servono un computer e Python 3.10 o successivo."><link rel="canonical" href="https://openontograph.org/try/it/"><link rel="alternate" hreflang="en" href="https://openontograph.org/try/"><link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/try/"><link rel="alternate" hreflang="it" href="https://openontograph.org/try/it/">
+<link rel="icon" href="/assets/icon.png"><link rel="stylesheet" href="/try/guide.css"><script defer src="/try/draft.js"></script></head><body>
+<nav><a href="/"><img src="/assets/on-tograph-logo.png" alt="OnToGraPh"></a><span><a lang="en" hreflang="en" href="/try/">English</a> <a lang="zh-Hans" hreflang="zh-Hans" href="/zh/try/">简体中文</a></span></nav>
+<main><header><h1>Prova OnToGraPh</h1><p>Quali definizioni può usare un agente con le colonne a sua disposizione? Cambia un solo campo nello Studio, osserva il risultato e ripeti la prova con una tua definizione. Servono un computer e Python 3.10 o successivo.</p></header>
+<section><h2>1. Apri lo Studio</h2><a class="action" href="https://github.com/sev7enITA/OntoGraph/archive/19d495cb0a06f791b39faf2030ff62e837a23083.zip">Scarica il codice dello Studio (ZIP)</a><p>Estrai lo ZIP. Apri un terminale nella cartella estratta che contiene README.md ed esegui il comando qui sotto. Su Windows usa <code>py -3</code> al posto di <code>python3</code>.</p><pre><code>python3 -m ontograph studio</code></pre><p>Lascia aperto il terminale. Apri l’indirizzo locale che compare e scegli <strong>Semantic Studio</strong>. L’esempio gira sul tuo computer senza account né chiavi API.</p></section>
+<section><h2>2. Verifica cosa riceve l’agente</h2><p>Un’analista vuole sapere quante unità rese sono state ricevute. La definizione richiede la quantità e lo stato del reso, perché una richiesta di reso può riguardare merce che deve ancora rientrare.</p><ol><li>Apri <strong>SQL glossary</strong>. In <strong>Source</strong> scegli <strong>Synthetic orders release</strong>. Incolla questi nomi nel campo <strong>Allowed column labels</strong>, uno per riga.<pre id="scope"><code>invoices.status
+invoices.gross_cents
+invoices.tax_cents
+returns.status
+returns.received_units
+customers.id
+orders.id
+orders.customer_id
+invoices.order_id
+orders.state
+orders.subtotal_cents
+invoices.id</code></pre></li><li>Scegli <strong>Preview glossary</strong>. Vedrai <strong>5 / 5</strong>. In <strong>Inspect concept</strong> seleziona <strong>Returned units</strong> per leggere la definizione e vedere i due campi da cui dipende.</li><li>Elimina solo <code>returns.status</code> dalla lista e ripeti l’anteprima. Il conteggio passa a <strong>4 / 5</strong>. Nell’ispettore seleziona <code>returned-units</code> per vedere quale campo manca. Apri <strong>Agent context (JSON)</strong> per leggere i quattro termini che riceverebbe l’agente.</li><li>Rimetti la riga e ripeti l’anteprima. Tornano tutti e cinque i termini. La prova usa la lista di colonne dichiarata da te. I permessi del database si gestiscono separatamente.</li></ol></section>
+<section><h2>3. Prova una tua definizione</h2><p>Scegli un termine che dipende da due colonne. Sostituisci l’esempio con il tuo termine, la regola di inclusione, il responsabile e i nomi esatti dei campi. Il modulo prepara la bozza nel browser. Sono sufficienti la definizione e i nomi delle colonne.</p><form id="draft" data-distinct="Inserisci due colonne diverse." data-saved="Bozza scaricata. Importa my-definition.json nello Studio." data-error="Download non riuscito. Ricarica la pagina e riprova.">
+<label>Termine aziendale<input name="term" value="Unità consegnate e accettate" required maxlength="120"></label>
+<label>Definizione<textarea rows="2" name="definition" required maxlength="500">Somma le unità consegnate solo quando la consegna risulta accettata.</textarea></label>
+<label>Responsabile<input name="owner" value="Responsabile dati della logistica" required maxlength="120"></label>
+<label>Prima colonna<input name="first" value="deliveries.status" required maxlength="120"></label>
+<label>Seconda colonna<input name="second" value="deliveries.units" required maxlength="120"></label>
+<button type="submit" disabled>Scarica la mia bozza</button><p id="feedback" role="status"></p><noscript>Per usare il modulo occorre JavaScript.</noscript></form><ol><li>Nello Studio scegli <strong>Import</strong> e apri <code>my-definition.json</code>. In <strong>SQL glossary</strong> scegli <strong>Current draft</strong>. Incolla i nomi delle tue due colonne su righe separate e avvia l’anteprima. Vedrai <strong>1 / 1</strong> e la tua definizione.</li><li>Togli una delle due colonne e riprova. Vedrai <strong>0 / 1</strong> e il campo mancante nell’ispettore. Ripristina la colonna per tornare a <strong>1 / 1</strong>. Il file è una bozza locale con evidenze di revisione sintetiche. Per adottarla in un’applicazione servono l’approvazione del responsabile e la lista effettiva delle colonne accessibili.</li></ol></section>
+</main><footer><a href="/visual-studio/">Guida allo Studio</a></footer></body></html>

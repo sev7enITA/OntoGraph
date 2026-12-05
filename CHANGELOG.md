@@ -1,5 +1,9 @@
 # OnToGraPh changelog
 
+## 2026-12-05 · First-use guide and agent integration
+
+The [guided Studio exercise](https://openontograph.org/try/) follows a definition from a five-term glossary to a four-term projection and back. Readers can generate a two-field draft in their browser and repeat the check in Studio. The [agent integration guide](docs/AGENT-INTEGRATION.md) includes the offline Python call, expected output and diagrams of the projection and review lifecycle.
+
 ## 2026-12-05 · Illustrated Studio tour
 
 Published a bilingual product page and operating guide with five screenshots from application commit `19d495c`. Both link to its pinned source archive and explain how to reproduce a draft mapping. [Studio tour](https://openontograph.org/visual-studio/) · [Operating guide](https://github.com/sev7enITA/OntoGraph/wiki/Visual-Studio)

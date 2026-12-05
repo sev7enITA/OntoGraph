@@ -12,6 +12,39 @@
 
 ## Start here
 
+[Try OnToGraPh](https://openontograph.org/try/) · [简体中文](https://openontograph.org/zh/try/) · [Italiano](https://openontograph.org/try/it/). Open the local Studio, check which terms reach the agent, then import a draft of your own definition.
+
+With Python 3.10 or later, start in the checkout root:
+
+```sh
+python3 -m ontograph studio
+```
+
+In **Semantic Studio → SQL glossary**, the guided example starts with five available definitions. Remove `returns.status` and preview again. Four remain. The inspector explains why *Returned units* was withheld, and the JSON shows exactly what an agent would receive.
+
+## How it works
+
+```mermaid
+flowchart LR
+    S[Steward defines a term] --> M[Map it to physical fields]
+    M --> R[Review and version the release]
+    R --> G[Project glossary for allowed columns]
+    G --> A[Agent receives terms and release ID]
+    R --> O[Test consumer behaviour on a dated case]
+```
+
+| If you are… | Start with | What you can check |
+| --- | --- | --- |
+| A data steward | [Try the Studio](https://openontograph.org/try/) | Edit a term and its two fields, then see when the term reaches an agent. |
+| An agent developer | [Run the Python integration](docs/AGENT-INTEGRATION.md) | Give an agent a release-pinned glossary for its permitted columns. The example runs offline. |
+| A governance reviewer | [Inspect Aurora 21](docs/wiki/AURORA-21.md) | Compare a consumer’s receipt with its observed decision after activation and withdrawal. |
+| A researcher | [Read the evidence and limitations](docs/AGENT-INTEGRATION.md#choose-a-verification-target) | Locate paired SQL experiments and the internal BIRD Full evaluation. |
+
+[Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Protocol reference](docs/PROTOCOL.md) · [Citation](CITATION.cff)
+
+<details>
+<summary>More examples, films and project resources</summary>
+
 [Download from SourceForge](https://sourceforge.net/projects/openontograph/) · [OnToGraPh on Product Hunt](https://www.producthunt.com/products/ontograph)
 
 [From hidden risks to verified decisions · 5:18](https://openontograph.org/launch/) · [简体中文字幕](https://openontograph.org/zh/launch/) · [Download MP4](https://openontograph.org/launch/verified-decisions/film.mp4)
@@ -31,6 +64,8 @@
 | **[Open the local Studio](#run-the-engine-and-studio)** | Edit a process visually, inspect individual properties and relationships, and review local versions with the bundled sample. |
 | **[Run the OPA and CI pilot](examples/devops/README.md)** | Compile a reviewed rule, run its probes on the packaged OPA artifact, and trace the CI run through activation and withdrawal. |
 | **[Watch the 90-second walkthrough](https://openontograph.org/film/)** · [中文](https://openontograph.org/film/zh/) | Follow the same pilot with narration, captions and a transcript. |
+
+</details>
 
 ## From meaning to evidence
 
@@ -82,7 +117,7 @@ Open the exported `aurora.html` to inspect the observations. The verification wo
 
 Run the same model on 30 synthetic warehouse questions with schema alone, the current OnToGraPh glossary or a historical release. The evaluator compares results across three read-only SQLite snapshots and records gains and regressions per question. [SQLite glossary pilot](examples/sql_benchmark/README.md) · [简体中文](examples/sql_benchmark/README.zh-Hans.md)
 
-In the BIRD-Interact Full Query evaluation, the OnToGraPh adapter with DeepSeek V4 Pro and a Haiku 4.5 user simulator solved 82 of 410 Phase 1 tasks. The frozen source, per-task outcomes, comparison snapshot and manuscript are available for independent evaluation. [Reviewer guide](docs/BIRD-VALIDATION.md) · [Research results](https://openontograph.org/research/#deepseek-recovery)
+In our internal BIRD-Interact Full Query evaluation, the OnToGraPh adapter with DeepSeek V4 Pro and a Haiku 4.5 user simulator solved 82 of 410 Phase 1 tasks. The frozen source, per-task outcomes, comparison snapshot and manuscript are available for independent evaluation. [Reviewer guide](docs/BIRD-VALIDATION.md) · [Research results](https://openontograph.org/research/#deepseek-recovery)
 
 ## What the pilot demonstrated
 

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>试用 OnToGraPh | OnToGraPh Studio</title><meta name="description" content="代理可以使用哪些业务定义，取决于它能访问哪些列。先在 Studio 中更改一列并观察结果，再用自己的定义重做一次。你需要一台电脑以及 Python 3.10 或更高版本。"><link rel="canonical" href="https://openontograph.org/zh/try/"><link rel="alternate" hreflang="en" href="https://openontograph.org/try/"><link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/try/"><link rel="alternate" hreflang="it" href="https://openontograph.org/try/it/">
+<link rel="icon" href="/assets/icon.png"><link rel="stylesheet" href="/try/guide.css"><script defer src="/try/draft.js"></script></head><body>
+<nav><a href="/zh/"><img src="/assets/on-tograph-logo.png" alt="OnToGraPh"></a><span><a lang="en" hreflang="en" href="/try/">English</a> <a lang="it" hreflang="it" href="/try/it/">Italiano</a></span></nav>
+<main><header><h1>试用 OnToGraPh</h1><p>代理可以使用哪些业务定义，取决于它能访问哪些列。先在 Studio 中更改一列并观察结果，再用自己的定义重做一次。你需要一台电脑以及 Python 3.10 或更高版本。</p></header>
+<section><h2>1. 打开 Studio</h2><a class="action" href="https://github.com/sev7enITA/OntoGraph/archive/19d495cb0a06f791b39faf2030ff62e837a23083.zip">下载 Studio 源码（ZIP）</a><p>解压 ZIP，在包含 README.md 的目录打开终端，运行以下命令。Windows 用户可用 <code>py -3</code> 代替 <code>python3</code>。</p><pre><code>python3 -m ontograph studio</code></pre><p>保持终端开启。打开终端显示的本地地址，选择 <strong>Semantic Studio</strong>。示例在本机运行，无需账户或 API 密钥。可以将界面语言切换为简体中文。</p></section>
+<section><h2>2. 检查代理收到的定义</h2><p>分析师想知道已收到的退货数量。计算时既需要数量，也需要退货状态，因为已申请退货的商品可能还没有到货。</p><ol><li>打开<strong>SQL 术语表</strong>，在<strong>来源</strong>中选择<strong>合成订单示例版本</strong>。将下面的列名粘贴到<strong>允许的列名，每行一个</strong>。<pre id="scope"><code>invoices.status
+invoices.gross_cents
+invoices.tax_cents
+returns.status
+returns.received_units
+customers.id
+orders.id
+orders.customer_id
+invoices.order_id
+orders.state
+orders.subtotal_cents
+invoices.id</code></pre></li><li>点击<strong>预览术语表</strong>，应看到 <strong>5 / 5</strong>。在<strong>查看概念</strong>中选择 <strong>Returned units</strong>，查看定义及其依赖的两列。</li><li>只删除 <code>returns.status</code>，再次预览。数量降为 <strong>4 / 5</strong>。在检查器中选择 <code>returned-units</code>，查看缺失列。展开<strong>代理上下文 (JSON)</strong>，查看代理会收到的四个术语。</li><li>恢复这一行并再次预览，五个术语均重新出现。预览使用你提供的列清单，数据库权限由数据库系统管理。</li></ol></section>
+<section><h2>3. 试用自己的定义</h2><p>选择一个依赖两列的业务术语，填写术语、纳入条件、负责人和准确的列名。表单在浏览器中生成草稿，只需要定义及列名。</p><form id="draft" data-distinct="请填写两个不同的列名。" data-saved="已下载草稿。请在 Studio 中导入 my-definition.json。" data-error="下载失败，请刷新页面并重试。">
+<label>业务术语<input name="term" value="已验收交付数量" required maxlength="120"></label>
+<label>定义<textarea rows="2" name="definition" required maxlength="500">仅汇总状态为已验收的交付记录中的数量。</textarea></label>
+<label>负责人<input name="owner" value="物流数据负责人" required maxlength="120"></label>
+<label>第一列<input name="first" value="deliveries.status" required maxlength="120"></label>
+<label>第二列<input name="second" value="deliveries.units" required maxlength="120"></label>
+<button type="submit" disabled>下载我的草稿</button><p id="feedback" role="status"></p><noscript>此表单需要 JavaScript。</noscript></form><ol><li>在 Semantic Studio 中选择 <strong>Import（导入）</strong>，打开 <code>my-definition.json</code>。在<strong>SQL 术语表</strong>中选择<strong>当前草稿</strong>。分别输入两个列名，每行一个，然后预览。应看到 <strong>1 / 1</strong> 及你的定义。</li><li>移除任意一列并再次预览，应看到 <strong>0 / 1</strong>，检查器会显示缺失的字段。恢复该列后结果回到 <strong>1 / 1</strong>。此文件是本地草稿，包含合成的审查证据。用于实际应用前须取得负责人的批准并确认应用可访问的列。</li></ol></section>
+</main><footer><a href="/zh/visual-studio/">Studio 使用指南</a></footer></body></html>
