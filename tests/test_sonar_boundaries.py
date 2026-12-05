@@ -32,6 +32,20 @@ class PolicyInputTests(unittest.TestCase):
                 policy_ci._write_artifacts(source, output, receipt)
             self.assertEqual((output / source.name).read_bytes(), b"synthetic bundle")
 
+    def test_palo_assets_are_resolved_inside_the_operator_checkout(self):
+        from examples.hub_pilot.run import _checkout_asset
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "palo"
+            root.mkdir()
+            asset = root / "asset.js"
+            asset.write_bytes(b"synthetic module")
+            self.assertEqual(_checkout_asset(root, "asset.js"), asset.read_bytes())
+            external = root.parent / "other.js"
+            external.write_bytes(b"unrelated module")
+            (root / "link.js").symlink_to(external)
+            with self.assertRaises(Rejected):
+                _checkout_asset(root, "link.js")
+
     def test_operator_reads_regular_files_and_rejects_devices(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "review.json"

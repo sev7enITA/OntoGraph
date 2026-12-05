@@ -157,6 +157,18 @@ class StudioTests(unittest.TestCase):
                 self.assertNotIn(b"<", raw)
                 self.assertEqual(json.loads(raw)["model"]["purpose"], model["purpose"])
 
+    def test_json_downloads_escape_delimiters_and_preserve_json_values(self):
+        model = example()
+        model["nodes"][0]["label"] = "Dépôt <A> & B"
+        with studio() as server:
+            for fmt in ("json", "jsonld"):
+                with request(server, "/api/export", {"format": fmt, "model": model}) as response:
+                    self.assertTrue(response.headers["Content-Disposition"].startswith("attachment;"))
+                    content = response.read()
+                    self.assertNotIn(b"<", content)
+                    self.assertNotIn(b"&", content)
+                    self.assertIn("Dépôt <A> & B", json.dumps(json.loads(content), ensure_ascii=False))
+
     def test_landing_preserves_process_workbench_and_links_governance(self):
         with studio() as server:
             with request(server, "/") as response:

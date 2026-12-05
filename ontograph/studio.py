@@ -225,16 +225,20 @@ def diagram(document, style):
     return "\n".join(lines) + "\n"
 
 
+def _json_response_bytes(value):
+    """Preserve JSON string values while escaping HTML delimiters on the wire."""
+    return canonical(value).translate({60: r"\u003c", 62: r"\u003e", 38: r"\u0026"}).encode("utf-8")
+
+
 def create_export(payload):
     require(type(payload) is dict and set(payload) == {"model", "format"}, "Expected export model and format")
     model, format_name = validate(payload["model"]), payload["format"]
     require(format_name in {"json", "jsonld", "xlsx", "zip", "mermaid", "plantuml"}, "Unsupported export format")
-    model_data = (canonical(model) + "\n").encode()
     if format_name == "json":
-        return model_data, "application/json", "model.json"
+        return _json_response_bytes(model) + b"\n", "application/json", "model.json"
     if format_name == "jsonld":
         graph = jsonld(model, model["domain"], digest(model))
-        return (canonical(graph) + "\n").encode(), "application/ld+json", "graph.jsonld"
+        return _json_response_bytes(graph) + b"\n", "application/ld+json", "graph.jsonld"
     if format_name in {"mermaid", "plantuml"}:
         return diagram(model, format_name).encode(), "text/plain; charset=utf-8", (
             "graph.mmd" if format_name == "mermaid" else "graph.puml"
@@ -247,7 +251,7 @@ def create_export(payload):
         return workbook, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "model.xlsx"
     output = io.BytesIO()
     with ZipFile(output, "w", ZIP_DEFLATED) as archive:
-        archive.writestr("model.json", model_data)
+        archive.writestr("model.json", canonical(model) + "\n")
         archive.writestr("graph.jsonld", canonical(jsonld(model, model["domain"], digest(model))) + "\n")
         archive.writestr("graph.mmd", diagram(model, "mermaid"))
         archive.writestr("graph.puml", diagram(model, "plantuml"))
@@ -295,9 +299,7 @@ class StudioHandler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def _json(self, result, status=HTTPStatus.OK):
-        # Keep HTML-sensitive characters escaped even when an API response is embedded in a page.
-        text = canonical(result).translate({60: r"\u003c", 62: r"\u003e", 38: r"\u0026"})
-        content = text.encode("utf-8")
+        content = _json_response_bytes(result)
         self._headers(len(content), "application/json; charset=utf-8", status)
         self.wfile.write(content)
 
