@@ -12,6 +12,8 @@
 
 ## Start here
 
+New to ontologies? Start with a short lesson in your browser. [What is an ontology?](https://openontograph.org/learn/ontology/) · [Che cos’è un’ontologia?](https://openontograph.org/learn/ontology/it/) · [什么是本体？](https://openontograph.org/zh/learn/ontology/)
+
 [Try OnToGraPh](https://openontograph.org/try/) · [简体中文](https://openontograph.org/zh/try/) · [Italiano](https://openontograph.org/try/it/). Open the local Studio, check which terms reach the agent, then import a draft of your own definition.
 
 With Python 3.10 or later, start in the checkout root:
@@ -21,6 +23,41 @@ python3 -m ontograph studio
 ```
 
 In **Semantic Studio → SQL glossary**, the guided example starts with five available definitions. Remove `returns.status` and preview again. Four remain. The inspector explains why *Returned units* was withheld, and the JSON shows exactly what an agent would receive.
+
+### See what changes when one field is missing
+
+A shop counts a return once the goods arrive. The quantity tells us how many units are on the return record. The status tells us whether they have arrived. Both columns map to the same business concept in the sample release.
+
+```mermaid
+flowchart LR
+    Q["returns.received_units"] -->|mapsTo| T["Returned units"]
+    S["returns.status"] -->|mapsTo| T
+```
+
+Run this Python example from the repository root. It starts with just the two columns in the diagram, then removes the status column. The release digest pins the example to the bundled orders definition.
+
+```python
+import json
+from pathlib import Path
+from ontograph.sql_context import project_sql_context
+
+bundle = json.loads(Path("examples/sql_benchmark/studio-orders.release.json").read_text())
+pin = "e13fa903680628d6d2482cf05be9baed02cc83e07d85e0916f98350d306a7f75"
+quantity = "returns.received_units"
+
+for columns in ({quantity, "returns.status"}, {quantity}):
+    context = project_sql_context(bundle, pin, columns)
+    print([term["term"] for term in context["terms"]])
+```
+
+Expected output
+
+```text
+['Returned units']
+[]
+```
+
+The empty list means the agent receives no eligible definition for that column scope. The warehouse could still contain returned goods. [Integration guide and release format](docs/AGENT-INTEGRATION.md)
 
 ## How it works
 

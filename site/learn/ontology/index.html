@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What is an ontology? | OnToGraPh</title><meta name="description" content="An ontology describes the kinds of things in a domain and the relationships between them. Consider a library with two copies of the same book. A reader asks, “Can I borrow it today?”">
+  <link rel="canonical" href="https://openontograph.org/learn/ontology/"><link rel="alternate" hreflang="en" href="https://openontograph.org/learn/ontology/"><link rel="alternate" hreflang="it" href="https://openontograph.org/learn/ontology/it/"><link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/learn/ontology/">
+  <link rel="icon" href="/assets/icon.png"><link rel="stylesheet" href="/learn/ontology/lesson.css"><script defer src="/learn/ontology/lesson.js"></script>
+</head>
+<body>
+<a class="skip" href="#lesson">Skip to lesson</a>
+<nav aria-label="Choose language"><a href="/" aria-label="OnToGraPh · Project home"><img width="128" src="/assets/on-tograph-logo.png" alt="OnToGraPh"></a><span><a lang="it" hreflang="it" href="/learn/ontology/it/">Italiano</a> <a lang="zh-Hans" hreflang="zh-Hans" href="/zh/learn/ontology/">简体中文</a></span></nav>
+<main id="lesson">
+  <header><h1>What is an ontology?</h1><p>An ontology describes the kinds of things in a domain and the relationships between them. Consider a library with two copies of the same book. A reader asks, “Can I borrow it today?”</p></header>
+  <section aria-labelledby="example"><h2 id="example">One title, two copies</h2><p>Both copies are in good condition. The library has no reservations or other lending restrictions in this example. In this example, a copy is available when it has no open loan. The catalogue contains every loan for these two copies.</p>
+    <figure data-loan-example aria-labelledby="catalogue">
+      <figcaption id="catalogue"><h3>Library catalogue</h3></figcaption>
+      <div class="tree">
+        <div class="title-node"><small>Title</small><strong>The Secret Garden</strong></div>
+        <span class="relationship">has two physical copies</span>
+        <div class="branches">
+          <div class="copy-node"><strong>Copy A</strong><span data-loan data-initial="Loan 17 is open" data-returned="Loan 17 is closed">Loan 17 is open</span><span data-availability data-initial="On loan" data-returned="Available">On loan</span></div>
+          <div class="copy-node"><strong>Copy B</strong><span>No open loan</span><span>Available</span></div>
+        </div>
+      </div>
+      <div class="interaction"><p class="state" role="status" data-initial="Only copy B is available. Loan 17 refers to copy A." data-returned="Both copies are available. Loan 17 remains in the history of copy A.">Only copy B is available. Loan 17 refers to copy A.</p>
+        <button type="button" hidden data-initial="Record the return of copy A" data-returned="Reset the example">Record the return of copy A</button>
+        <noscript><p>If copy A comes back, the librarian closes loan 17. Both copies become available, and the title and both copy identifiers stay the same.</p></noscript>
+      </div>
+    </figure>
+  </section>
+  <section aria-labelledby="terms"><h2 id="terms">Three ways to describe the same library</h2><dl><dt>Glossary</dt><dd>Defines a word. A “copy” is one physical book with its own inventory ID.</dd>
+<dt>Taxonomy</dt><dd>Groups things into categories. The catalogue places The Secret Garden in Children’s fiction, a category within Fiction.</dd>
+<dt>Ontology</dt><dd>Connects kinds of things. A title has copies. A loan is a record of someone borrowing one physical copy. Record 17 links to copy A and stays in the catalogue after the return. These relationships tell the librarian which copy to check when recording a return.</dd></dl></section>
+  <section aria-labelledby="question"><h2 id="question">Try answering a different question</h2><p>The reader gives you the title but no copy ID. Can you tell from the title alone which copy was returned?</p><details><summary>Check your answer</summary><p>You need the copy ID or the loan record. Both copies share a title. Loan 17 identifies copy A, so closing it changes only the loan status of that copy.</p></details></section>
+  <section aria-labelledby="next"><h2 id="next">Use the same idea in OnToGraPh</h2><p>In the Studio exercise, a business definition is linked to two data fields. Remove one field and inspect the definitions an agent can use. Then create a definition of your own.</p><a class="action" href="/try/">Open the guided Studio exercise</a></section>
+</main>
+</body></html>

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>什么是本体？ | OnToGraPh</title><meta name="description" content="本体描述一个领域里有哪些类型的事物，以及它们之间的关系。假设图书馆收藏了同一本书的两册。读者问：“我今天能借这本书吗？”">
+  <link rel="canonical" href="https://openontograph.org/zh/learn/ontology/"><link rel="alternate" hreflang="en" href="https://openontograph.org/learn/ontology/"><link rel="alternate" hreflang="it" href="https://openontograph.org/learn/ontology/it/"><link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/learn/ontology/">
+  <link rel="icon" href="/assets/icon.png"><link rel="stylesheet" href="/learn/ontology/lesson.css"><script defer src="/learn/ontology/lesson.js"></script>
+</head>
+<body>
+<a class="skip" href="#lesson">跳到课程</a>
+<nav aria-label="选择语言"><a href="/zh/" aria-label="OnToGraPh · 项目主页"><img width="128" src="/assets/on-tograph-logo.png" alt="OnToGraPh"></a><span><a lang="en" hreflang="en" href="/learn/ontology/">English</a> <a lang="it" hreflang="it" href="/learn/ontology/it/">Italiano</a></span></nav>
+<main id="lesson">
+  <header><h1>什么是本体？</h1><p>本体描述一个领域里有哪些类型的事物，以及它们之间的关系。假设图书馆收藏了同一本书的两册。读者问：“我今天能借这本书吗？”</p></header>
+  <section aria-labelledby="example"><h2 id="example">一个书名，两册馆藏</h2><p>这两册书均完好。在这个示例中，没有预约或其他外借限制。在这个例子中，只要某一册没有尚未结束的借阅记录，就可以借出。目录里登记了这两册书的全部借阅记录。</p>
+    <figure data-loan-example aria-labelledby="catalogue">
+      <figcaption id="catalogue"><h3>图书馆目录</h3></figcaption>
+      <div class="tree">
+        <div class="title-node"><small>书名</small><strong>秘密花园</strong></div>
+        <span class="relationship">馆内有两册</span>
+        <div class="branches">
+          <div class="copy-node"><strong>馆藏 A</strong><span data-loan data-initial="借阅记录 17 尚未结束" data-returned="借阅记录 17 已结束">借阅记录 17 尚未结束</span><span data-availability data-initial="已借出" data-returned="可借">已借出</span></div>
+          <div class="copy-node"><strong>馆藏 B</strong><span>没有未结束的借阅记录</span><span>可借</span></div>
+        </div>
+      </div>
+      <div class="interaction"><p class="state" role="status" data-initial="目前只有馆藏 B 可借。借阅记录 17 对应馆藏 A。" data-returned="现在两册都可以借。馆藏 A 的历史中仍保留借阅记录 17。">目前只有馆藏 B 可借。借阅记录 17 对应馆藏 A。</p>
+        <button type="button" hidden data-initial="登记馆藏 A 已归还" data-returned="重置示例">登记馆藏 A 已归还</button>
+        <noscript><p>馆藏 A 归还后，馆员结束借阅记录 17。此时两册都可借，书名和两册的馆藏编号保持不变。</p></noscript>
+      </div>
+    </figure>
+  </section>
+  <section aria-labelledby="terms"><h2 id="terms">描述同一座图书馆的三种方式</h2><dl><dt>术语表</dt><dd>说明词的含义。例如，“馆藏复本”指有独立馆藏编号的一册实体书。</dd>
+<dt>分类体系</dt><dd>按类别组织事物。例如，目录把《秘密花园》归入小说，再细分为儿童小说。</dd>
+<dt>本体</dt><dd>描述事物之间的关系。一个书名可以对应多册馆藏，借阅记录登记某位读者借走的一册实体书。记录 17 对应馆藏 A，还书后这条记录仍保存在目录里。这些关系告诉馆员登记归还时应核对哪一册。</dd></dl></section>
+  <section aria-labelledby="question"><h2 id="question">换一个问题试试</h2><p>读者只报了书名，没有提供馆藏编号。仅凭书名能确定归还的是哪一册吗？</p><details><summary>查看答案</summary><p>需要馆藏编号或借阅记录。两册的书名相同，借阅记录 17 指向馆藏 A。因此，登记归还只会改变馆藏 A 的借阅状态。</p></details></section>
+  <section aria-labelledby="next"><h2 id="next">在 OnToGraPh 中动手试试</h2><p>在 Studio 练习中，一个业务定义与两个数据字段相连。移除其中一个字段，查看代理还能使用哪些定义，然后创建自己的定义。</p><a class="action" href="/zh/try/">打开 Studio 引导练习</a></section>
+</main>
+</body></html>

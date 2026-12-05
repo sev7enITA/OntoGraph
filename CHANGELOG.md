@@ -1,5 +1,9 @@
 # OnToGraPh changelog
 
+## 2026-12-05 · A first lesson on ontologies
+
+The [library lesson](https://openontograph.org/learn/ontology/) introduces terms, categories and relationships through a title, two physical copies and one loan. Readers can record a return in the browser and continue to the local Studio guide. The repository home now pairs a field-to-concept diagram with a runnable Python projection and its expected output.
+
 ## 2026-12-05 · First-use guide and agent integration
 
 The [guided Studio exercise](https://openontograph.org/try/) follows a definition from a five-term glossary to a four-term projection and back. Readers can generate a two-field draft in their browser and repeat the check in Studio. The [agent integration guide](docs/AGENT-INTEGRATION.md) includes the offline Python call, expected output and diagrams of the projection and review lifecycle.

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Che cos’è un’ontologia? | OnToGraPh</title><meta name="description" content="Un’ontologia descrive i tipi di cose che esistono in un ambito e le relazioni che li collegano. Pensa a una biblioteca con due copie dello stesso libro. Una lettrice chiede: «Posso prenderlo in prestito oggi?»">
+  <link rel="canonical" href="https://openontograph.org/learn/ontology/it/"><link rel="alternate" hreflang="en" href="https://openontograph.org/learn/ontology/"><link rel="alternate" hreflang="it" href="https://openontograph.org/learn/ontology/it/"><link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/learn/ontology/">
+  <link rel="icon" href="/assets/icon.png"><link rel="stylesheet" href="/learn/ontology/lesson.css"><script defer src="/learn/ontology/lesson.js"></script>
+</head>
+<body>
+<a class="skip" href="#lesson">Vai alla lezione</a>
+<nav aria-label="Scegli la lingua"><a href="/" aria-label="OnToGraPh · Home del progetto"><img width="128" src="/assets/on-tograph-logo.png" alt="OnToGraPh"></a><span><a lang="en" hreflang="en" href="/learn/ontology/">English</a> <a lang="zh-Hans" hreflang="zh-Hans" href="/zh/learn/ontology/">简体中文</a></span></nav>
+<main id="lesson">
+  <header><h1>Che cos’è un’ontologia?</h1><p>Un’ontologia descrive i tipi di cose che esistono in un ambito e le relazioni che li collegano. Pensa a una biblioteca con due copie dello stesso libro. Una lettrice chiede: «Posso prenderlo in prestito oggi?»</p></header>
+  <section aria-labelledby="example"><h2 id="example">Un titolo, due copie</h2><p>Entrambe le copie sono in buone condizioni. In questa biblioteca di esempio non ci sono prenotazioni o altri vincoli sul prestito. In questo esempio una copia è disponibile quando non ha un prestito aperto. Il catalogo registra tutti i prestiti delle due copie.</p>
+    <figure data-loan-example aria-labelledby="catalogue">
+      <figcaption id="catalogue"><h3>Catalogo della biblioteca</h3></figcaption>
+      <div class="tree">
+        <div class="title-node"><small>Titolo</small><strong>Il giardino segreto</strong></div>
+        <span class="relationship">ha due copie fisiche</span>
+        <div class="branches">
+          <div class="copy-node"><strong>Copia A</strong><span data-loan data-initial="Prestito 17 aperto" data-returned="Prestito 17 chiuso">Prestito 17 aperto</span><span data-availability data-initial="In prestito" data-returned="Disponibile">In prestito</span></div>
+          <div class="copy-node"><strong>Copia B</strong><span>Nessun prestito aperto</span><span>Disponibile</span></div>
+        </div>
+      </div>
+      <div class="interaction"><p class="state" role="status" data-initial="È disponibile solo la copia B. Il prestito 17 si riferisce alla copia A." data-returned="Entrambe le copie sono disponibili. Il prestito 17 rimane nella storia della copia A.">È disponibile solo la copia B. Il prestito 17 si riferisce alla copia A.</p>
+        <button type="button" hidden data-initial="Registra la restituzione della copia A" data-returned="Ricomincia l’esempio">Registra la restituzione della copia A</button>
+        <noscript><p>Quando rientra la copia A, la bibliotecaria chiude il prestito 17. Entrambe le copie diventano disponibili. Il titolo e gli identificativi delle copie restano gli stessi.</p></noscript>
+      </div>
+    </figure>
+  </section>
+  <section aria-labelledby="terms"><h2 id="terms">Tre modi di descrivere la stessa biblioteca</h2><dl><dt>Glossario</dt><dd>Definisce una parola. Una «copia» è un singolo libro fisico con un proprio numero d’inventario.</dd>
+<dt>Tassonomia</dt><dd>Raggruppa le cose in categorie. Nel catalogo, Il giardino segreto rientra nella narrativa e, più precisamente, nella narrativa per ragazzi.</dd>
+<dt>Ontologia</dt><dd>Collega tipi di cose. Un titolo ha delle copie. La scheda di un prestito registra il ritiro di una singola copia. La scheda 17 è collegata alla copia A e resta in catalogo dopo la restituzione. Queste relazioni indicano alla bibliotecaria quale copia controllare al momento della restituzione.</dd></dl></section>
+  <section aria-labelledby="question"><h2 id="question">Prova a rispondere</h2><p>La lettrice ti comunica il titolo senza indicare il numero di inventario. Puoi capire dal solo titolo quale copia è stata restituita?</p><details><summary>Verifica la risposta</summary><p>Serve il numero di inventario o la registrazione del prestito. Le due copie hanno lo stesso titolo. Il prestito 17 identifica la copia A, quindi la restituzione cambia solo lo stato del prestito di quella copia.</p></details></section>
+  <section aria-labelledby="next"><h2 id="next">Applica la stessa idea in OnToGraPh</h2><p>Nell’esercizio dello Studio una definizione aziendale è collegata a due campi dati. Togli un campo e osserva quali definizioni può usare l’agente. Poi crea una definizione tua.</p><a class="action" href="/try/it/">Apri l’esercizio guidato nello Studio</a></section>
+</main>
+</body></html>
