@@ -1,0 +1,35 @@
+name: Notify search engines of published changes
+
+on:
+  schedule:
+    - cron: '37 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-indexnow
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Restore the last published page hashes
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: indexnow-state.json
+          key: indexnow-live-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: indexnow-live-v1-
+      - name: Compare live pages and notify IndexNow
+        run: python3 tools/notify_search_changes.py indexnow-state.json
+      - name: Save the successful snapshot
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: indexnow-state.json
+          key: indexnow-live-v1-${{ github.run_id }}-${{ github.run_attempt }}
