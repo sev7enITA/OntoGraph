@@ -843,7 +843,7 @@ window.addEventListener("keydown", event => {
 
 call("./api/bootstrap").then(async boot => {
   if (new URLSearchParams(location.search).get("lesson") === "library") {
-    const {libraryOptions, loadLibrary} = await import("./studio-library/model.js?v=circulation-1");
+    const {libraryOptions, loadLibrary} = await import("./studio-library/model.js?v=readers-1");
     const options = libraryOptions(location.search);
     const {model: catalogue} = await loadLibrary(options);
     const scenario = [options.lang, options.returned, options.third];

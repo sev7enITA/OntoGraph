@@ -120,6 +120,43 @@ class StudioTests(unittest.TestCase):
             self.assertEqual(probes["lend-copy-c"], decision)
             self.assertEqual(probes["lend-copy-a"], "hold")
 
+    @unittest.skipUnless(shutil.which("node"), "JavaScript runtime required for catalogue exercise")
+    def test_reader_is_bound_to_each_loan_and_survives_a_handoff(self):
+        script = """
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const source = fs.readFileSync('site/visual-studio/library/model.js').toString('base64');
+          const {libraryOptions, buildLibrary, changeCopyCLoan} =
+            await import('data:text/javascript;base64,' + source);
+          const seed = JSON.parse(fs.readFileSync('site/guide/personal-library.json'));
+          const state = libraryOptions('?copies=3');
+          const graph = () => buildLibrary(seed, state);
+          changeCopyCLoan(state, 'lend', 'anna');
+          const active = graph();
+          assert.equal(changeCopyCLoan(state, 'lend', 'luca').outcome, 'alreadyOpen');
+          assert.deepEqual(graph(), active);
+          changeCopyCLoan(state, 'return', 'luca');
+          changeCopyCLoan(state, 'lend', 'luca');
+          const url = new URLSearchParams({copies:'3'});
+          for (const loan of state.cLoans) url.append('cLoan', loan);
+          assert.deepEqual(libraryOptions(url), state);
+          assert.deepEqual(graph().history, [
+            {number:18,reader:'anna',status:'closed'}, {number:19,reader:'luca',status:'open'}]);
+          const old = libraryOptions('?copies=3&cLoan=open');
+          assert.equal(buildLibrary(seed,old).history[0].reader,null);
+          changeCopyCLoan(state, 'return');
+          changeCopyCLoan(state, 'lend', 'anna');
+          console.log(JSON.stringify(graph().model));
+        """
+        raw = subprocess.check_output(["node", "--input-type=module", "-e", script],
+                                      cwd=Path(__file__).resolve().parents[1])
+        model = validate(json.loads(raw))
+        self.assertEqual([n["id"] for n in model["nodes"] if n["id"].startswith("reader-")],
+                         ["reader-anna", "reader-luca"])
+        self.assertEqual([(e["source"], e["target"]) for e in model["edges"]
+                          if e["source"].startswith("reader-")],
+                         [("reader-anna", "loan-18"), ("reader-luca", "loan-19"), ("reader-anna", "loan-20")])
+
     def test_sql_context_matches_adapter_and_rejects_stale_or_tampered_bundles(self):
         from examples.sql_benchmark.pilot import release_pair
         from ontograph.sql_context import project_sql_context
