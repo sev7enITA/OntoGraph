@@ -48,7 +48,7 @@ jobs:
           coverage json -o out/coverage/coverage.json
           coverage xml -o out/coverage/coverage.xml
           coverage html -d out/coverage/html
-          coverage report --fail-under=82
+          coverage report --fail-under=88.20
       - name: Compare changed engine lines with the PR merge base
         if: github.event_name == 'pull_request'
         env:

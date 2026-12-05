@@ -20,7 +20,7 @@ uv sync --locked --only-group quality --python 3.13
 
 Ruff checks syntax, imports and selected correctness errors across first-party Python. Format checking and type checking start with the listed files and the documented SQL projection. The quality suite installs SQLGlot and permits only the two named native skips. OPA and WBS run in their own jobs. PRs exercise the OPA pilot. The registry restricts receipt imports to its approved events and branch.
 
-CI measures line and branch coverage of the engine, then appends CLI validation and the HTML/JSON demo. The [workflow](../.github/workflows/quality.yml) sets the combined floor and changed-line threshold. The PR report compares executable engine lines to the merge base. The coverage artifact includes machine-readable files, per-file HTML and the PR diff when applicable. Native integrations, hosted code and JavaScript have separate checks.
+CI measures line and branch coverage of the engine, then appends CLI validation and the HTML/JSON demo. The [workflow](../.github/workflows/quality.yml) sets a combined floor of 88.20% against the measured Linux baseline of 88.21%, and requires 90% coverage of changed engine lines. The PR report compares executable engine lines to the merge base. The coverage artifact includes machine-readable files, per-file HTML and the PR diff when applicable. Native integrations, hosted code and JavaScript have separate checks.
 
 ## Install the tested wheel
 
