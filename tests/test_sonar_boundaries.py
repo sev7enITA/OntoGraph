@@ -1,6 +1,8 @@
 """Regression checks for policy executable provenance and scoped artifact reads."""
 
+import contextlib
 import hashlib
+import io
 from pathlib import Path
 import tempfile
 import unittest
@@ -8,6 +10,7 @@ from unittest.mock import patch
 
 from ontograph import policy_ci
 from ontograph.model import Rejected
+from ontograph.exchange import PW_SCHEMA, policywatcher_evidence
 
 
 class PolicyInputTests(unittest.TestCase):
@@ -39,3 +42,20 @@ class PolicyInputTests(unittest.TestCase):
             with patch.object(policy_ci, "_run", return_value=str(root).encode()):
                 with self.assertRaises(Rejected):
                     policy_ci._committed_bundle(root.parent / "outside.json")
+
+    def test_receipt_rechecks_the_tracked_input_after_validation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            args = ["policy_ci", "fixture.json", tmp, "--tracked", "--receipt", "--expected-release", "fixture"]
+            with (patch.object(policy_ci.sys, "argv", args),
+                  patch.object(policy_ci, "_committed_bundle", side_effect=[b"{}", b'{"revision":2}']),
+                  patch.object(policy_ci, "run_checks", return_value={}),
+                  contextlib.redirect_stderr(io.StringIO()) as errors):
+                self.assertEqual(policy_ci.main(), 1)
+            self.assertIn("changed during validation", errors.getvalue())
+            self.assertFalse((Path(tmp) / "receipt.json").exists())
+
+    def test_evidence_without_a_current_snapshot_has_a_domain_error(self):
+        packet = {"schema": PW_SCHEMA, "schemaVersion": "1.1.0", "publicationGate": "published",
+                  "sourceConfidence": {"state": "verified-retrieval", "publicSnapshotEvidence": True}}
+        with self.assertRaisesRegex(Rejected, "current snapshot is missing"):
+            policywatcher_evidence(packet, "synthetic excerpt")
