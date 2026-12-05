@@ -73,6 +73,13 @@ def _policy_inputs(bundle):
     return release["payload"]["probes"]
 
 
+def _write_artifacts(artifact, output, validation):
+    with artifact.open("rb") as source_file, (output / artifact.name).open("xb") as target:
+        shutil.copyfileobj(source_file, target)
+    with (output / "validation.json").open("xb") as receipt:
+        receipt.write(_json_bytes(validation))
+
+
 def run_checks(bundle, opa, output, *, expected_release=None):
     """Verify the release, run its checks, and write a scoped deployable OPA bundle."""
     bundle_hash = verify_bundle(bundle, expected_release)
@@ -116,10 +123,7 @@ def run_checks(bundle, opa, output, *, expected_release=None):
                       "opa_version": version, "test_count": len(results)}
         output.mkdir(mode=0o700)
         try:
-            with artifact.open("rb") as source_file, (output / artifact.name).open("xb") as target:
-                shutil.copyfileobj(source_file, target)
-            with (output / "validation.json").open("xb") as receipt:
-                receipt.write(_json_bytes(validation))
+            _write_artifacts(artifact, output, validation)
         except OSError:
             shutil.rmtree(output)
             raise

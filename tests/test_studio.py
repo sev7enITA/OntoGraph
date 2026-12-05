@@ -141,6 +141,13 @@ class StudioTests(unittest.TestCase):
             self.assertEqual(full["label"], "Passed" if row["recovery_full_phase1"] == "True" else "Failed")
             self.assertEqual(bool(targets(question, "priorProposalPassedIsolatedReplay")), row["decimal_rescue"] == "True")
 
+    def test_evidence_report_is_served_as_html_with_exact_length(self):
+        with studio() as server, request(server, "/evidence-report") as response:
+            html = response.read()
+            self.assertEqual(response.headers.get_content_type(), "text/html")
+            self.assertEqual(int(response.headers["Content-Length"]), len(html))
+            self.assertIn(b"Aurora", html)
+
     def test_json_response_preserves_text_with_html_delimiters(self):
         model = example()
         model["purpose"] = "Compare A < B & C > D"

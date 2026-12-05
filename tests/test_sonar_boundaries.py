@@ -3,6 +3,7 @@
 import contextlib
 import hashlib
 import io
+import json
 import os
 from pathlib import Path
 import tempfile
@@ -16,6 +17,21 @@ from ontograph.exchange import PW_SCHEMA, policywatcher_evidence
 
 
 class PolicyInputTests(unittest.TestCase):
+    def test_exported_ci_artifacts_are_exclusive_and_match_the_validated_bytes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "bundle.tar.gz"
+            source.write_bytes(b"synthetic bundle")
+            output = Path(tmp) / "output"
+            output.mkdir()
+            receipt = {"artifact_sha256": hashlib.sha256(source.read_bytes()).hexdigest()}
+            policy_ci._write_artifacts(source, output, receipt)
+            self.assertEqual((output / source.name).read_bytes(), source.read_bytes())
+            self.assertEqual(json.loads((output / "validation.json").read_bytes()), receipt)
+            source.write_bytes(b"second bundle")
+            with self.assertRaises(FileExistsError):
+                policy_ci._write_artifacts(source, output, receipt)
+            self.assertEqual((output / source.name).read_bytes(), b"synthetic bundle")
+
     def test_operator_reads_regular_files_and_rejects_devices(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "review.json"
