@@ -1,20 +1,41 @@
 // The same release builder is used by the browser workshop and the full local editor.
 export function libraryOptions(search) {
   const params = new URLSearchParams(search);
+  const third = params.get("copies") === "3";
+  const history = params.getAll("cLoan");
+  const valid = history.every((status, index) =>
+    status === "closed" || (status === "open" && index === history.length - 1));
   return {
+    cLoans: third && valid ? history : [],
     lang: ["it", "zh-Hans"].includes(params.get("lang")) ? params.get("lang") : "en",
     returned: params.get("loan") === "closed",
-    third: params.get("copies") === "3",
+    third,
   };
 }
 
+const FIRST_C_LOAN = 18;
+
+export function changeCopyCLoan(state, action) {
+  if (!state.third) throw new Error("Copy C must exist");
+  const history = state.cLoans;
+  const active = history[history.length - 1] === "open";
+  if (action === "lend") {
+    if (active) return {outcome:"alreadyOpen", number:FIRST_C_LOAN + history.length - 1};
+    history.push("open");
+    return {outcome:"lent", number:FIRST_C_LOAN + history.length - 1};
+  }
+  if (action !== "return" || !active) throw new Error("An open loan is required for a return");
+  history[history.length - 1] = "closed";
+  return {outcome:"returned", number:FIRST_C_LOAN + history.length - 1};
+}
+
 export const words = {
-  en: {title:"The Secret Garden", copy:"Copy", loan:"Loan 17", open:"open", closed:"closed", free:"Available", out:"On loan", titleInfo:"One title shared by all its physical copies.", itemInfo:"Physical copy of The Secret Garden.", loanInfo:"Loan 17 records the borrowing of copy A."},
-  it: {title:"Il giardino segreto", copy:"Copia", loan:"Prestito 17", open:"aperto", closed:"chiuso", free:"Disponibile", out:"In prestito", titleInfo:"Un titolo condiviso dalle copie fisiche del libro.", itemInfo:"Copia fisica del Giardino segreto.", loanInfo:"Il prestito 17 registra il ritiro della copia A."},
-  "zh-Hans": {title:"秘密花园", copy:"副本", loan:"借阅记录 17", open:"借出", closed:"已归还", free:"可借", out:"已借出", titleInfo:"所有实体副本共享同一个书名。", itemInfo:"《秘密花园》的一册实体书。", loanInfo:"借阅记录 17 对应副本 A。"},
+  en: {title:"The Secret Garden", copy:"Copy", loan:"Loan", open:"open", closed:"closed", free:"Available", out:"On loan", titleInfo:"One title shared by all its physical copies.", itemInfo:"Physical copy of The Secret Garden.", loanInfo:"Physical copy for this loan"},
+  it: {title:"Il giardino segreto", copy:"Copia", loan:"Prestito", open:"aperto", closed:"chiuso", free:"Disponibile", out:"In prestito", titleInfo:"Un titolo condiviso dalle copie fisiche del libro.", itemInfo:"Copia fisica del Giardino segreto.", loanInfo:"Copia fisica associata al prestito"},
+  "zh-Hans": {title:"秘密花园", copy:"副本", loan:"借阅记录", open:"借出", closed:"已归还", free:"可借", out:"已借出", titleInfo:"所有实体副本共享同一个书名。", itemInfo:"《秘密花园》的一册实体书。", loanInfo:"此记录对应的副本"},
 };
 
-export function buildLibrary(seed, {lang, returned, third}) {
+export function buildLibrary(seed, {lang, returned, third, cLoans = []}) {
   const w = words[lang];
   const model = structuredClone(seed);
   model.domain = "library-lesson";
@@ -23,17 +44,25 @@ export function buildLibrary(seed, {lang, returned, third}) {
   const add = (id, label, definition) => items.push({id, kind:"concept", label, definition, owner:model.owner});
   const link = (source, target) => edges.push({source, predicate:"dependsOn", target});
   add("secret-garden", w.title, w.titleInfo);
+  const unavailable = new Set();
+  if (!returned) unavailable.add("A");
+  if (cLoans.includes("open")) unavailable.add("C");
   const copies = (third ? ["A","B","C"] : ["A","B"]).map(letter => {
     const id = "copy-" + letter.toLowerCase();
-    const available = letter !== "A" || returned;
+    const available = !unavailable.has(letter);
     const label = w.copy + " " + letter;
     add(id, label, w.itemInfo + " " + (available ? w.free : w.out) + ".");
     link(id, "secret-garden");
     return {id, label, available};
   });
-  const state = returned ? w.closed : w.open;
-  add("loan-17", w.loan + " · " + state, w.loanInfo + " " + state + ".");
-  link("loan-17", "copy-a");
+  function addLoan(number, letter, status) {
+    const id = "loan-" + number;
+    const label = w.loan + " " + number + " · " + w[status];
+    add(id, label, w.loanInfo + " · " + w.copy + " " + letter);
+    link(id, "copy-" + letter.toLowerCase());
+  }
+  addLoan(17, "A", returned ? "closed" : "open");
+  if (third) cLoans.forEach((status, index) => addLoan(FIRST_C_LOAN + index, "C", status));
 
   // Keep the original synthetic lending control, evidence and its allow/hold checks.
   model.nodes.push(...items);

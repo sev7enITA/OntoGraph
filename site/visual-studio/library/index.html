@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Library · OnToGraPh Studio</title>
-<link rel="stylesheet" href="./library.css"><script type="module" src="./library.js"></script></head>
+<link rel="stylesheet" href="./library.css"><script type="module" src="./library.js?v=circulation-1"></script></head>
 <body><main><header><span>OnToGraPh Studio</span><h1 id="heading">Library</h1><p id="intro"></p></header>
 <p id="error" role="alert"></p>
 <div id="workspace" hidden>
@@ -11,6 +11,9 @@
 <section aria-labelledby="inventory-title"><h2 id="inventory-title">Copies available to lend</h2>
 <p id="summary" role="status"></p><ul id="copies"></ul>
 <button id="add" type="button"></button><button id="return" type="button"></button>
+<div id="c-actions" hidden><p id="c-hint"></p>
+<button id="lend-c" type="button"></button><button id="return-c" type="button"></button>
+<p id="loan-feedback" role="status" aria-atomic="true"></p></div>
 </section>
 <footer><button id="download" type="button"></button><a id="editor" hidden></a><p id="export-help"></p></footer>
 </div><noscript>Enable JavaScript to edit the library graph. Attiva JavaScript per modificare il grafo. 请启用 JavaScript 编辑图谱。</noscript>

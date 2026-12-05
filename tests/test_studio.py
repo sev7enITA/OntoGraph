@@ -85,6 +85,41 @@ class StudioTests(unittest.TestCase):
             self.assertEqual([e["target"] for e in model["edges"] if e["source"] == "copy-c"],
                              ["secret-garden"] if third else [])
 
+    @unittest.skipUnless(shutil.which("node"), "JavaScript runtime required for catalogue exercise")
+    def test_copy_c_circulation_and_duplicate_refusal(self):
+        root = Path(__file__).resolve().parents[1]
+        script = """
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const source = fs.readFileSync('site/visual-studio/library/model.js').toString('base64');
+          const {libraryOptions, buildLibrary, changeCopyCLoan} = await import('data:text/javascript;base64,' + source);
+          const seed = JSON.parse(fs.readFileSync('site/guide/personal-library.json'));
+          const state = libraryOptions('?copies=3');
+          const snapshot = () => buildLibrary(seed, state).model;
+          const states = [snapshot()];
+          assert.deepEqual(changeCopyCLoan(state, 'lend'), {outcome:'lent', number:18});
+          states.push(snapshot());
+          assert.deepEqual(changeCopyCLoan(state, 'lend'), {outcome:'alreadyOpen', number:18});
+          assert.deepEqual(snapshot(), states[1]);
+          assert.deepEqual(changeCopyCLoan(state, 'return'), {outcome:'returned', number:18});
+          states.push(snapshot());
+          assert.deepEqual(changeCopyCLoan(state, 'lend'), {outcome:'lent', number:19});
+          states.push(snapshot());
+          assert.deepEqual(libraryOptions('?copies=3&cLoan=closed&cLoan=open'), state);
+          assert.deepEqual(libraryOptions('?copies=2&cLoan=open').cLoans, []);
+          assert.deepEqual(libraryOptions('?copies=3&cLoan=open&cLoan=open').cLoans, []);
+          console.log(JSON.stringify(states));
+        """
+        raw = subprocess.check_output(["node", "--input-type=module", "-e", script], cwd=root)
+        for model, loans, decision in zip(json.loads(raw), [[], [18], [18], [18, 19]],
+                                          ["allow", "hold", "allow", "hold"]):
+            validate(model)
+            linked = [e["source"] for e in model["edges"] if e["target"] == "copy-c"]
+            self.assertEqual(linked, [f"loan-{n}" for n in loans])
+            probes = {p["id"]: p["expected"] for p in model["probes"]}
+            self.assertEqual(probes["lend-copy-c"], decision)
+            self.assertEqual(probes["lend-copy-a"], "hold")
+
     def test_sql_context_matches_adapter_and_rejects_stale_or_tampered_bundles(self):
         from examples.sql_benchmark.pilot import release_pair
         from ontograph.sql_context import project_sql_context
