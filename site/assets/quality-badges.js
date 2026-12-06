@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 (() => {
   const badges = document.querySelector('[data-quality-badges]');
   if (!badges) return;

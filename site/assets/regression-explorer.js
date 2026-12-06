@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 // Both the public research page and the standalone workbench read the published graph.
 export function createRegressionExplorer({selector, detail, isChinese, loadGraph, csvUrl, initialCase}) {
   const t = (en, zh) => isChinese() ? zh : en;

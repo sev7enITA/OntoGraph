@@ -1,3 +1,5 @@
+/* SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+ * SPDX-License-Identifier: MIT */
 .topic-masthead { border-bottom: 1px solid var(--line); }
 .topic-masthead-inner {
   display: flex;
