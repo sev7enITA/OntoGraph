@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 import {assertionForm} from "./assertions.js";
 // Relationship assessments belong to the release draft. The Python engine computes every path.
 export function createWeights({$, el, field, option, call, openDialog, change, select, render,

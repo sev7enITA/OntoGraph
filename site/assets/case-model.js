@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 // Bilingual signals are suggestions. Keep the user's excerpt as unconfirmed evidence.
 const categories = {
   record: ['Business objects', '业务对象'], event: ['Events', '事件'],

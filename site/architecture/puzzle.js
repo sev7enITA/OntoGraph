@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 'use strict';
 const el = id => document.getElementById(id);
 let zh = new URLSearchParams(location.search).get('lang') === 'zh-Hans';

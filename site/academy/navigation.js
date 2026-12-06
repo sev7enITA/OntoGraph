@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 (() => {
   const fallback = document.querySelector('[data-academy-navigation]');
   if (!fallback) return;
