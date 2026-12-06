@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 import unittest
 
 from examples.sql_benchmark.bird_first_sql import first_sql_guidance

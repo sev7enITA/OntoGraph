@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Regression tests for the benchmark's treatment and paired-score boundaries."""
 
 import logging
