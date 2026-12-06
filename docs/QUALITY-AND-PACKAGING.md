@@ -34,6 +34,10 @@ installed/bin/python -m ontograph demo
 installed/bin/python -m ontograph studio
 ```
 
+## Upgrade an installed engine
+
+Record the installed version, verify the replacement release signatures and save local registry and draft backups before upgrading. An existing virtual environment can install the new wheel with `python -m pip install --no-deps --upgrade FILE.whl`. Run `python -m ontograph validate` on a synthetic fixture and try the documented Studio entry points before using the upgraded environment with existing data. Keep the prior wheel and restore only a compatible backup when rolling back. Check the changelog and supported interface notes for format changes.
+
 ## Verify a reproducible build
 
 Use a clean checkout of the exact full commit, Python 3.13, uv 0.13.7 and the locked quality group. The build timestamp comes from the source commit. The `reproduce-package` job installs the locked tools on a second Ubuntu 24.04 runner and rebuilds the wheel and source archive. It compares all files byte for byte with `python-candidate` and publishes `reproducible-package-sha256` in the same run.
@@ -53,7 +57,7 @@ for file in candidate/*; do
 done
 ```
 
-The workflow ends after candidate verification. A public release or mirror needs its own distribution decision. For a mirror, compare the downloaded bytes with the attested subject. Existing SourceForge downloads and research tags have their own history.
+The workflow ends after candidate verification. The release owner signs the approved package files and verifies the public downloads using the [release verification procedure](RELEASE-VERIFICATION.md). Existing SourceForge snapshots and research tags have their own history.
 
 ## Dependency and security maintenance
 
@@ -65,7 +69,7 @@ The installed-wheel checks exercise the CLI, API and both Studio views under Pyt
 
 ## Release evidence and retention
 
-GitHub retains workflow artifacts for 90 days under the current repository setting. Before distributing a release, the release maintainer retains the wheel and source archive, SHA-256 sums, verification JSON, workflow URL, source SHA and an independently stored copy of the signed attestation. Validate the downloaded bytes at each mirror. The current public evidence refers to a CI candidate.
+GitHub retains workflow artifacts for 90 days under the current repository setting. Before distributing a release, the release maintainer retains the wheel and source archive, SHA-256 sums, verification JSON, workflow URL, source SHA and an independently stored copy of the signed attestation. Validate the downloaded bytes at each mirror. Keep the released files and their detached signatures available through both distribution channels.
 
 For a release, the designated signer creates an annotated, signed version tag on the attested main commit. Verify the signer's registered identity and tag locally (`git verify-tag TAG`) before publishing. The version-tag workflow waits for the byte comparison and the instrumented offline installs. It checks GitHub's signature verification, the target commit and pre-existing main attestations for the rebuilt files. On rotation, register and verify the replacement key with the release owner before retiring the old key. Preserve the verification records for earlier releases.
 
