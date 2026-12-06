@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 // Synthetic Aurora 21 scenario for the OnToGraPh reference implementation.
 const SEED = {
   "model": {
