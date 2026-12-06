@@ -2,6 +2,10 @@
 
 For a documentation correction, identify the page, the step you followed and the expected result. For a behaviour change, include a small synthetic example and the command or Studio action that reproduces it. Remove real records, customer identifiers, API keys and registry credentials from shared examples.
 
+Read the [code of conduct](CODE_OF_CONDUCT.md) and [governance model](GOVERNANCE.md). Major new functionality requires automated tests in the same change. A bug fix should include a regression test that fails on the previous behavior when it can be reproduced safely.
+
+Follow the configured [Ruff rules and formatting](pyproject.toml) for Python. Use clear names and explicit validation in JavaScript and PHP. Keep existing module and browser contracts, run `node --check` or `php -l` for edited files, and exercise the applicable browser or PHP tests. Document any necessary deviation in the pull request.
+
 ## Run the reference checks
 
 From the checkout root, with Python 3.10 or later:

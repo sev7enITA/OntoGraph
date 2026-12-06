@@ -38,6 +38,8 @@ The Quality Gate assesses new code. Coverage measures the Python engine. The bad
 
 [Project website](https://openontograph.org/) · [简体中文](https://openontograph.org/zh/) · [Wiki](https://github.com/sev7enITA/OntoGraph/wiki) · [Market and standards](docs/wiki/MARKET-AND-STANDARDS.md) · [Issues](https://github.com/sev7enITA/OntoGraph/issues)
 
+[Governance](GOVERNANCE.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Roadmap](ROADMAP.md) · [Release verification](docs/RELEASE-VERIFICATION.md)
+
 ## Start here
 
 [OnToGraPh Academy](https://openontograph.org/academy/) · [简体中文](https://openontograph.org/zh/academy/) · [Italiano](https://openontograph.org/academy/it/). Learn to check AI answers, understand ontologies and trace an agent’s decision with the library example.

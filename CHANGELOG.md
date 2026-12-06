@@ -1,5 +1,9 @@
 # OnToGraPh changelog
 
+## 0.1.0 · First signed Python engine release
+
+The distribution provides the offline Python and SQLite reference engine, the local Process Modeler and Semantic Studio, the verified SQL glossary projection, and a synthetic governance replay. It includes a reproducible source archive and wheel for Python 3.10 or later. Use the [verification instructions](docs/RELEASE-VERIFICATION.md) before installation and consult the [quick start](QUICKSTART.md) for the reference checks.
+
 ## 2026-12-06 · OnToGraPh Academy
 
 The [Academy](https://openontograph.org/academy/) brings together a first AI answer check, the ontology primer, a lesson on governing AI decisions and a hands-on Studio exercise. All four steps are available in English, Simplified Chinese and Italian.
