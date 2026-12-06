@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Package an allowlist of public captures or verify a WBS evidence ZIP offline."""
 import argparse
 import json

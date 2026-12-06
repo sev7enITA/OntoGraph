@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Synthetic order-to-cash warehouse and two reviewed semantic releases."""
 
 import random

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Recheck a recorded pilot, accepting bare SELECT or WITH as a sensitivity check."""
 
 import argparse

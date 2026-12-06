@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Run from the checkout with python -m examples.wbs_pilot.run <new-evidence-directory>."""
 import argparse
 import json

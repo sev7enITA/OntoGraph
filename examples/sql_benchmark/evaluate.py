@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Execute model SQL on read-only warehouse snapshots and compare result bags."""
 
 import sqlite3
