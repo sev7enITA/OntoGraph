@@ -126,6 +126,69 @@
   </url>
   <url><loc>https://openontograph.org/visual-studio/</loc><xhtml:link rel="alternate" hreflang="en" href="https://openontograph.org/visual-studio/"/><xhtml:link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/visual-studio/"/></url>
   <url><loc>https://openontograph.org/zh/visual-studio/</loc><xhtml:link rel="alternate" hreflang="en" href="https://openontograph.org/visual-studio/"/><xhtml:link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/visual-studio/"/></url>
+  <url>
+    <loc>https://openontograph.org/academy/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openontograph.org/academy/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/academy/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://openontograph.org/academy/it/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openontograph.org/academy/" />
+  </url>
+  <url>
+    <loc>https://openontograph.org/zh/academy/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openontograph.org/academy/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/academy/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://openontograph.org/academy/it/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openontograph.org/academy/" />
+  </url>
+  <url>
+    <loc>https://openontograph.org/academy/it/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openontograph.org/academy/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/academy/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://openontograph.org/academy/it/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openontograph.org/academy/" />
+  </url>
+  <url>
+    <loc>https://openontograph.org/academy/check-ai/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openontograph.org/academy/check-ai/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/academy/check-ai/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://openontograph.org/academy/it/check-ai/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openontograph.org/academy/check-ai/" />
+  </url>
+  <url>
+    <loc>https://openontograph.org/zh/academy/check-ai/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openontograph.org/academy/check-ai/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/academy/check-ai/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://openontograph.org/academy/it/check-ai/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openontograph.org/academy/check-ai/" />
+  </url>
+  <url>
+    <loc>https://openontograph.org/academy/it/check-ai/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openontograph.org/academy/check-ai/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/academy/check-ai/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://openontograph.org/academy/it/check-ai/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openontograph.org/academy/check-ai/" />
+  </url>
+  <url>
+    <loc>https://openontograph.org/academy/govern-ai/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openontograph.org/academy/govern-ai/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/academy/govern-ai/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://openontograph.org/academy/it/govern-ai/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openontograph.org/academy/govern-ai/" />
+  </url>
+  <url>
+    <loc>https://openontograph.org/zh/academy/govern-ai/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openontograph.org/academy/govern-ai/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/academy/govern-ai/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://openontograph.org/academy/it/govern-ai/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openontograph.org/academy/govern-ai/" />
+  </url>
+  <url>
+    <loc>https://openontograph.org/academy/it/govern-ai/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openontograph.org/academy/govern-ai/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/academy/govern-ai/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://openontograph.org/academy/it/govern-ai/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openontograph.org/academy/govern-ai/" />
+  </url>
   <!-- topics:start -->
   <url><loc>https://openontograph.org/explore/</loc><xhtml:link rel="alternate" hreflang="en" href="https://openontograph.org/explore/"/><xhtml:link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/explore/"/><xhtml:link rel="alternate" hreflang="x-default" href="https://openontograph.org/explore/"/></url>
   <url><loc>https://openontograph.org/zh/explore/</loc><xhtml:link rel="alternate" hreflang="en" href="https://openontograph.org/explore/"/><xhtml:link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/explore/"/><xhtml:link rel="alternate" hreflang="x-default" href="https://openontograph.org/explore/"/></url>
