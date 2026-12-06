@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """One paid final submission grounded in the current request and the agent's own observations."""
 import json
 import re

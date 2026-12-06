@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Screen BIRD-Interact result-mismatch feedback from a shared first proposal."""
 
 import argparse

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Fresh Qwen candidate for BIRD Query. Only charged observations enter a prompt."""
 
 import json

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Research policy for one budgeted PostgreSQL output-type check after a rejected result."""
 
 from .bird_gpu_candidate import run_candidate

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Serve the budgeted OnToGraPh Query candidate to the BIRD a-Interact orchestrator."""
 
 import argparse
