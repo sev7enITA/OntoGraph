@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 const KINDS = {
   concept: "Concept", class: "Class", field: "Field", process: "Process",
   control: "Control", contract: "Contract", application: "Application"

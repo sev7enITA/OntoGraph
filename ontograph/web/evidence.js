@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 const PHASES = [
   ["baseline", "Baseline"],
   ["drift", "New rule"],

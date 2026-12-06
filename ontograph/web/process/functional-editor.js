@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 // Functional modelling workspace. Graph state is explicit and stored in the census.
 const DGFunctionalEditor = (() => {
   const G = DGFunctionalGraph, host = $('#functional-editor');
