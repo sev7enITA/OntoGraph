@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Build a bounded final SQL request from the question and paid BIRD observations."""
 
 import ast

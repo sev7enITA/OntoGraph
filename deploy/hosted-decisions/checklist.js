@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 const CASES = {
   'journey-personal-library': {
     title: ['Personal library checklist', '个人图书库核验清单'],

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 // Personal case models use ordinary release nodes and edges so edits survive export.
 export function renderCaseReview(model,{t,editable,apply}) {
   const box=document.getElementById('personal-review');

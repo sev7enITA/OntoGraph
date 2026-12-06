@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 set -euo pipefail
 tool_dir="$HOME/.local/share/ontograph-tools"
 python3 -m venv "$tool_dir"

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Recover a previously executed Phase 1 answer when the agent would end without SQL."""
 import re
 

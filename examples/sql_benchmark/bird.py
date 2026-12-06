@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Freeze BIRD metadata and generate paired SQL for the three common-generator arms."""
 
 import argparse

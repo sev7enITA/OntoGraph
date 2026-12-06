@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Revision-scoped checklist progress and synthetic reference checks."""
 from datetime import datetime, timezone
 import json

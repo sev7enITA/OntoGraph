@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Exercise a fresh synthetic customer workspace through the public offline CLI."""
 
 import argparse

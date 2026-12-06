@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Add the authenticated decision workspace to an existing OnToGraPh PHP gateway."""
 import sys
 from pathlib import Path

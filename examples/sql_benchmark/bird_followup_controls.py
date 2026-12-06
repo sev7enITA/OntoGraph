@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Add symmetric SQLite repair controls from the frozen Spider first attempts."""
 
 import argparse

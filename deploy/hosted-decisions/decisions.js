@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 import {assertionForm} from './assertions.js';
 import {renderCaseReview} from './case-review.js';
 import {mountChecklist} from './checklist.js';

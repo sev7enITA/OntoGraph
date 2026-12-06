@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Inspect output types once through the paid BIRD tool before the first submitted query."""
 
 import argparse

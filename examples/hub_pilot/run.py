@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Run the optional PolicyWatcher -> OnToGraPh -> PALO review-routing pilot."""
 
 import argparse

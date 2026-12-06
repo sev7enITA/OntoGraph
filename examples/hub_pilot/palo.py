@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Optional pilot receiver. Run from the repository root with -m examples.hub_pilot.palo."""
 
 import argparse

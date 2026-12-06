@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Plan, clarify and submit SQL with explicit field mappings and the stock BIRD coin costs."""
 import json
 

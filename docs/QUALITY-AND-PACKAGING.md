@@ -12,10 +12,11 @@ uv sync --locked --only-group quality --python 3.13
 .venv/bin/ruff format --check ontograph/sql_context.py tools/check_{architecture,install,site_contracts}.py tools/run_quality_suite.py
 .venv/bin/mypy
 .venv/bin/python tools/check_architecture.py
+.venv/bin/python tools/check_source_notices.py
 .venv/bin/python tools/check_site_contracts.py
 .venv/bin/coverage run -m tools.run_quality_suite
 .venv/bin/coverage report
-.venv/bin/python -m build --no-isolation
+SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) .venv/bin/python -m build --no-isolation
 ```
 
 Ruff checks syntax, imports and selected correctness errors across first-party Python. Format checking and type checking start with the listed files and the documented SQL projection. The quality suite installs SQLGlot and permits only the two named native skips. OPA and WBS run in their own jobs. PRs exercise the OPA pilot. The registry restricts receipt imports to its approved events and branch.
@@ -33,9 +34,15 @@ installed/bin/python -m ontograph demo
 installed/bin/python -m ontograph studio
 ```
 
+## Verify a reproducible build
+
+Use a clean checkout of the exact full commit, Python 3.13, uv 0.13.7 and the locked quality group. The build timestamp comes from the source commit. The `reproduce-package` job installs the locked tools on a second Ubuntu 24.04 runner and rebuilds the wheel and source archive. It compares all files byte for byte with `python-candidate` and publishes `reproducible-package-sha256` in the same run.
+
+To verify independently, run the same locked build from your own clean checkout and compare its two SHA-256 digests with that manifest. Record the full commit, runner or OS, Python version, both digests and any differences. Retain the report alongside the candidate's provenance.
+
 ## Verify a candidate
 
-The `python-candidate` workflow artifact holds the wheel and source archive. After both offline install jobs pass on main, GitHub signs provenance for those exact files. Record the full main commit from the run independently. Download the artifact to an empty directory and verify both subjects:
+The `python-candidate` workflow artifact holds the wheel and source archive. After both offline install jobs and the second-runner rebuild pass on main, GitHub signs provenance for those exact files. Record the full main commit from the run independently. Download the artifact to an empty directory and verify both subjects:
 
 ```sh
 gh run download "$RUN_ID" -R sev7enITA/OntoGraph -n python-candidate -D candidate
@@ -52,10 +59,14 @@ The workflow ends after candidate verification. A public release or mirror needs
 
 Dependabot tracks GitHub Actions, the uv lockfile and the research-room browser dependency weekly. Dependency review evaluates high and critical findings introduced by PRs. CodeQL uses GitHub's default setup for Python, JavaScript/TypeScript and Actions. PHP gets a syntax check and requires separate gateway review. The CI maintainer reviews pinned OPA, runner software and the versions and license files of vendored browser libraries. These inputs have update paths outside the Python lock. Runtime dependencies remain empty.
 
+## Runtime checks before release
+
+The installed-wheel checks exercise the CLI, API and both Studio views under Python development mode on 3.10 and 3.13. Development mode adds runtime checks and diagnostic output. Resource warnings are treated as errors for the check and its CLI subprocesses. Coverage tracing, the browser checks and the hosted PHP tests run before the package is built. Keep the two installed-wheel logs with the attestations for each major release candidate, including candidates that are later withdrawn.
+
 ## Release evidence and retention
 
 GitHub retains workflow artifacts for 90 days under the current repository setting. Before distributing a release, the release maintainer retains the wheel and source archive, SHA-256 sums, verification JSON, workflow URL, source SHA and an independently stored copy of the signed attestation. Validate the downloaded bytes at each mirror. The current public evidence refers to a CI candidate.
 
-For a release, the designated signer creates an annotated, signed version tag on the attested main commit. Verify the signer's registered identity and tag locally (`git verify-tag TAG`) before publishing. The version-tag workflow checks GitHub's signature verification, the target commit and pre-existing main attestations for the rebuilt files. On rotation, register and verify the replacement key with the release owner before retiring the old key. Preserve the verification records for earlier releases.
+For a release, the designated signer creates an annotated, signed version tag on the attested main commit. Verify the signer's registered identity and tag locally (`git verify-tag TAG`) before publishing. The version-tag workflow waits for the byte comparison and the instrumented offline installs. It checks GitHub's signature verification, the target commit and pre-existing main attestations for the rebuilt files. On rotation, register and verify the replacement key with the release owner before retiring the old key. Preserve the verification records for earlier releases.
 
 The quality environment also runs weekly. Only trusted main pushes cache locked quality dependencies. PRs exercise fresh installs. To reproduce the editor environment, open this checkout with Dev Containers and use its post-create command. CI exercises that command as the container user when its definition changes. Native WBS and OPA have dedicated workflows.

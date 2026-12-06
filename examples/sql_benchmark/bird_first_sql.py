@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """First-submission policy layered on the deposited BIRD Query adapter."""
 
 import argparse
