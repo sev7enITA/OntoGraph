@@ -157,6 +157,53 @@ class StudioTests(unittest.TestCase):
                           if e["source"].startswith("reader-")],
                          [("reader-anna", "loan-18"), ("reader-luca", "loan-19"), ("reader-anna", "loan-20")])
 
+    @unittest.skipUnless(shutil.which("node"), "JavaScript runtime required for catalogue exercise")
+    def test_library_reservation_grants_exclusive_pickup_and_preserves_history(self):
+        script = """
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const source = fs.readFileSync('site/visual-studio/library/model.js').toString('base64');
+          const {libraryOptions, buildLibrary, changeCopyCLoan, reserveCopyC, reservationTokens} =
+            await import('data:text/javascript;base64,' + source);
+          const seed = JSON.parse(fs.readFileSync('site/guide/personal-library.json'));
+          const state = libraryOptions('?copies=3&cLoan=open.anna');
+          const graph = () => buildLibrary(seed, state);
+          assert.equal(reserveCopyC(state,'anna').outcome,'ownLoan');
+          assert.equal(reserveCopyC(state,'luca').outcome,'reserved');
+          const waiting = graph();
+          assert.equal(reserveCopyC(state,'sara').outcome,'alreadyReserved');
+          assert.deepEqual(graph(),waiting);
+          assert.equal(changeCopyCLoan(state,'lend','luca').outcome,'alreadyOpen');
+          changeCopyCLoan(state,'return');
+          const ready = graph();
+          assert.equal(ready.ready.reader,'luca');
+          assert.equal(changeCopyCLoan(state,'lend','sara').outcome,'priority');
+          assert.deepEqual(graph(),ready);
+          assert.deepEqual(state,libraryOptions('?copies=3&cLoan=closed.anna&hold=18.luca'));
+          assert.equal(changeCopyCLoan(state,'lend','luca').outcome,'lent');
+          const collected = graph();
+          assert.deepEqual(collected.holds,[{number:18,reader:'luca',status:'fulfilled'}]);
+          assert.equal(reserveCopyC(state,'sara').outcome,'reserved');
+          assert.deepEqual(reservationTokens(state),['18.luca','19.sara']);
+          changeCopyCLoan(state,'return');
+          assert.equal(changeCopyCLoan(state,'lend','luca').outcome,'priority');
+          assert.equal(changeCopyCLoan(state,'lend','sara').outcome,'lent');
+          assert.deepEqual(graph().holds.map(h=>h.status),['fulfilled','fulfilled']);
+          console.log(JSON.stringify([waiting.model,ready.model,collected.model,graph().model]));
+        """
+        raw = subprocess.check_output(["node", "--input-type=module", "-e", script],
+                                      cwd=Path(__file__).resolve().parents[1])
+        waiting, ready, collected, second = [validate(doc) for doc in json.loads(raw)]
+        for doc, decision in ((waiting, "hold"), (ready, "allow")):
+            probes = {p["id"]: p for p in doc["probes"]}
+            self.assertEqual(probes["pickup-c-luca"]["expected"], decision)
+            self.assertEqual(probes["pickup-c-sara"]["expected"], "hold")
+            self.assertEqual(probes["lend-copy-c"]["expected"], "hold")
+        for doc in (collected, second):
+            edges = {(e["source"], e["target"]) for e in doc["edges"]}
+            self.assertTrue({("reader-luca", "reservation-18"), ("reservation-18", "loan-18"),
+                             ("reservation-18", "copy-c"), ("loan-19", "reservation-18")} <= edges)
+
     def test_sql_context_matches_adapter_and_rejects_stale_or_tampered_bundles(self):
         from examples.sql_benchmark.pilot import release_pair
         from ontograph.sql_context import project_sql_context

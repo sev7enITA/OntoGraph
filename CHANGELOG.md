@@ -1,5 +1,9 @@
 # OnToGraPh changelog
 
+## 2026-12-06 · Reserve copy C for pickup
+
+Readers can reserve copy C during an open loan. The Studio graph follows the reservation through return and pickup, explains competing requests and exports the reader-specific checks.
+
 ## 2026-12-05 · Readers in the library graph
 
 The Studio library connects each named reader to their loan record. The exercise explains why a second reader must wait and preserves both records after a return and a new loan. Historical scenarios with anonymous loans remain readable.
