@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Library · OnToGraPh Studio</title>
-<link rel="stylesheet" href="./library.css"><script type="module" src="./library.js?v=readers-1"></script></head>
+<link rel="stylesheet" href="./library.css"><script type="module" src="./library.js?v=reservations-1"></script></head>
 <body><main><header><span>OnToGraPh Studio</span><h1 id="heading">Library</h1><p id="intro"></p></header>
 <p id="error" role="alert"></p>
 <div id="workspace" hidden>
@@ -13,8 +13,9 @@
 <button id="add" type="button"></button><button id="return" type="button"></button>
 <div id="c-actions" hidden><p id="c-hint"></p>
 <label for="reader" id="reader-label">Reader</label> <select id="reader"></select>
-<button id="lend-c" type="button"></button><button id="return-c" type="button"></button>
+<button id="lend-c" type="button"></button><button id="reserve-c" type="button"></button><button id="return-c" type="button"></button>
 <p id="loan-feedback" role="status" aria-atomic="true"></p>
+<section id="hold-history" hidden aria-labelledby="hold-title"><h3 id="hold-title">Reservations for copy C</h3><ul id="hold-list"></ul></section>
 <section id="c-history" hidden aria-labelledby="history-title"><h3 id="history-title">Copy C loan history</h3><ol id="history-list"></ol></section></div>
 </section>
 <footer><button id="download" type="button"></button><a id="editor" hidden></a><p id="export-help"></p></footer>
