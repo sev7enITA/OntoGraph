@@ -13,6 +13,26 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-dffb78?labelColor=101419)](#run-the-engine-and-studio)
 [![Project site](https://img.shields.io/badge/Website-openontograph.org-dffb78?labelColor=101419)](https://openontograph.org/)
 
+<details>
+<summary>SonarQube project metrics</summary>
+
+The Quality Gate assesses new code. The badges below summarize the whole project.
+
+[![SonarQube reliability rating](https://sonarcloud.io/api/project_badges/measure?project=sev7enITA_OntoGraph&metric=reliability_rating)](https://sonarcloud.io/component_measures?id=sev7enITA_OntoGraph&metric=reliability_rating)
+[![SonarQube maintainability rating](https://sonarcloud.io/api/project_badges/measure?project=sev7enITA_OntoGraph&metric=sqale_rating)](https://sonarcloud.io/component_measures?id=sev7enITA_OntoGraph&metric=sqale_rating)
+[![SonarQube duplicated lines across the project](https://sonarcloud.io/api/project_badges/measure?project=sev7enITA_OntoGraph&metric=duplicated_lines_density)](https://sonarcloud.io/component_measures?id=sev7enITA_OntoGraph&metric=duplicated_lines_density)
+[![SonarQube security issues](https://sonarcloud.io/api/project_badges/measure?project=sev7enITA_OntoGraph&metric=software_quality_security_issues)](https://sonarcloud.io/component_measures?id=sev7enITA_OntoGraph&metric=software_quality_security_issues)
+[![SonarQube reliability issues](https://sonarcloud.io/api/project_badges/measure?project=sev7enITA_OntoGraph&metric=software_quality_reliability_issues)](https://sonarcloud.io/component_measures?id=sev7enITA_OntoGraph&metric=software_quality_reliability_issues)
+[![SonarQube maintainability issues](https://sonarcloud.io/api/project_badges/measure?project=sev7enITA_OntoGraph&metric=software_quality_maintainability_issues)](https://sonarcloud.io/component_measures?id=sev7enITA_OntoGraph&metric=software_quality_maintainability_issues)
+[![SonarQube vulnerabilities](https://sonarcloud.io/api/project_badges/measure?project=sev7enITA_OntoGraph&metric=vulnerabilities)](https://sonarcloud.io/component_measures?id=sev7enITA_OntoGraph&metric=vulnerabilities)
+[![SonarQube bugs](https://sonarcloud.io/api/project_badges/measure?project=sev7enITA_OntoGraph&metric=bugs)](https://sonarcloud.io/component_measures?id=sev7enITA_OntoGraph&metric=bugs)
+[![SonarQube code smells](https://sonarcloud.io/api/project_badges/measure?project=sev7enITA_OntoGraph&metric=code_smells)](https://sonarcloud.io/component_measures?id=sev7enITA_OntoGraph&metric=code_smells)
+[![SonarQube technical debt](https://sonarcloud.io/api/project_badges/measure?project=sev7enITA_OntoGraph&metric=sqale_index)](https://sonarcloud.io/component_measures?id=sev7enITA_OntoGraph&metric=sqale_index)
+[![SonarQube lines of code](https://sonarcloud.io/api/project_badges/measure?project=sev7enITA_OntoGraph&metric=ncloc)](https://sonarcloud.io/component_measures?id=sev7enITA_OntoGraph&metric=ncloc)
+[![Scanned on SonarQube Cloud](https://sonarcloud.io/images/project_badges/sonarcloud-orange.svg)](https://sonarcloud.io/dashboard?id=sev7enITA_OntoGraph)
+
+</details>
+
 **OnToGraPh is an independent open-source framework for semantic governance.** It began as the shared ontology layer for PALO Framework and PolicyWatcher. It connects dictionaries, taxonomies and ontology relationships to versioned rules, human approval and tests of downstream behavior. A data steward can trace a field back to its source, a reviewer can decide whether a rule should be released, and an operator can see which applications actually applied it.
 
 [Project website](https://openontograph.org/) · [简体中文](https://openontograph.org/zh/) · [Wiki](https://github.com/sev7enITA/OntoGraph/wiki) · [Market and standards](docs/wiki/MARKET-AND-STANDARDS.md) · [Issues](https://github.com/sev7enITA/OntoGraph/issues)
