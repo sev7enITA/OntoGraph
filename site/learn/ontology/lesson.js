@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 const exercise = document.querySelector('[data-loan-example]');
 const control = exercise.querySelector('button');
 const status = exercise.querySelector('[role="status"]');

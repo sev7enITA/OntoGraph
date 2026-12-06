@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Start the research candidate built from the deposited BIRD first-submission adapter."""
 import argparse
 import json

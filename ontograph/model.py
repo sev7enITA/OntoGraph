@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Portable release payload, deterministic checks and graph projection."""
 
 import hashlib

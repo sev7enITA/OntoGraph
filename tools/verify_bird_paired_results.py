@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Recompute the Full Query paired sensitivity analysis from public artifacts."""
 
 import argparse

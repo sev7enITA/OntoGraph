@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Regression checks for the release projection and deterministic SQL evaluator."""
 
 import sqlite3

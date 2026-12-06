@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 // Local consumer of the pilot's scoped rule and dictionary. PALO owns signal import.
 const fs = require("node:fs");
 const crypto = require("node:crypto");

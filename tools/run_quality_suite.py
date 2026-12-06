@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Run SQL parser tests and fail on new skips in the quality environment."""
 
 import sys

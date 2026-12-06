@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Synthetic WBS releases with native department-specific meaning and disputed evidence."""
 from ontograph.model import assertion_basis, text_digest
 

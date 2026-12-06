@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 let draft = null;
 try { draft = JSON.parse(localStorage.getItem(PROCESS_DRAFT_KEY) || "null"); } catch (_) {}
 if (draft && Array.isArray(draft.model?.processes) && draft.rules && draft.model.systems && draft.model.owners) {

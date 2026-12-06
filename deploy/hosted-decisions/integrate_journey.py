@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Patch the existing decision gateway's successful login destination for guided cases."""
 import sys
 from pathlib import Path

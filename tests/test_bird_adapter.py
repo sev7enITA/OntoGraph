@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Verify loss-driven SQLite adapter behavior on an independent fixture."""
 
 import sqlite3

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Budgeted Query candidate. The model sees only the request and paid tool replies."""
 
 import json

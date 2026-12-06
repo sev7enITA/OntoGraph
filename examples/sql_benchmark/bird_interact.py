@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Build and serve the OnToGraPh adapter for the BIRD-Interact ADK Query track."""
 
 import argparse

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Bilingual Theory topics for the OnToGraPh site."""
 
 REPOSITORY = "https://github.com/sev7enITA/OntoGraph"

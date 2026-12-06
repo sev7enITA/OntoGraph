@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 // Keep legacy sheet and column names compatible with existing inventories.
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory(require("./functional-graph.js"));

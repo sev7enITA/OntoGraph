@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Local business adapters for Beancount/Beanquery and LibreOffice Calc."""
 import csv
 import hashlib

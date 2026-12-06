@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Public case paths and their links to the nineteen supporting topics."""
 
 CASES = {

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Loopback-only Studio, backed by the reference model and optional local registry."""
 
 import io

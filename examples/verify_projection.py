@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Optional interoperability check with RDFLib, outside the core runtime."""
 
 import json

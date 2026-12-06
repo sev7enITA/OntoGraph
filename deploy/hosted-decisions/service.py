@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Single-request worker for the authenticated hosted relationship workspace."""
 import json
 import os

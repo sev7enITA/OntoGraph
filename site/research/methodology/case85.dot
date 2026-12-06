@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 digraph case85 {
   graph [rankdir=LR, bgcolor="white", pad=.15, nodesep=.22, ranksep=.40]
   node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=12, color="#326969", fillcolor="#e2f1ef", margin=".16,.10"]

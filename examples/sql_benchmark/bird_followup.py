@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Lock a schema-disjoint Spider Dev sample and compare the SQLite adapters."""
 
 import argparse

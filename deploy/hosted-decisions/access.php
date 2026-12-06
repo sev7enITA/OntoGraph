@@ -1,4 +1,6 @@
 <?php
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 declare(strict_types=1);
 
 function decisionCanEdit(array $user): bool {

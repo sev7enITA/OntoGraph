@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Common checkout commands for contributors. Run python dev.py --help."""
 
 import argparse

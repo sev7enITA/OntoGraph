@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Freeze a physical-column projection of NVIDIA's compiled BIRD catalog."""
 
 import argparse

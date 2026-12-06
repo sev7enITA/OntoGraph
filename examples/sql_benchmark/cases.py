@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Frozen pilot questions and gold queries, kept out of model requests."""
 
 from dataclasses import dataclass

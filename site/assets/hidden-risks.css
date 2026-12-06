@@ -1,3 +1,5 @@
+/* SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+ * SPDX-License-Identifier: MIT */
 [data-risk-lab] { scroll-margin-block-start: 1.5rem; }
 [data-risk-controls] fieldset {
   display: grid;

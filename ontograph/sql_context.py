@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Project the SQL glossary from an explicitly pinned OnToGraPh release."""
 
 from collections import defaultdict

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 import {createSQLStudio} from "./sql-studio.js";
 import {createWeights} from "./weights.js";
 import {createGraph} from "./graph.js";

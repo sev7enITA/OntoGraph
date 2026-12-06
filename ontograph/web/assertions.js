@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 // The hosted and standalone workspaces share this form. The engine validates the draft and fingerprints its sources.
 function node(tag, text, attributes = {}) {
   const element = document.createElement(tag);

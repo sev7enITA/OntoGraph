@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 name: Quality and package
 
 on:
@@ -42,6 +44,7 @@ jobs:
           python dev.py doctor
           python tools/build_api_reference.py --check
           python tools/check_architecture.py
+          python tools/check_source_notices.py
           python tools/check_site_contracts.py
           find deploy site/research-room -name '*.php' -print0 | xargs -0 -n1 php -l
           php tests/hosted_access.php
@@ -74,6 +77,8 @@ jobs:
           coverage xml -o out/coverage/coverage.xml
           coverage html -d out/coverage/html
           coverage report --fail-under=88.20
+          jq -e '.totals | (.num_statements > 0 and .covered_lines * 100 >= .num_statements * 90)
+            and (.num_branches > 0 and .covered_branches * 100 >= .num_branches * 80)' out/coverage/coverage.json
       - name: Compare changed engine lines with the PR merge base
         if: github.event_name == 'pull_request'
         env:
@@ -88,7 +93,9 @@ jobs:
           path: out/coverage/
           if-no-files-found: error
       - name: Build the wheel from the source distribution
-        run: python -m build --no-isolation
+        run: |
+          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
+          python -m build --no-isolation
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: python-candidate
@@ -127,6 +134,38 @@ jobs:
         with:
           args: -Dsonar.qualitygate.wait=true
 
+  reproduce-package:
+    needs: quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.13.7'
+          enable-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: python-candidate
+          path: ${{ runner.temp }}/candidate
+      - name: Rebuild without the first runner environment and compare bytes
+        run: |
+          uv sync --locked --only-group quality --python "$(command -v python)"
+          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
+          .venv/bin/python -m build --no-isolation
+          diff -qr "$RUNNER_TEMP/candidate" dist
+          (cd dist && sha256sum -- *) | tee "$RUNNER_TEMP/rebuild-sha256.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reproducible-package-sha256
+          path: ${{ runner.temp }}/rebuild-sha256.txt
+          if-no-files-found: error
+
   offline-install:
     needs: quality
     strategy:
@@ -144,16 +183,16 @@ jobs:
         with:
           name: python-candidate
           path: dist/
-      - name: Exercise the installed CLI, API and both Studio views
+      - name: Exercise the installed CLI, API and Studio with Python runtime diagnostics
         run: |
           python -m venv "$RUNNER_TEMP/installed"
           "$RUNNER_TEMP/installed/bin/python" -m pip install --no-index --no-deps dist/*.whl
           cd "$RUNNER_TEMP"
-          installed/bin/python -I "$GITHUB_WORKSPACE/tools/check_install.py"
+          installed/bin/python -I -X dev -W error::ResourceWarning "$GITHUB_WORKSPACE/tools/check_install.py"
 
   attest-candidate:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    needs: offline-install
+    needs: [offline-install, reproduce-package]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -180,7 +219,7 @@ jobs:
 
   verify-release-tag:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: offline-install
+    needs: [offline-install, reproduce-package]
     runs-on: ubuntu-24.04
     permissions:
       contents: read

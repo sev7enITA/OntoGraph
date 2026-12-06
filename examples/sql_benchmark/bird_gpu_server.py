@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Serve the Qwen GPU research configuration through BIRD's standard ADK HTTP API."""
 
 import argparse

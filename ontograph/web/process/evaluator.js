@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 // Deterministic policy evaluation for the local process modeler.
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();

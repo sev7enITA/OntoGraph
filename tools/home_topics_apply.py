@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Bilingual examples and decision exercises for the Apply It pages."""
 
 PRINCIPLES = "https://github.com/sev7enITA/OntoGraph/blob/main/docs/PROTOCOL.md"

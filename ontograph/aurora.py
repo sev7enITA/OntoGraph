@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Reproducible Aurora 21 scenario with two simulated applications."""
 
 from copy import deepcopy

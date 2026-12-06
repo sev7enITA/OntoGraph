@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Build the public what-if snapshots from the same Python analyzer used by Studio."""
 import hashlib
 import json

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Serve the submitted BIRD adapter with an experimental numeric first submission."""
 
 import argparse

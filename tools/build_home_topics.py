@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Build OnToGraPh's bilingual topic library from the editorial modules and captured WBS data."""
 from html import escape, unescape
 import json
@@ -46,6 +48,8 @@ def layout(slug, title, lead, content, lang, area="explore"):
     language = phr("简体中文", "English", lang)
     other = "en" if lang else "zh-Hans"
     return f'''<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+     SPDX-License-Identifier: MIT -->
 <html lang="{locale}">
 <head>
   <meta charset="utf-8">

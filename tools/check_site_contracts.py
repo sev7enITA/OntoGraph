@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Check the downloadable fixtures and reciprocal English/Chinese routes."""
 
 from html.parser import HTMLParser

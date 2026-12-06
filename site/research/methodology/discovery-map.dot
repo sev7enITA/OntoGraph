@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 digraph discoveries {
  graph [rankdir=LR, bgcolor=white, pad=.1, nodesep=.20, ranksep=.30]
  node [shape=box, style="rounded,filled", color="#84999b", fontname="Helvetica", fontsize=11, margin=".12,.08"]

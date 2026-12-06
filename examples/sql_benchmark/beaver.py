@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Generate Setting 0 MySQL predictions for the official BEAVER evaluator."""
 
 import argparse

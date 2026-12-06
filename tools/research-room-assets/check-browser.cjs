@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 // Exercise the published pages against a loopback checkout with synthetic article data.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

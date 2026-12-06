@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Build the private reader payload from a bilingual collection outside the checkout."""
 import argparse
 import json

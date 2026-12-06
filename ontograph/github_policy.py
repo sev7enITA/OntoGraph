@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Read-only check of an OPA artifact and its receipt against GitHub Actions."""
 
 import hashlib

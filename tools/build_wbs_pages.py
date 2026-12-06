@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Generate both public pilot timelines from the captured evidence bundle."""
 from html import escape
 import json
@@ -49,7 +51,10 @@ def render(summary, model, chinese):
     href = t("./","../")
     title = t("One WBS code, two business decisions", "同一个 WBS 编码，两项业务决策")
     studio = '/OntoGraph/decisions/?lang='+t('en','zh-Hans')
-    return f'''<!doctype html><html lang="{t('en','zh-Hans')}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title} | OnToGraPh</title>
+    return f'''<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+     SPDX-License-Identifier: MIT -->
+<html lang="{t('en','zh-Hans')}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title} | OnToGraPh</title>
 <link rel="canonical" href="https://openontograph.org/wbs/{t('','zh/')}"><link rel="alternate" hreflang="en" href="https://openontograph.org/wbs/"><link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/wbs/zh/"><link rel="stylesheet" href="{href}case.css"></head>
 <body><header><a href="{t('/','/zh/')}">OnToGraPh</a><a href="{t('zh/','../')}" lang="{t('zh-Hans','en')}">{t('简体中文','English')}</a></header>
 <main><p class="kicker">{t('WBS pilot · observed application outputs','WBS 试点 · 应用实测结果')}</p><h1>{title}</h1><p class="lead">{t('Finance recognizes 0017 as a posting object. The project office also uses 0017 for a work package. Requiring the department changes which amounts each application includes.','财务将 0017 用作过账对象，项目管理办公室也用它表示工作包。规则要求明确部门后，两个应用各自计入的金额都发生了变化。')}</p>

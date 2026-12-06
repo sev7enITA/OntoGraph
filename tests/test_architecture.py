@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Regression cases for dependency direction and function-local imports."""
 
 from graphlib import CycleError

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 // Exercise the unmodified Assessment Path file inputs in an isolated Chromium profile.
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");

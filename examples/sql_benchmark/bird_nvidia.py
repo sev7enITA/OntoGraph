@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Record native Auto Ontology SQL using the official pinned in-process request path."""
 
 import argparse

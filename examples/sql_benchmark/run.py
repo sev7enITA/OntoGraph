@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Run the same SQLite questions with schema, current terms or historical terms."""
 
 import argparse

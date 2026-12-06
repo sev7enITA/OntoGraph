@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Score paired BIRD runs with the pinned official evaluator and an independent SQLite replay."""
 
 import argparse

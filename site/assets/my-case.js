@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 import {propose} from './case-model.js?v=2';
 
 const $=id=>document.getElementById(id);

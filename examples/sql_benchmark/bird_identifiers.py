@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Resolve unquoted physical identifiers against tables visible in a PostgreSQL scope."""
 
 from collections import defaultdict

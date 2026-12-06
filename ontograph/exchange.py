@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Data-only exchange for externally sourced evidence and frozen releases."""
 
 import re

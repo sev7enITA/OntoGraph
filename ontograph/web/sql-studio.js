@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 import {createRegressionExplorer} from "./regression-explorer.js";
 // SQL scope is evaluated by the same Python projection used by the adapter.
 export function createSQLStudio({$, el, field, selectInput, call, openDialog, changed, canChange,

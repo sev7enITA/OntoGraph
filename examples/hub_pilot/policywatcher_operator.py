@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Reconcile a released change through PolicyWatcher's native parser and public GET route."""
 
 import argparse

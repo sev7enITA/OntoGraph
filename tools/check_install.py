@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Run with the isolated interpreter containing the installed wheel."""
 
 import json
@@ -19,7 +21,7 @@ def main():
     assert not package.requires
     assert Path(package.locate_file("ontograph")).resolve().is_relative_to(Path(sys.prefix).resolve())
     with tempfile.TemporaryDirectory() as work:
-        cli = [sys.executable, "-I", "-m", "ontograph"]
+        cli = [sys.executable, "-I", "-X", "dev", "-W", "error::ResourceWarning", "-m", "ontograph"]
         subprocess.run(cli + ["demo", "--report", "demo.json", "--html", "demo.html"], cwd=work, check=True)
         for name in ("demo.json", "demo.html"):
             assert (Path(work) / name).stat().st_size > 0

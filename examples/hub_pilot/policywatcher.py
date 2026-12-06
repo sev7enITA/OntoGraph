@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Optional pilot adapter for PolicyWatcher's public, read-only v1.1 evidence handoff."""
 
 import hashlib

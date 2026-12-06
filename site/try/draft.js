@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 const form = document.querySelector('#draft');
 const inputs = form.elements;
 const feedback = document.querySelector('#feedback');

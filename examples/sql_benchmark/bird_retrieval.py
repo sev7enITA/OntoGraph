@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Run the secondary catalog table-recall diagnostic on the frozen BIRD inputs."""
 
 import argparse

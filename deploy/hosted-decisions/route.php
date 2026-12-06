@@ -1,4 +1,6 @@
 <?php
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 // Included by the existing Studio gateway after it loads its private upstream configuration.
 declare(strict_types=1);
 require_once __DIR__ . '/journey.php';

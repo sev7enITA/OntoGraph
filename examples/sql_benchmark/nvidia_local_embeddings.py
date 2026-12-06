@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Loopback LM Studio embedding and cosine-ranking adapter for the NVIDIA catalog."""
 
 import argparse

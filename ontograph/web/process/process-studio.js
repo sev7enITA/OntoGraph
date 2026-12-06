@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 const PROCESS_DRAFT_KEY = "ontograph-process-draft";
 const C = DGCensus, { evaluateNode } = DGPolicy;
 const $ = (s, el = document) => el.querySelector(s);

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Evaluate physical join and counting-grain hints on new Spider questions."""
 
 import argparse

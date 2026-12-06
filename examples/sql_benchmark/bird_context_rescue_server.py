@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Submit one compact terminal proposal when the submitted agent runs out of model tokens."""
 
 import argparse

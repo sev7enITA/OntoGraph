@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 import {createGraph} from "./graph.js";
 import {buildLibrary, changeCopyCLoan, libraryOptions, readers, reservationTokens, reservationWords, reserveCopyC, words} from "./model.js?v=reservations-1";
 

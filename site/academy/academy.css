@@ -1,3 +1,5 @@
+/* SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+ * SPDX-License-Identifier: MIT */
 /* Academy shares the public site's tokens, hero, frame and controls. */
 .academy-preview { min-width: 0; }
 .academy-preview .screen-link img { height: auto; }
