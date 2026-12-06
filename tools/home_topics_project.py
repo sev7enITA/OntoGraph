@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Bilingual content for the Work With Us and Company pages."""
 
 GITHUB = "https://github.com/sev7enITA/OntoGraph"
