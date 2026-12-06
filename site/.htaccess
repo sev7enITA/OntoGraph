@@ -8,9 +8,9 @@ RewriteRule ^(.*/)?index\.html$ https://openontograph.org/$1 [R=301,L]
 RewriteRule ^studio/?$ /OntoGraph/ [R=302,L]
 
 <IfModule mod_headers.c>
-  Header always setifempty Strict-Transport-Security "max-age=31536000"
-  Header always setifempty X-Content-Type-Options "nosniff"
-  Header always setifempty X-Frame-Options "DENY"
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
   # The two authenticated applications serve their own executable-content policies.
   <If "%{REQUEST_URI} !~ m#^/(?:OntoGraph|research-room)(?:/|$)#i">
     Header always set Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://sonarcloud.io; frame-src 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests"
