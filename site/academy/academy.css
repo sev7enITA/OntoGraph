@@ -86,3 +86,9 @@
   .academy-path { gap: 1.2rem; }
   .academy-path-list li { grid-template-columns: 1.45rem minmax(0, 1fr); gap: .55rem; }
 }
+
+.site-shell .academy-site-map {
+  margin-inline-start: auto;
+  font-size: .79rem;
+  text-align: center;
+}

@@ -66,6 +66,8 @@
 }
 </script>
   <link rel="stylesheet" href="/assets/case-trace.css">
+  <link rel="stylesheet" href="/assets/quality-badges.css">
+  <script defer src="/assets/quality-badges.js"></script>
   <script type="module" src="/assets/case-trace.js?v=2"></script>
 </head>
 <body id="top">
@@ -650,6 +652,14 @@
           <p><a href="https://www.fabriziodegni.com/projects/">浏览相关项目（英文）</a></p>
         </aside>
       </div>
+    </section>
+    <section class="wrap quality-evidence" aria-labelledby="quality-evidence-title">
+      <h2 id="quality-evidence-title">代码质量</h2>
+      <p>质量门禁评估新增代码。其他徽章汇总整个项目的指标。</p>
+      <div class="quality-badges" data-quality-badges>
+        <a href="https://sonarcloud.io/summary/new_code?id=sev7enITA_OntoGraph&amp;branch=main"><img src="https://sonarcloud.io/api/project_badges/measure?project=sev7enITA_OntoGraph&amp;metric=alert_status" height="20" alt="SonarQube 新增代码质量门禁" loading="lazy" referrerpolicy="no-referrer"></a>
+      </div>
+      <p><a class="text-link" href="https://sonarcloud.io/dashboard?id=sev7enITA_OntoGraph">SonarQube 项目面板 <span aria-hidden="true">↗</span></a></p>
     </section>
   </main>
 
