@@ -1,4 +1,6 @@
 <?php
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 declare(strict_types=1);
 
 header('Cache-Control: private, no-store, max-age=0');
