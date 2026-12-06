@@ -19,6 +19,8 @@
 
 ## Start here
 
+[OnToGraPh Academy](https://openontograph.org/academy/) · [简体中文](https://openontograph.org/zh/academy/) · [Italiano](https://openontograph.org/academy/it/). Learn to check AI answers, understand ontologies and trace an agent’s decision with the library example.
+
 [Run the engine in ten minutes](QUICKSTART.md) · [First contribution](CONTRIBUTING.md#first-contribution-in-five-minutes) · [Protocol](docs/PROTOCOL.md) · [Python API](docs/API.md) · [Security assessments and evidence](docs/ASSESSMENTS.md)
 
 New to ontologies? Start with a short lesson in your browser. [What is an ontology?](https://openontograph.org/learn/ontology/) · [Che cos’è un’ontologia?](https://openontograph.org/learn/ontology/it/) · [什么是本体？](https://openontograph.org/zh/learn/ontology/)

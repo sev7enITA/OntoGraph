@@ -1,5 +1,9 @@
 # OnToGraPh changelog
 
+## 2026-12-06 · OnToGraPh Academy
+
+The [Academy](https://openontograph.org/academy/) brings together a first AI answer check, the ontology primer, a lesson on governing AI decisions and a hands-on Studio exercise. All four steps are available in English, Simplified Chinese and Italian.
+
 ## 2026-12-06 · Reserve copy C for pickup
 
 Readers can reserve copy C during an open loan. The Studio graph follows the reservation through return and pickup, explains competing requests and exports the reader-specific checks.
