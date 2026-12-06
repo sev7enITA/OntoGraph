@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Grade comparable, operator-supplied observations for a paired pilot."""
 
 import re

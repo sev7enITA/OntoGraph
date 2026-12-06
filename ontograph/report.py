@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Render the synthetic Aurora evidence as a self-contained HTML document."""
 
 import base64
