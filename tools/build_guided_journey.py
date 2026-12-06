@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Render the case selector and static Studio handoff for each journey."""
 from html import escape
 from pathlib import Path

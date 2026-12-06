@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Generate the supported Python API from its declaration without importing optional tools."""
 
 import argparse

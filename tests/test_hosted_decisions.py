@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Verify the revision and account boundaries of hosted semantic drafts."""
 import json
 import sqlite3

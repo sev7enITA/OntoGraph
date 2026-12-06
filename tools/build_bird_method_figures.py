@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Render manuscript figures from the public study records (Matplotlib and Graphviz)."""
 
 import argparse

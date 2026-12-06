@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Rebuild the importable training model derived from the integration pilot.
 
 Run python3 -m tools.build_policy_change_model from the repository root. All

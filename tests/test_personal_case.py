@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """A public browser proposal must remain importable by the authenticated Studio."""
 import json
 from pathlib import Path
