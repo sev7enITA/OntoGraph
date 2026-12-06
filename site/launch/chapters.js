@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 const film=document.getElementById('launch-film');
 for(const link of document.querySelectorAll('a[data-second]')){
   link.addEventListener('click',event=>{
