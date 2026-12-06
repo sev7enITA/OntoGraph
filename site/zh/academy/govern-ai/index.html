@@ -4,13 +4,37 @@
 <title>谁决定能否把书借出去？ | OnToGraPh Academy</title><meta name="description" content="C 册已经借给安娜，卢卡预约了这册书。安娜还书时，萨拉正在柜台等候，请 AI 助手把书借给她。接下来该怎么做？">
 <link rel="canonical" href="https://openontograph.org/zh/academy/govern-ai/"><link rel="alternate" hreflang="en" href="https://openontograph.org/academy/govern-ai/"><link rel="alternate" hreflang="it" href="https://openontograph.org/academy/it/govern-ai/"><link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/academy/govern-ai/">
 <link rel="alternate" hreflang="x-default" href="https://openontograph.org/academy/govern-ai/">
-<link rel="icon" href="/assets/icon.png"><link rel="stylesheet" href="/academy/academy.css"></head>
-<body class="academy"><a class="skip" href="#content">跳到课程</a>
-<header class="academy-header"><div class="wrap"><a class="brand" aria-label="OnToGraPh Academy 主页" href="/zh/academy/"><img width="128" src="/assets/on-tograph-logo.png" alt="OnToGraPh"> Academy</a><nav aria-label="语言"><a lang="en" hreflang="en" href="/academy/govern-ai/">English</a> <a lang="it" hreflang="it" href="/academy/it/govern-ai/">Italiano</a></nav></div></header>
-<main id="content" class="wrap lesson"><header class="lesson-heading"><h1>谁决定能否把书借出去？</h1><p>C 册已经借给安娜，卢卡预约了这册书。安娜还书时，萨拉正在柜台等候，请 AI 助手把书借给她。接下来该怎么做？</p></header>
-<section class="lesson-block"><h2>明确谁对规则负责</h2><p>在这个例子中，流通业务负责人制定了一条简单规则：已被预约的书归还后，应为预约人保留。借阅登记和预约记录提供事实，图书馆应用在登记借出前检查这条规则。语言模型可以向读者解释处理结果。</p></section>
-<section class="lesson-block"><h2>谁有权做什么？</h2><p>读者可以查询自己的预约。获授权的馆员可以登记归还或领取。如果两条记录相互矛盾，柜台馆员应暂停借出，请流通业务负责人核实。助手回答了一句“可以”，也不会改变操作权限。</p></section>
-<section class="lesson-block"><h2>在柜台核对三种情形</h2><details><summary>安娜还拿着 C 册。卢卡现在可以领取吗？</summary><p>需要等安娜还书。卢卡的预约仍然关联 C 册和借阅记录 18。</p></details><details><summary>安娜已经归还 C 册，萨拉可以先取走吗？</summary><p>应拒绝这次借出。书已归还，但有效预约让卢卡享有优先领取权。保留卢卡的预约。</p></details><details><summary>还书后卢卡到场。馆员应记录什么？</summary><p>确认领取人就是预约人，为卢卡登记一笔新的借阅，并将预约标记为已领取。此前的借阅记录保留在该册的历史记录中。</p></details></section>
-<section class="lesson-block"><h2>留下能复核的记录</h2><p>在这个例子中，记录馆藏编号、借阅和预约编号、所用规则的版本，以及操作人员的角色、时间和结果。复核人员由此可以还原为什么萨拉被拒绝、卢卡却能领取，再对照应用实际执行的操作。</p></section>
-<footer class="lesson-actions"><p>打开时安娜的借阅已生效。选择卢卡预约 C 册，登记归还，然后先选萨拉、再选卢卡尝试领取。</p><a class="action" href="/visual-studio/library/?lang=zh-Hans&amp;copies=3&amp;cLoan=open.anna">在 Studio 中试用预约场景</a></footer>
+<link rel="icon" href="/assets/icon.png"><link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/ontology-home.css?v=1"><link rel="stylesheet" href="/assets/site-navigation.css?v=1"><link rel="stylesheet" href="/academy/academy.css?v=2"></head>
+<body class="academy"><a class="skip-link" href="#content">跳到课程</a>
+<header class="site-shell">
+  <div class="site-shell-core">
+    <a class="site-identity" href="/zh/" aria-label="OnToGraPh"><img src="/assets/on-tograph-logo.png" width="126" height="30" alt="OnToGraPh"></a>
+    <nav class="site-primary" aria-label="主导航">
+      <a href="/zh/visual-studio/">工作台</a>
+      <a href="/zh/academy/" aria-current="location">Academy</a>
+      <a href="/zh/sitemap/?view=taxonomy&amp;entity=theory">理论</a>
+      <a href="/zh/sitemap/?view=taxonomy&amp;entity=apply">实践</a>
+      <a href="/zh/sitemap/?view=taxonomy&amp;entity=work">合作</a>
+      <a href="/zh/sitemap/?view=taxonomy&amp;entity=company">项目</a>
+      <a href="/zh/sitemap/">网站地图</a>
+    </nav>
+    <details class="site-menu"><summary>菜单</summary><nav aria-label="主导航">
+      <a href="/zh/visual-studio/">工作台</a>
+      <a href="/zh/academy/" aria-current="location">Academy</a>
+      <a href="/zh/sitemap/?view=taxonomy&amp;entity=theory">理论</a>
+      <a href="/zh/sitemap/?view=taxonomy&amp;entity=apply">实践</a>
+      <a href="/zh/sitemap/?view=taxonomy&amp;entity=work">合作</a>
+      <a href="/zh/sitemap/?view=taxonomy&amp;entity=company">项目</a>
+      <a href="/zh/sitemap/">网站地图</a>
+    </nav></details>
+    <nav class="site-locales" aria-label="语言"><a href="/academy/govern-ai/" lang="en" hreflang="en" aria-label="English">EN</a> <a href="/zh/academy/govern-ai/" lang="zh-Hans" hreflang="zh-Hans" aria-label="简体中文" aria-current="true">简体中文</a> <a href="/academy/it/govern-ai/" lang="it" hreflang="it" aria-label="Italiano">IT</a></nav>
+  </div>
+</header>
+<main id="content" class="wrap lesson">
+<header class="lesson-heading"><p class="eyebrow">Academy · 第 3 课，共 3 课</p><h1>谁决定能否把书借出去？</h1><p class="intro">C 册已经借给安娜，卢卡预约了这册书。安娜还书时，萨拉正在柜台等候，请 AI 助手把书借给她。接下来该怎么做？</p></header>
+<section class="lesson-spread" aria-labelledby="story"><div class="lesson-story"><h2 id="story">明确谁对规则负责</h2><p>在这个例子中，流通业务负责人制定了一条简单规则：已被预约的书归还后，应为预约人保留。借阅登记和预约记录提供事实，图书馆应用在登记借出前检查这条规则。语言模型可以向读者解释处理结果。</p><p>读者可以查询自己的预约。获授权的馆员可以登记归还或领取。如果两条记录相互矛盾，柜台馆员应暂停借出，请流通业务负责人核实。助手回答了一句“可以”，也不会改变操作权限。</p></div>
+<figure class="lesson-record"><figcaption>C 册 · 图书馆借阅台</figcaption><ol><li><b>安娜</b><span>持有 C 册，对应借阅记录 18。</span></li><li><b>卢卡</b><span>已预约 C 册，等候还书后领取。</span></li><li><b>萨拉</b><span>安娜还书时到柜台请求借走 C 册。</span></li></ol></figure></section>
+<section class="lesson-practice" aria-labelledby="choices"><h2 id="choices">跟着这册书走一遍领取过程</h2><p>假设你是柜台馆员。先判断在每种情形下应该怎么做，再展开核对。</p><details><summary>安娜还拿着 C 册。卢卡现在可以领取吗？</summary><p>需要等安娜还书。卢卡的预约仍然关联 C 册和借阅记录 18。</p></details><details><summary>安娜已经归还 C 册，萨拉可以先取走吗？</summary><p>应拒绝这次借出。书已归还，但有效预约让卢卡享有优先领取权。保留卢卡的预约。</p></details><details><summary>还书后卢卡到场。馆员应记录什么？</summary><p>确认领取人就是预约人，为卢卡登记一笔新的借阅，并将预约标记为已领取。此前的借阅记录保留在该册的历史记录中。</p></details></section>
+<section class="lesson-reflection" aria-labelledby="reflection"><h2 id="reflection">复核人员需要什么？</h2><p>在这个例子中，记录馆藏编号、借阅和预约编号、所用规则的版本，以及操作人员的角色、时间和结果。复核人员由此可以还原为什么萨拉被拒绝、卢卡却能领取，再对照应用实际执行的操作。</p></section>
+<footer class="lesson-actions"><p>打开时安娜的借阅已生效。选择卢卡预约 C 册，登记归还，然后先选萨拉、再选卢卡尝试领取。</p><nav class="lesson-nav hero-actions" aria-label="继续学习"><a class="button secondary" href="/zh/learn/ontology/">上一课：什么是本体？</a><a class="button primary action" href="/visual-studio/library/?lang=zh-Hans&amp;copies=3&amp;cLoan=open.anna">在 Studio 中试用预约场景</a></nav></footer>
 </main></body></html>

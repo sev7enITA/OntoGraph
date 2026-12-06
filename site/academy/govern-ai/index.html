@@ -4,13 +4,37 @@
 <title>Who decides whether a book can be borrowed? | OnToGraPh Academy</title><meta name="description" content="Copy C is on loan to Anna. Luca reserves it. When Anna returns it, Sara is waiting at the desk. She asks an AI assistant to lend it to her. What should happen next?">
 <link rel="canonical" href="https://openontograph.org/academy/govern-ai/"><link rel="alternate" hreflang="en" href="https://openontograph.org/academy/govern-ai/"><link rel="alternate" hreflang="it" href="https://openontograph.org/academy/it/govern-ai/"><link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/academy/govern-ai/">
 <link rel="alternate" hreflang="x-default" href="https://openontograph.org/academy/govern-ai/">
-<link rel="icon" href="/assets/icon.png"><link rel="stylesheet" href="/academy/academy.css"></head>
-<body class="academy"><a class="skip" href="#content">Skip to lesson</a>
-<header class="academy-header"><div class="wrap"><a class="brand" aria-label="OnToGraPh Academy home" href="/academy/"><img width="128" src="/assets/on-tograph-logo.png" alt="OnToGraPh"> Academy</a><nav aria-label="Languages"><a lang="zh-Hans" hreflang="zh-Hans" href="/zh/academy/govern-ai/">简体中文</a> <a lang="it" hreflang="it" href="/academy/it/govern-ai/">Italiano</a></nav></div></header>
-<main id="content" class="wrap lesson"><header class="lesson-heading"><h1>Who decides whether a book can be borrowed?</h1><p>Copy C is on loan to Anna. Luca reserves it. When Anna returns it, Sara is waiting at the desk. She asks an AI assistant to lend it to her. What should happen next?</p></header>
-<section class="lesson-block"><h2>Give the rule an owner</h2><p>In this exercise the circulation librarian owns a simple rule: a returned copy with a reservation is held for the reader who reserved it. The loan register and reservation record supply the facts. The library application checks the rule before recording a checkout. The language model can explain the result to the reader.</p></section>
-<section class="lesson-block"><h2>Who may do what?</h2><p>A reader may ask about their own reservation. An authorised member of staff may record a return or a collection. If two records disagree, the staff member pauses the checkout and asks the circulation librarian to resolve it. A helpful reply from an assistant gives nobody extra permission.</p></section>
-<section class="lesson-block"><h2>Try three cases at the desk</h2><details><summary>Anna still has copy C. May Luca collect it now?</summary><p>Wait for the return. Keep Luca’s reservation linked to loan 18 and to copy C.</p></details><details><summary>Anna has returned C. May Sara collect it first?</summary><p>Decline this checkout. The copy is back, and the active reservation gives Luca priority. Keep the reservation in place.</p></details><details><summary>Luca arrives after the return. What should staff record?</summary><p>Confirm that the person collecting is the reservation holder. Open a new loan for Luca and mark the reservation as collected. Retain the previous loan in the copy’s history.</p></details></section>
-<section class="lesson-block"><h2>Leave a record someone can check</h2><p>For this case, keep the copy ID, the loan and reservation IDs, the rule version used, the staff role, the time and the outcome. A reviewer can then reconstruct why Sara was refused and Luca could collect. Compare that record with what the application actually did.</p></section>
-<footer class="lesson-actions"><p>The example opens with Anna’s loan already active. Select Luca to reserve C, record its return, then try collection first as Sara and then as Luca.</p><a class="action" href="/visual-studio/library/?lang=en&amp;copies=3&amp;cLoan=open.anna">Try the reservation in Studio</a></footer>
+<link rel="icon" href="/assets/icon.png"><link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/ontology-home.css?v=1"><link rel="stylesheet" href="/assets/site-navigation.css?v=1"><link rel="stylesheet" href="/academy/academy.css?v=2"></head>
+<body class="academy"><a class="skip-link" href="#content">Skip to lesson</a>
+<header class="site-shell">
+  <div class="site-shell-core">
+    <a class="site-identity" href="/" aria-label="OnToGraPh"><img src="/assets/on-tograph-logo.png" width="126" height="30" alt="OnToGraPh"></a>
+    <nav class="site-primary" aria-label="Main navigation">
+      <a href="/visual-studio/">Studio</a>
+      <a href="/academy/" aria-current="location">Academy</a>
+      <a href="/sitemap/?view=taxonomy&amp;entity=theory">The Theory</a>
+      <a href="/sitemap/?view=taxonomy&amp;entity=apply">Apply It</a>
+      <a href="/sitemap/?view=taxonomy&amp;entity=work">Work With Us</a>
+      <a href="/sitemap/?view=taxonomy&amp;entity=company">Company</a>
+      <a href="/sitemap/">Site Map</a>
+    </nav>
+    <details class="site-menu"><summary>Menu</summary><nav aria-label="Main navigation">
+      <a href="/visual-studio/">Studio</a>
+      <a href="/academy/" aria-current="location">Academy</a>
+      <a href="/sitemap/?view=taxonomy&amp;entity=theory">The Theory</a>
+      <a href="/sitemap/?view=taxonomy&amp;entity=apply">Apply It</a>
+      <a href="/sitemap/?view=taxonomy&amp;entity=work">Work With Us</a>
+      <a href="/sitemap/?view=taxonomy&amp;entity=company">Company</a>
+      <a href="/sitemap/">Site Map</a>
+    </nav></details>
+    <nav class="site-locales" aria-label="Language"><a href="/academy/govern-ai/" lang="en" hreflang="en" aria-label="English" aria-current="true">EN</a> <a href="/zh/academy/govern-ai/" lang="zh-Hans" hreflang="zh-Hans" aria-label="简体中文">简体中文</a> <a href="/academy/it/govern-ai/" lang="it" hreflang="it" aria-label="Italiano">IT</a></nav>
+  </div>
+</header>
+<main id="content" class="wrap lesson">
+<header class="lesson-heading"><p class="eyebrow">Academy · Lesson 3 of 3</p><h1>Who decides whether a book can be borrowed?</h1><p class="intro">Copy C is on loan to Anna. Luca reserves it. When Anna returns it, Sara is waiting at the desk. She asks an AI assistant to lend it to her. What should happen next?</p></header>
+<section class="lesson-spread" aria-labelledby="story"><div class="lesson-story"><h2 id="story">Give the rule an owner</h2><p>In this exercise the circulation librarian owns a simple rule: a returned copy with a reservation is held for the reader who reserved it. The loan register and reservation record supply the facts. The library application checks the rule before recording a checkout. The language model can explain the result to the reader.</p><p>A reader may ask about their own reservation. An authorised member of staff may record a return or a collection. If two records disagree, the staff member pauses the checkout and asks the circulation librarian to resolve it. A helpful reply from an assistant gives nobody extra permission.</p></div>
+<figure class="lesson-record"><figcaption>Copy C · At the library desk</figcaption><ol><li><b>Anna</b><span>Has copy C on loan 18.</span></li><li><b>Luca</b><span>Has reserved C for collection after its return.</span></li><li><b>Sara</b><span>Asks to take C once Anna brings it back.</span></li></ol></figure></section>
+<section class="lesson-practice" aria-labelledby="choices"><h2 id="choices">Follow the decision at the desk</h2><p>Take the librarian’s place. Decide what you would do at each point, then open the case to check your decision.</p><details><summary>Anna still has copy C. May Luca collect it now?</summary><p>Wait for the return. Keep Luca’s reservation linked to loan 18 and to copy C.</p></details><details><summary>Anna has returned C. May Sara collect it first?</summary><p>Decline this checkout. The copy is back, and the active reservation gives Luca priority. Keep the reservation in place.</p></details><details><summary>Luca arrives after the return. What should staff record?</summary><p>Confirm that the person collecting is the reservation holder. Open a new loan for Luca and mark the reservation as collected. Retain the previous loan in the copy’s history.</p></details></section>
+<section class="lesson-reflection" aria-labelledby="reflection"><h2 id="reflection">What would a reviewer need?</h2><p>For this case, keep the copy ID, the loan and reservation IDs, the rule version used, the staff role, the time and the outcome. A reviewer can then reconstruct why Sara was refused and Luca could collect. Compare that record with what the application actually did.</p></section>
+<footer class="lesson-actions"><p>The example opens with Anna’s loan already active. Select Luca to reserve C, record its return, then try collection first as Sara and then as Luca.</p><nav class="lesson-nav hero-actions" aria-label="Continue learning"><a class="button secondary" href="/learn/ontology/">Previous lesson · What is an ontology?</a><a class="button primary action" href="/visual-studio/library/?lang=en&amp;copies=3&amp;cLoan=open.anna">Try the reservation in Studio</a></nav></footer>
 </main></body></html>

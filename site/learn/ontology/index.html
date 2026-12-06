@@ -4,14 +4,38 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>What is an ontology? | OnToGraPh</title><meta name="description" content="An ontology describes the kinds of things in a domain and the relationships between them. Consider a library with two copies of the same book. A reader asks, “Can I borrow it today?”">
   <link rel="canonical" href="https://openontograph.org/learn/ontology/"><link rel="alternate" hreflang="en" href="https://openontograph.org/learn/ontology/"><link rel="alternate" hreflang="it" href="https://openontograph.org/learn/ontology/it/"><link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/learn/ontology/">
-  <link rel="icon" href="/assets/icon.png"><link rel="stylesheet" href="/learn/ontology/lesson.css"><script defer src="/learn/ontology/lesson.js?v=library-1"></script>
+  <link rel="icon" href="/assets/icon.png"><link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/site-navigation.css?v=1"><link rel="stylesheet" href="/academy/academy.css?v=2"><link rel="stylesheet" href="/learn/ontology/lesson.css?v=2"><script defer src="/learn/ontology/lesson.js?v=library-1"></script>
+<link rel="alternate" hreflang="x-default" href="https://openontograph.org/learn/ontology/">
 </head>
-<body>
-<a class="skip" href="#lesson">Skip to lesson</a>
-<nav aria-label="Choose language"><a href="/" aria-label="OnToGraPh · Project home"><img width="128" src="/assets/on-tograph-logo.png" alt="OnToGraPh"></a><span><a lang="it" hreflang="it" href="/learn/ontology/it/">Italiano</a> <a lang="zh-Hans" hreflang="zh-Hans" href="/zh/learn/ontology/">简体中文</a></span></nav>
-<main id="lesson">
-  <header><h1>What is an ontology?</h1><p>An ontology describes the kinds of things in a domain and the relationships between them. Consider a library with two copies of the same book. A reader asks, “Can I borrow it today?”</p></header>
-  <section aria-labelledby="example"><h2 id="example">One title, two copies</h2><p>Both copies are in good condition. The library has no reservations or other lending restrictions in this example. In this example, a copy is available when it has no open loan. The catalogue contains every loan for these two copies.</p>
+<body class="academy">
+<a class="skip-link" href="#lesson">Skip to content</a>
+<header class="site-shell">
+  <div class="site-shell-core">
+    <a class="site-identity" href="/" aria-label="OnToGraPh"><img src="/assets/on-tograph-logo.png" width="126" height="30" alt="OnToGraPh"></a>
+    <nav class="site-primary" aria-label="Main navigation">
+      <a href="/visual-studio/">Studio</a>
+      <a href="/academy/" aria-current="location">Academy</a>
+      <a href="/sitemap/?view=taxonomy&amp;entity=theory">The Theory</a>
+      <a href="/sitemap/?view=taxonomy&amp;entity=apply">Apply It</a>
+      <a href="/sitemap/?view=taxonomy&amp;entity=work">Work With Us</a>
+      <a href="/sitemap/?view=taxonomy&amp;entity=company">Company</a>
+      <a href="/sitemap/">Site Map</a>
+    </nav>
+    <details class="site-menu"><summary>Menu</summary><nav aria-label="Main navigation">
+      <a href="/visual-studio/">Studio</a>
+      <a href="/academy/" aria-current="location">Academy</a>
+      <a href="/sitemap/?view=taxonomy&amp;entity=theory">The Theory</a>
+      <a href="/sitemap/?view=taxonomy&amp;entity=apply">Apply It</a>
+      <a href="/sitemap/?view=taxonomy&amp;entity=work">Work With Us</a>
+      <a href="/sitemap/?view=taxonomy&amp;entity=company">Company</a>
+      <a href="/sitemap/">Site Map</a>
+    </nav></details>
+    <nav class="site-locales" aria-label="Language"><a href="/learn/ontology/" lang="en" hreflang="en" aria-label="English" aria-current="true">EN</a> <a href="/zh/learn/ontology/" lang="zh-Hans" hreflang="zh-Hans" aria-label="简体中文">简体中文</a> <a href="/learn/ontology/it/" lang="it" hreflang="it" aria-label="Italiano">IT</a></nav>
+  </div>
+</header>
+<main id="lesson" class="wrap lesson academy-primer" tabindex="-1">
+  <header class="lesson-heading"><a class="text-link" href="/academy/">Academy</a><p class="eyebrow">Lesson 2 of 3</p><h1>What is an ontology?</h1><p>An ontology describes the kinds of things in a domain and the relationships between them. Consider a library with two copies of the same book. A reader asks, “Can I borrow it today?”</p></header>
+  <section class="lesson-block" aria-labelledby="example"><h2 id="example">One title, two copies</h2><p>Both copies are in good condition. The library has no reservations or other lending restrictions in this example. In this example, a copy is available when it has no open loan. The catalogue contains every loan for these two copies.</p>
     <figure data-loan-example aria-labelledby="catalogue">
       <figcaption id="catalogue"><h3>Library catalogue</h3></figcaption>
       <div class="tree">
@@ -28,11 +52,11 @@
       </div>
     </figure>
   </section>
-  <section aria-labelledby="terms"><h2 id="terms">Three ways to describe the same library</h2><dl><dt>Glossary</dt><dd>Defines a word. A “copy” is one physical book with its own inventory ID.</dd>
+  <section class="lesson-block" aria-labelledby="terms"><h2 id="terms">Three ways to describe the same library</h2><dl><dt>Glossary</dt><dd>Defines a word. A “copy” is one physical book with its own inventory ID.</dd>
 <dt>Taxonomy</dt><dd>Groups things into categories. The catalogue places The Secret Garden in Children’s fiction, a category within Fiction.</dd>
 <dt>Ontology</dt><dd>Connects kinds of things. A title has copies. A loan is a record of someone borrowing one physical copy. Record 17 links to copy A and stays in the catalogue after the return. These relationships tell the librarian which copy to check when recording a return.</dd></dl></section>
-  <section aria-labelledby="question"><h2 id="question">Try answering a different question</h2><p>The reader gives you the title but no copy ID. Can you tell from the title alone which copy was returned?</p><details><summary>Check your answer</summary><p>You need the copy ID or the loan record. Both copies share a title. Loan 17 identifies copy A, so closing it changes only the loan status of that copy.</p></details></section>
-  <section aria-labelledby="next"><h2 id="next">Continue with your library in Studio</h2><p>Open the same catalogue, add copy C and check how many copies can be lent. Loan 17 keeps the state you chose here.</p><a id="open-library" class="action" href="/visual-studio/library/?lang=en&amp;loan=open">Open my library in Studio</a><p><a href="/try/">Try the business glossary exercise</a></p></section>
-  <p class="academy-return"><a href="/academy/">OnToGraPh Academy</a> · <a href="/academy/govern-ai/">Continue to governing an AI decision</a></p>
+  <section class="lesson-block" aria-labelledby="question"><h2 id="question">Try answering a different question</h2><p>The reader gives you the title but no copy ID. Can you tell from the title alone which copy was returned?</p><details><summary>Check your answer</summary><p>You need the copy ID or the loan record. Both copies share a title. Loan 17 identifies copy A, so closing it changes only the loan status of that copy.</p></details></section>
+  <section class="lesson-block" aria-labelledby="next"><h2 id="next">Continue with your library in Studio</h2><p>Open the same catalogue, add copy C and check how many copies can be lent. Loan 17 keeps the state you chose here.</p><a id="open-library" class="button secondary" href="/visual-studio/library/?lang=en&amp;loan=open">Open my library in Studio</a><p><a href="/try/">Try the business glossary exercise</a></p></section>
+  <footer class="lesson-actions"><a class="button secondary" href="/academy/check-ai/">Previous lesson</a> <a class="button primary" href="/academy/govern-ai/">Next lesson · Govern an AI decision</a></footer>
 </main>
 </body></html>

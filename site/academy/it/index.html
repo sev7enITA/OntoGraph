@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#102e28">
+  <meta name="theme-color" content="#101419">
   <title>OnToGraPh Academy</title>
   <meta name="description" content="Un percorso gratuito e senza account per verificare le risposte dell’IA, definire i concetti con le ontologie e governare le decisioni assistite dall’IA.">
   <link rel="canonical" href="https://openontograph.org/academy/it/">
@@ -12,73 +12,90 @@
   <link rel="alternate" hreflang="it" href="https://openontograph.org/academy/it/">
   <link rel="alternate" hreflang="x-default" href="https://openontograph.org/academy/">
   <link rel="icon" href="/assets/icon.png">
-  <link rel="stylesheet" href="/academy/academy.css">
+  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="stylesheet" href="/assets/ontology-home.css?v=1">
+  <link rel="stylesheet" href="/assets/site-navigation.css?v=1">
+  <link rel="stylesheet" href="/academy/academy.css?v=2">
 </head>
 <body class="academy">
-  <a class="skip" href="#content">Vai al contenuto</a>
-  <header class="academy-header">
-    <div class="wrap">
-      <a class="brand" href="/" aria-label="Pagina iniziale di OnToGraPh"><img src="/assets/on-tograph-logo.png" alt="OnToGraPh" width="128" height="30"></a>
-      <nav aria-label="Lingua">
-        <a href="/academy/" lang="en" hreflang="en">English</a>
-        <a href="/zh/academy/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
-        <a href="/academy/it/" lang="it" hreflang="it" aria-current="page">Italiano</a>
-      </nav>
-    </div>
-  </header>
-  <main id="content">
-    <section class="academy-hero" aria-labelledby="academy-title">
-      <div class="wrap hero-layout">
-        <div class="hero-copy">
-          <p class="academy-label">OnToGraPh Academy</p>
-          <h1 id="academy-title">Metti alla prova le risposte dell’IA.</h1>
-          <p>Man mano che gli strumenti di IA diventano più accessibili, tutti dovrebbero poter mettere in dubbio le risposte e capire come vengono prese le decisioni. Quattro brevi tappe, senza account.</p>
-          <div class="hero-actions">
-            <a class="action" href="/academy/it/check-ai/">Verifica una risposta</a>
-            <a href="#path">Vedi tutte le tappe</a>
+  <a class="skip-link" href="#content">Vai al contenuto</a>
+  <header class="site-shell">
+  <div class="site-shell-core">
+    <a class="site-identity" href="/" aria-label="OnToGraPh"><img src="/assets/on-tograph-logo.png" width="126" height="30" alt="OnToGraPh"></a>
+    <nav class="site-primary" aria-label="Navigazione principale">
+      <a href="/visual-studio/">Studio</a>
+      <a href="/academy/it/" aria-current="location">Academy</a>
+      <a href="/sitemap/?view=taxonomy&amp;entity=theory">Teoria</a>
+      <a href="/sitemap/?view=taxonomy&amp;entity=apply">Applicazioni</a>
+      <a href="/sitemap/?view=taxonomy&amp;entity=work">Collabora</a>
+      <a href="/sitemap/?view=taxonomy&amp;entity=company">Progetto</a>
+      <a href="/sitemap/">Mappa del sito</a>
+    </nav>
+    <details class="site-menu"><summary>Menu</summary><nav aria-label="Navigazione principale">
+      <a href="/visual-studio/">Studio</a>
+      <a href="/academy/it/" aria-current="location">Academy</a>
+      <a href="/sitemap/?view=taxonomy&amp;entity=theory">Teoria</a>
+      <a href="/sitemap/?view=taxonomy&amp;entity=apply">Applicazioni</a>
+      <a href="/sitemap/?view=taxonomy&amp;entity=work">Collabora</a>
+      <a href="/sitemap/?view=taxonomy&amp;entity=company">Progetto</a>
+      <a href="/sitemap/">Mappa del sito</a>
+    </nav></details>
+    <nav class="site-locales" aria-label="Lingua"><a href="/academy/" lang="en" hreflang="en" aria-label="English">EN</a> <a href="/zh/academy/" lang="zh-Hans" hreflang="zh-Hans" aria-label="简体中文">简体中文</a> <a href="/academy/it/" lang="it" hreflang="it" aria-label="Italiano" aria-current="true">IT</a></nav>
+  </div>
+</header>
+  <main id="content" tabindex="-1">
+    <section class="home-intro" aria-labelledby="academy-title">
+      <div class="wrap home-intro-layout">
+        <div class="home-intro-copy">
+          <p class="eyebrow">OnToGraPh Academy</p>
+          <h1 id="academy-title"><span>Capire l’IA.</span><span>Governarne le decisioni.</span></h1>
+          <p class="intro">Man mano che gli strumenti di IA diventano più accessibili, tutti dovrebbero poter mettere in dubbio le risposte e capire come vengono prese le decisioni. Quattro brevi tappe, senza account.</p>
+          <div class="home-intro-actions">
+            <a class="button primary" href="/academy/it/check-ai/">Inizia da una risposta dell’IA <span aria-hidden="true">→</span></a>
           </div>
         </div>
-        <figure class="library-preview" aria-labelledby="library-question">
-          <p class="academy-label">L’esercizio della biblioteca</p>
-          <h2 id="library-question">A chi spetta il prossimo prestito della copia C?</h2>
-          <ul class="preview-model" role="list">
-            <li><span>Anna</span><span class="model-link">ha in prestito</span><strong>Copia C</strong></li>
-            <li><span>Luca</span><span class="model-link pending">può prenotare</span><strong>Copia C</strong></li>
-          </ul>
-          <figcaption>Parti dal prestito di Anna. Prenota la copia per Luca, registrane il rientro e verifica chi ha la precedenza.</figcaption>
+        <figure class="hero-screen home-studio-preview academy-preview">
+          <div class="frame-head"><span><i aria-hidden="true"></i> Semantic Studio</span><span>Esercizio della biblioteca</span></div>
+          <a class="screen-link" href="/visual-studio/library/?lang=it&amp;copies=3&amp;cLoan=closed.anna&amp;hold=18.luca" aria-label="Esamina la prenotazione in Studio">
+            <img src="/academy/media/library-it.webp" width="864" height="346" fetchpriority="high" alt="L’esercizio della biblioteca in Studio mostra il lettore, la copia, il prestito e la prenotazione.">
+          </a>
+          <figcaption>Dopo la restituzione della copia C da parte di Anna, Studio mostra che Luca ha la precedenza per il ritiro.</figcaption>
         </figure>
       </div>
     </section>
     <section class="wrap academy-path" id="path" aria-labelledby="path-title">
-      <h2 id="path-title">Il percorso</h2>
+      <header class="academy-path-heading">
+        <h2 id="path-title">Il percorso</h2>
+        <p>Inizia verificando una risposta. Poi usa la stessa biblioteca per vedere come una definizione, una regola e una decisione umana si collegano.</p>
+      </header>
       <ol class="academy-path-list" role="list">
         <li>
-          <a class="academy-step" href="/academy/it/check-ai/">
-            <span class="step-number" aria-hidden="true">1</span>
-            <span class="step-copy"><strong>Verifica una risposta dell’IA</strong><span>Confronta una risposta con le fonti che cita. Decidi quali parti sono supportate dalle prove.</span></span>
-            <span class="step-arrow" aria-hidden="true"></span>
-          </a>
+          <span class="course-number" aria-hidden="true">1</span>
+          <div>
+            <h3><a class="text-link" href="/academy/it/check-ai/">Verifica una risposta dell’IA <span aria-hidden="true">→</span></a></h3>
+            <p>Confronta una risposta con le fonti che cita. Decidi quali parti sono supportate dalle prove.</p>
+          </div>
         </li>
         <li>
-          <a class="academy-step" href="/learn/ontology/it/">
-            <span class="step-number" aria-hidden="true">2</span>
-            <span class="step-copy"><strong>Capisci cos’è un’ontologia</strong><span>Usa il catalogo di una biblioteca per distinguere il titolo di un libro dalle sue copie fisiche e dai registri dei prestiti.</span></span>
-            <span class="step-arrow" aria-hidden="true"></span>
-          </a>
+          <span class="course-number" aria-hidden="true">2</span>
+          <div>
+            <h3><a class="text-link" href="/learn/ontology/it/">Capisci cos’è un’ontologia <span aria-hidden="true">→</span></a></h3>
+            <p>Usa il catalogo di una biblioteca per distinguere il titolo di un libro dalle sue copie fisiche e dai registri dei prestiti.</p>
+          </div>
         </li>
         <li>
-          <a class="academy-step" href="/academy/it/govern-ai/">
-            <span class="step-number" aria-hidden="true">3</span>
-            <span class="step-copy"><strong>Governa una decisione assistita dall’IA</strong><span>Decidi quando una raccomandazione dell’IA richiede prove, un responsabile o l’approvazione di una persona.</span></span>
-            <span class="step-arrow" aria-hidden="true"></span>
-          </a>
+          <span class="course-number" aria-hidden="true">3</span>
+          <div>
+            <h3><a class="text-link" href="/academy/it/govern-ai/">Governa una decisione assistita dall’IA <span aria-hidden="true">→</span></a></h3>
+            <p>Decidi quando una raccomandazione dell’IA richiede prove, un responsabile o l’approvazione di una persona.</p>
+          </div>
         </li>
         <li>
-          <a class="academy-step" href="/visual-studio/library/?lang=it&amp;copies=3&amp;cLoan=open.anna">
-            <span class="step-number" aria-hidden="true">4</span>
-            <span class="step-copy"><strong>Fai una prenotazione in Studio</strong><span>Prenota una copia già in prestito, registrane il rientro e verifica come cambia il prestito successivo.</span></span>
-            <span class="step-arrow" aria-hidden="true"></span>
-          </a>
+          <span class="course-number" aria-hidden="true">4</span>
+          <div>
+            <h3><a class="text-link" href="/visual-studio/library/?lang=it&amp;copies=3&amp;cLoan=open.anna">Fai una prenotazione in Studio <span aria-hidden="true">→</span></a></h3>
+            <p>Prenota una copia già in prestito, registrane il rientro e verifica come cambia il prestito successivo.</p>
+          </div>
         </li>
       </ol>
     </section>
