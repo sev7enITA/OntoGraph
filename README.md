@@ -4,6 +4,7 @@
 
 [![Security assessment evidence, 5 December 2026](https://img.shields.io/badge/Security_assessment-2026--12--05-36546d)](docs/ASSESSMENTS.md)
 [![SonarQube quality gate](https://sonarcloud.io/api/project_badges/measure?project=sev7enITA_OntoGraph&metric=alert_status)](https://sonarcloud.io/dashboard?id=sev7enITA_OntoGraph)
+[![SonarQube Python engine coverage](https://sonarcloud.io/api/project_badges/measure?project=sev7enITA_OntoGraph&metric=coverage)](https://sonarcloud.io/component_measures?id=sev7enITA_OntoGraph&metric=coverage)
 [![SonarQube security rating](https://sonarcloud.io/api/project_badges/measure?project=sev7enITA_OntoGraph&metric=security_rating)](https://sonarcloud.io/project/issues?id=sev7enITA_OntoGraph)
 [![CodeQL security analysis](https://github.com/sev7enITA/OntoGraph/actions/workflows/github-code-scanning/codeql/badge.svg?branch=main)](https://github.com/sev7enITA/OntoGraph/actions/workflows/github-code-scanning/codeql)
 [![Dependabot updates](https://github.com/sev7enITA/OntoGraph/actions/workflows/dependabot/dependabot-updates/badge.svg?branch=main)](https://github.com/sev7enITA/OntoGraph/actions/workflows/dependabot/dependabot-updates)
@@ -16,7 +17,7 @@
 <details>
 <summary>SonarQube project metrics</summary>
 
-The Quality Gate assesses new code. The badges below summarize the whole project.
+The Quality Gate assesses new code. Coverage measures the Python engine. The badges below summarize the whole project.
 
 [![SonarQube reliability rating](https://sonarcloud.io/api/project_badges/measure?project=sev7enITA_OntoGraph&metric=reliability_rating)](https://sonarcloud.io/component_measures?id=sev7enITA_OntoGraph&metric=reliability_rating)
 [![SonarQube maintainability rating](https://sonarcloud.io/api/project_badges/measure?project=sev7enITA_OntoGraph&metric=sqale_rating)](https://sonarcloud.io/component_measures?id=sev7enITA_OntoGraph&metric=sqale_rating)

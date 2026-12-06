@@ -6,6 +6,7 @@
   const endpoint = 'https://sonarcloud.io/api/project_badges/measure?project=sev7enITA_OntoGraph';
   const chinese = document.documentElement.lang === 'zh-Hans';
   const metrics = [
+    ['coverage', 'Python engine coverage', 'Python 引擎测试覆盖率'],
     ['security_rating', 'Security rating', '安全性评级'],
     ['reliability_rating', 'Reliability rating', '可靠性评级'],
     ['sqale_rating', 'Maintainability rating', '可维护性评级'],
