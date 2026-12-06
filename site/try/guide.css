@@ -1,3 +1,5 @@
+/* SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+ * SPDX-License-Identifier: MIT */
 html{color-scheme:light}
 body{margin:0;color:#16352f;background:#fafbf8;font:1rem/1.58 system-ui,sans-serif}
 nav,main,footer{max-width:48rem;margin:auto;padding:1rem clamp(1rem,4vw,2rem)}

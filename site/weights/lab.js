@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 'use strict';
 const zh = document.documentElement.lang === 'zh-Hans';
 const tr = (en, cn) => zh ? cn : en;

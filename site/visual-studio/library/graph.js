@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 const SVG = "http://www.w3.org/2000/svg";
 const NODE_WIDTH = 164;
 const NODE_HEIGHT = 54;

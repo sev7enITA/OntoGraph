@@ -1,3 +1,5 @@
+/* SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+ * SPDX-License-Identifier: MIT */
 :root{color-scheme:light;font:1rem/1.5 system-ui,sans-serif;color:#153a33;background:#f8faf6}
 *{box-sizing:border-box}main{width:min(54rem,100% - 2rem);margin:auto;padding:2rem 0}header span{font-weight:700;color:#346358}h1{font-size:clamp(2rem,6vw,3.8rem);line-height:1.04;margin:.4em 0}h2{font-size:1.35rem}
 section,footer{margin-top:1.4rem;padding-top:.45rem;border-top:1px solid #afc3b9}button,a{font:inherit;color:#145545}button{border:1px solid #598379;border-radius:.4rem;background:white;padding:.55rem .85rem;margin:.25rem .4rem .25rem 0;cursor:pointer}#add{background:#145545;color:white}button:disabled,#add:disabled{background:#e5ebe7;color:#52675f;border-color:#a6b8ad;cursor:default}

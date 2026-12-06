@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 // The same release builder is used by the browser workshop and the full local editor.
 // Reader IDs belong to fictional patrons in this exercise. Legacy loans have no recorded reader.
 export const readers = new Map([["anna", "Anna"], ["luca", "Luca"], ["sara", "Sara"]]);
