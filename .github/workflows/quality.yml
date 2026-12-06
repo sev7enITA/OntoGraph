@@ -95,6 +95,38 @@ jobs:
           path: dist/
           if-no-files-found: error
 
+  sonarqube:
+    # Fork pull requests still run the tests and produce the coverage report.
+    if: >-
+      (github.ref == 'refs/heads/main' &&
+       (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+    needs: quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: engine-coverage
+          path: out/coverage/
+      - name: Require the Python coverage report
+        run: test -s out/coverage/coverage.xml
+      - name: Authenticate to SonarQube Cloud
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2
+        with:
+          project-key: sev7enITA_OntoGraph
+      - name: Analyze and import Python coverage
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        with:
+          args: -Dsonar.qualitygate.wait=true
+
   offline-install:
     needs: quality
     strategy:
