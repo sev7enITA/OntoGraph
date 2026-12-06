@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 /* Functional graph contract and inert code generators, shared by browser and server. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();

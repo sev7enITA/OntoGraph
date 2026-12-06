@@ -1,3 +1,5 @@
+/* SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+ * SPDX-License-Identifier: MIT */
 /* Layout: toolbar (load / export) → two columns: census editor (process, steps, flows, entities) on the left,
    live diagram (sequence / blocks / entities) with policy verdicts on the right; stacked on phones. */
 :root{
