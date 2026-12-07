@@ -225,18 +225,25 @@ jobs:
       contents: read
       attestations: read
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify the tag against the published OpenPGP release key
+        env:
+          RELEASE_FINGERPRINT: 3850837B8584990755E62763F99F4EF6B52CFB72
+        run: |
+          test "$(git for-each-ref --format='%(objecttype) %(*objecttype) %(*objectname)' "$GITHUB_REF")" = "tag commit $GITHUB_SHA"
+          test "$(git cat-file tag "$GITHUB_REF" | sed -n '3p')" = "tag $GITHUB_REF_NAME"
+          export GNUPGHOME
+          GNUPGHOME=$(mktemp -d)
+          gpg --batch --import docs/keys/ontograph-release-signing.asc
+          git -c gpg.format=openpgp -c gpg.program=gpg verify-tag --raw "$GITHUB_REF" 2> "$RUNNER_TEMP/tag-signature"
+          cat "$RUNNER_TEMP/tag-signature"
+          grep -Fq "[GNUPG:] VALIDSIG $RELEASE_FINGERPRINT " "$RUNNER_TEMP/tag-signature"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: python-candidate
           path: dist/
-      - name: Check that the release tag is signed and points to this commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          ref=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME")
-          test "$(jq -r '.object.type' <<< "$ref")" = tag
-          tag=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$(jq -r '.object.sha' <<< "$ref")")
-          jq -e --arg sha "$GITHUB_SHA" '.verification.verified and .object.type == "commit" and .object.sha == $sha' <<< "$tag"
       - name: Require existing main provenance for the tagged files
         env:
           GH_TOKEN: ${{ github.token }}
