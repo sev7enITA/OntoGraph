@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+     SPDX-License-Identifier: MIT -->
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Use OnToGraPh in your daily work | OnToGraPh Academy</title><meta name="description" content="Start with one definition your team uses every day. Connect it to a spreadsheet and check what an AI assistant can use.">
+<link rel="canonical" href="https://openontograph.org/academy/use-ontograph/"><link rel="alternate" hreflang="en" href="https://openontograph.org/academy/use-ontograph/"><link rel="alternate" hreflang="it" href="https://openontograph.org/academy/it/use-ontograph/"><link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/academy/use-ontograph/">
+<link rel="alternate" hreflang="x-default" href="https://openontograph.org/academy/use-ontograph/">
+<link rel="icon" href="/assets/icon.png"><link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/ontology-home.css?v=1"><link rel="stylesheet" href="/assets/site-navigation.css?v=1"><link rel="stylesheet" href="/academy/academy.css?v=3"><script defer src="/academy/navigation.js"></script>
+</head>
+<body class="academy"><a class="skip-link" href="#content">Skip to lesson</a>
+<header class="site-shell">
+  <div class="site-shell-core">
+    <a class="site-identity" href="/" aria-label="OnToGraPh"><img src="/assets/on-tograph-logo.png" width="126" height="30" alt="OnToGraPh"></a>
+    <a class="academy-site-map" data-academy-navigation href="/sitemap/">Site Map</a>
+    <nav class="site-locales" aria-label="Language"><a href="/academy/use-ontograph/" lang="en" hreflang="en" aria-label="English" aria-current="true">EN</a> <a href="/zh/academy/use-ontograph/" lang="zh-Hans" hreflang="zh-Hans" aria-label="简体中文">简体中文</a> <a href="/academy/it/use-ontograph/" lang="it" hreflang="it" aria-label="Italiano">IT</a></nav>
+  </div>
+</header>
+<main id="content" class="wrap lesson" tabindex="-1">
+<header class="lesson-heading">
+  <p class="eyebrow">Academy · Lesson 2 of 4</p>
+  <h1>Use OnToGraPh in your daily work</h1>
+  <p class="intro">It’s Friday and you’re sending the delivery report. The assistant gives you 24 units. Your colleague gets 17 from the same spreadsheet. Both results can make sense until you agree on which deliveries belong in the report.</p>
+</header>
+<section class="lesson-spread" aria-labelledby="why">
+  <div class="lesson-story"><h2 id="why">Why would I need this?</h2><p>When a number gets reported every week or reused by different people and assistants, a shared definition prevents the same reconciliation from happening every time. Start with one number. For a one-off calculation, a note in the spreadsheet may be enough.</p></div>
+  <figure class="lesson-record"><figcaption>This week’s delivery register</figcaption><ul><li><strong>12 units</strong><span>Accepted</span></li><li><strong>7 units</strong><span>Delivered, awaiting acceptance</span></li><li><strong>5 units</strong><span>Accepted</span></li></ul></figure>
+</section>
+<section class="lesson-block" aria-labelledby="definition">
+  <h2 id="definition">Capture what the team agreed</h2><p>Accepted delivery units means the sum of units on deliveries that have been accepted. The owner is the logistics data steward. The term needs two fields, <code>deliveries.units</code> for quantity and <code>deliveries.status</code> to decide which rows count.</p><p>In OnToGraPh, you record that definition once, connect it to those fields and name the person responsible for it. This small map is already a piece of an ontology. A reviewed version gives people a reference when they need to explain which definition was in use.</p>
+</section>
+<section class="lesson-practice" aria-labelledby="exercise">
+  <h2 id="exercise">Try it on the example</h2>
+  <details><summary>What total should go in the report?</summary><p>17 units. The 12 and 5 accepted units count. The other 7 have been delivered but are still awaiting acceptance.</p></details>
+  <details><summary>The assistant can see quantities but cannot see the status column. What can it say?</summary><p>It can explain that it lacks the status needed to report accepted units. In Studio, omitting that column from the allowed list removes the definition from the glossary the assistant would receive. It cannot infer acceptance from the quantity.</p></details>
+</section>
+<section class="lesson-reflection" aria-labelledby="studio">
+  <h2 id="studio">Repeat it in Studio</h2><p>Open the guided exercise and go to “Try your own definition”. The form already contains the two fields and the delivery definition. Import the draft into Studio, then compare the glossary preview with both fields and with only the quantity. The preview checks whether the definition can be supplied. The total of 17 comes from the example register above.</p>
+  <nav class="lesson-nav"><a class="button secondary" href="/try/">Open the Studio exercise</a></nav>
+</section>
+<section class="lesson-block" aria-labelledby="transfer"><h2 id="transfer">Try it with your own team</h2><p>Pick one number that people regularly interpret differently. Agree on a definition with the person who owns the report, write down the fields it needs and keep one example that counts and one that does not. Use those examples when the definition or data changes.</p></section>
+<footer class="lesson-actions"><nav class="lesson-nav" aria-label="Continue the course">
+  <a class="button secondary" href="/academy/check-ai/">Previous lesson · Check an AI answer</a>
+  <a class="button primary action" href="/learn/ontology/">Next lesson · What is an ontology?</a>
+</nav></footer>
+</main></body></html>
