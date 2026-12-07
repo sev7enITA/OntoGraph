@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+     SPDX-License-Identifier: MIT -->
+<html lang="zh-Hans">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>在日常工作中使用 OnToGraPh | OnToGraPh Academy</title><meta name="description" content="从团队每天使用的一个定义开始，将它关联到表格字段，查看 AI 助手可以使用哪些信息。">
+<link rel="canonical" href="https://openontograph.org/zh/academy/use-ontograph/"><link rel="alternate" hreflang="en" href="https://openontograph.org/academy/use-ontograph/"><link rel="alternate" hreflang="it" href="https://openontograph.org/academy/it/use-ontograph/"><link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/academy/use-ontograph/">
+<link rel="alternate" hreflang="x-default" href="https://openontograph.org/academy/use-ontograph/">
+<link rel="icon" href="/assets/icon.png"><link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/ontology-home.css?v=1"><link rel="stylesheet" href="/assets/site-navigation.css?v=1"><link rel="stylesheet" href="/academy/academy.css?v=3"><script defer src="/academy/navigation.js"></script>
+</head>
+<body class="academy"><a class="skip-link" href="#content">跳到课程</a>
+<header class="site-shell">
+  <div class="site-shell-core">
+    <a class="site-identity" href="/zh/" aria-label="OnToGraPh"><img src="/assets/on-tograph-logo.png" width="126" height="30" alt="OnToGraPh"></a>
+    <a class="academy-site-map" data-academy-navigation href="/zh/sitemap/">网站地图</a>
+    <nav class="site-locales" aria-label="语言"><a href="/academy/use-ontograph/" lang="en" hreflang="en" aria-label="English">EN</a> <a href="/zh/academy/use-ontograph/" lang="zh-Hans" hreflang="zh-Hans" aria-label="简体中文" aria-current="true">简体中文</a> <a href="/academy/it/use-ontograph/" lang="it" hreflang="it" aria-label="Italiano">IT</a></nav>
+  </div>
+</header>
+<main id="content" class="wrap lesson" tabindex="-1">
+<header class="lesson-heading">
+  <p class="eyebrow">Academy · 第 2 课，共 4 课</p>
+  <h1>在日常工作中使用 OnToGraPh</h1>
+  <p class="intro">周五要发交付周报。助手算出 24 件，同事用同一张表算出 17 件。先确定哪些交付应该计入周报，再判断哪个数字符合口径。</p>
+</header>
+<section class="lesson-spread" aria-labelledby="why">
+  <div class="lesson-story"><h2 id="why">为什么值得这样做？</h2><p>如果这个数字每周都要用，或有多人和助手引用它，共享口径可以省去反复对账。从一个指标开始。如果只是临时计算，在表格里写清楚备注可能就够了。</p></div>
+  <figure class="lesson-record"><figcaption>本周交付记录</figcaption><ul><li><strong>12 件</strong><span>已验收</span></li><li><strong>7 件</strong><span>已交付，等待验收</span></li><li><strong>5 件</strong><span>已验收</span></li></ul></figure>
+</section>
+<section class="lesson-block" aria-labelledby="definition">
+  <h2 id="definition">把约定写成可核查的定义</h2><p><strong>已验收交付数量</strong>指已验收的交付记录中的数量合计。负责人是物流数据负责人。计算需要两个字段：数量字段 <code>deliveries.units</code>，以及用于筛选记录的状态字段 <code>deliveries.status</code>。</p><p>在 OnToGraPh 中记录这个定义，将它关联到两个字段，并注明负责人。这个小模型已经是本体的一部分。审核发布后，团队可以查看当时使用的是哪个定义版本。</p>
+</section>
+<section class="lesson-practice" aria-labelledby="exercise">
+  <h2 id="exercise">用这份交付记录试试</h2>
+  <details><summary>周报应该填多少？</summary><p>17 件。计入已验收的 12 件和 5 件。另有 7 件虽然已交付，但仍未验收。</p></details>
+  <details><summary>如果助手能看到数量，却看不到状态列，它能回答什么？</summary><p>它可以说明缺少验收状态，因此无法给出已验收数量。在 Studio 的允许字段清单中移除状态列后，这个定义会从助手可接收的术语表中消失。数量本身无法说明是否验收。</p></details>
+</section>
+<section class="lesson-reflection" aria-labelledby="studio">
+  <h2 id="studio">在 Studio 中复现检查</h2><p>打开引导练习，找到“试用自己的定义”。表单已填好交付定义和两个字段。将草稿导入 Studio，分别预览两个字段都可用和仅数量可用的术语表。这里检查的是助手能否收到该定义。17 件来自上面的交付记录。</p>
+  <nav class="lesson-nav"><a class="button secondary" href="/zh/try/">打开 Studio 练习</a></nav>
+</section>
+<section class="lesson-block" aria-labelledby="transfer"><h2 id="transfer">换成团队自己的案例</h2><p>选一个经常被不同理解的数字。与报表负责人统一口径，记下所需字段，保留一个应计入和一个不应计入的例子。数据或定义改变时，重跑这两个例子。</p></section>
+<footer class="lesson-actions"><nav class="lesson-nav" aria-label="继续学习">
+  <a class="button secondary" href="/zh/academy/check-ai/">上一课 · 核查 AI 的回答</a>
+  <a class="button primary action" href="/zh/learn/ontology/">下一课 · 什么是本体？</a>
+</nav></footer>
+</main></body></html>

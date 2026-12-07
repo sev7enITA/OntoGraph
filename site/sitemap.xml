@@ -189,6 +189,27 @@
     <xhtml:link rel="alternate" hreflang="it" href="https://openontograph.org/academy/it/govern-ai/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://openontograph.org/academy/govern-ai/" />
   </url>
+  <url>
+    <loc>https://openontograph.org/academy/use-ontograph/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openontograph.org/academy/use-ontograph/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/academy/use-ontograph/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://openontograph.org/academy/it/use-ontograph/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openontograph.org/academy/use-ontograph/" />
+  </url>
+  <url>
+    <loc>https://openontograph.org/academy/it/use-ontograph/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openontograph.org/academy/use-ontograph/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/academy/use-ontograph/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://openontograph.org/academy/it/use-ontograph/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openontograph.org/academy/use-ontograph/" />
+  </url>
+  <url>
+    <loc>https://openontograph.org/zh/academy/use-ontograph/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openontograph.org/academy/use-ontograph/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/academy/use-ontograph/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://openontograph.org/academy/it/use-ontograph/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openontograph.org/academy/use-ontograph/" />
+  </url>
   <!-- topics:start -->
   <url><loc>https://openontograph.org/explore/</loc><xhtml:link rel="alternate" hreflang="en" href="https://openontograph.org/explore/"/><xhtml:link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/explore/"/><xhtml:link rel="alternate" hreflang="x-default" href="https://openontograph.org/explore/"/></url>
   <url><loc>https://openontograph.org/zh/explore/</loc><xhtml:link rel="alternate" hreflang="en" href="https://openontograph.org/explore/"/><xhtml:link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/explore/"/><xhtml:link rel="alternate" hreflang="x-default" href="https://openontograph.org/explore/"/></url>
