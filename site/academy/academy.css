@@ -94,3 +94,16 @@
   font-size: .79rem;
   text-align: center;
 }
+
+.lesson-jumps { margin: 0 0 1.3rem; }
+.lesson-video { padding-block: 1.3rem; border-top: 1px solid var(--line); }
+.lesson-video p { margin: .55rem 0 .85rem; color: var(--muted); }
+.lesson-video video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  background: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: .4rem;
+}
