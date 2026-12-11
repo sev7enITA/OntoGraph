@@ -229,14 +229,22 @@ jobs:
         with:
           persist-credentials: false
       - name: Verify the tag against the published OpenPGP release key
-        env:
-          RELEASE_FINGERPRINT: 3850837B8584990755E62763F99F4EF6B52CFB72
         run: |
+          case "$GITHUB_REF_NAME" in
+            v0.1.0)
+              RELEASE_FINGERPRINT=3850837B8584990755E62763F99F4EF6B52CFB72
+              RELEASE_KEY=docs/keys/ontograph-release-signing.asc
+              ;;
+            *)
+              RELEASE_FINGERPRINT=142CF69763FA1CFD88BEA0690DA25B010521BC53
+              RELEASE_KEY=docs/keys/ontograph-release-signing-v0.2.0.asc
+              ;;
+          esac
           test "$(git for-each-ref --format='%(objecttype) %(*objecttype) %(*objectname)' "$GITHUB_REF")" = "tag commit $GITHUB_SHA"
           test "$(git cat-file tag "$GITHUB_REF" | sed -n '3p')" = "tag $GITHUB_REF_NAME"
           export GNUPGHOME
           GNUPGHOME=$(mktemp -d)
-          gpg --batch --import docs/keys/ontograph-release-signing.asc
+          gpg --batch --import "$RELEASE_KEY"
           git -c gpg.format=openpgp -c gpg.program=gpg verify-tag --raw "$GITHUB_REF" 2> "$RUNNER_TEMP/tag-signature"
           cat "$RUNNER_TEMP/tag-signature"
           grep -Fq "[GNUPG:] VALIDSIG $RELEASE_FINGERPRINT " "$RUNNER_TEMP/tag-signature"

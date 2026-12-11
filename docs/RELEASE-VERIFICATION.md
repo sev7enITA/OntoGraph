@@ -4,25 +4,28 @@ The release includes a wheel, a source archive, detached OpenPGP signatures for 
 
 ## Verify the signing identity
 
-Obtain the [OpenPGP public key](keys/ontograph-release-signing.asc) from the canonical GitHub repository. The release key fingerprint is:
+Get the public key for the package version from the canonical repository. The 0.2.0 release starts a new signing key. The 0.1.0 artifacts retain their original signatures and public key.
 
-```text
-3850837B8584990755E62763F99F4EF6B52CFB72
-```
+| Package version | Public key | Full OpenPGP fingerprint |
+| --- | --- | --- |
+| 0.1.0 | [Original release key](keys/ontograph-release-signing.asc) | `3850837B8584990755E62763F99F4EF6B52CFB72` |
+| 0.2.0 and subsequent releases until the next documented rotation | [Current release key](keys/ontograph-release-signing-v0.2.0.asc) | `142CF69763FA1CFD88BEA0690DA25B010521BC53` |
 
-Compare the complete fingerprint before importing a key. An isolated verification directory keeps the release key separate from other keys on your machine.
+The commands use 0.2.0 filenames. For 0.1.0, use its version and public key filename from the table. Check the full fingerprint in an isolated verification directory before importing the key.
 
 ```sh
+version=0.2.0
+key_file=ontograph-release-signing-v0.2.0.asc
 verify_home=$(mktemp -d)
 chmod 700 "$verify_home"
 gpg --homedir "$verify_home" --batch --with-colons \
-  --import-options show-only --dry-run --import ontograph-release-signing.asc
+  --import-options show-only --dry-run --import "$key_file"
 ```
 
 Check that the primary `fpr` line matches the published fingerprint and that the file contains only the expected key. Import it only after that comparison.
 
 ```sh
-gpg --homedir "$verify_home" --batch --import ontograph-release-signing.asc
+gpg --homedir "$verify_home" --batch --import "$key_file"
 ```
 
 ## Verify files downloaded from GitHub or SourceForge
@@ -31,7 +34,7 @@ For the mirror archive, download its detached `.asc` signature and check it befo
 
 ```sh
 gpg --homedir "$verify_home" --batch --verify \
-  OnToGraPh-engine-v0.1.0.zip.asc OnToGraPh-engine-v0.1.0.zip
+  "OnToGraPh-engine-v${version}.zip.asc" "OnToGraPh-engine-v${version}.zip"
 ```
 
 In the directory with the two packages, verify the manifest first, then the package signatures and digests:
@@ -39,12 +42,12 @@ In the directory with the two packages, verify the manifest first, then the pack
 ```sh
 gpg --homedir "$verify_home" --batch --verify SHA256SUMS.asc SHA256SUMS
 gpg --homedir "$verify_home" --batch --verify \
-  ontograph-0.1.0-py3-none-any.whl.asc ontograph-0.1.0-py3-none-any.whl
+  "ontograph-${version}-py3-none-any.whl.asc" "ontograph-${version}-py3-none-any.whl"
 gpg --homedir "$verify_home" --batch --verify \
-  ontograph-0.1.0.tar.gz.asc ontograph-0.1.0.tar.gz
+  "ontograph-${version}.tar.gz.asc" "ontograph-${version}.tar.gz"
 shasum -a 256 -c SHA256SUMS
 ```
 
-Stop if any signature or digest check fails. For the source tag, import the same verified key and run `GNUPGHOME="$verify_home" git verify-tag v0.1.0` from the cloned repository. Check the release notes for the full source commit and use the [provenance procedure](QUALITY-AND-PACKAGING.md#verify-a-candidate) to verify each package against the canonical GitHub repository and workflow.
+Stop if any signature or digest check fails. For the source tag, import the same verified key and run `GNUPGHOME="$verify_home" git verify-tag "v$version"` from the cloned repository. Check the release notes for the full source commit and use the [provenance procedure](QUALITY-AND-PACKAGING.md#verify-a-candidate) to verify each package against the canonical GitHub repository and workflow.
 
-For this release, use the [GitHub release](https://github.com/sev7enITA/OntoGraph/releases/tag/v0.1.0) or the [SourceForge mirror](https://sourceforge.net/projects/openontograph/files/python-engine/v0.1.0/). These links identify the signed Python package. Earlier project snapshot archives have separate release records.
+Download the matching packages from the [GitHub releases](https://github.com/sev7enITA/OntoGraph/releases) or the [SourceForge Python engine archive](https://sourceforge.net/projects/openontograph/files/python-engine/). Earlier project snapshots have separate release records.
