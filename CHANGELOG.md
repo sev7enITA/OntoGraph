@@ -1,5 +1,9 @@
 # OnToGraPh changelog
 
+## 0.2.0 · Verification priority
+
+Compare a five-check verification budget against criticality alone with `python -m ontograph verification-priority`. The WBS replay found two divergent readbacks in the prioritized list and zero in the criticality-only archive order. Both orders and their evidence are included in the offline package. [WBS replay](examples/wbs_pilot/README.md#verification-priority-replay)
+
 ## 0.1.0 · First signed Python engine release
 
 The distribution provides the offline Python and SQLite reference engine, the local Process Modeler and Semantic Studio, the verified SQL glossary projection, and a synthetic governance replay. It includes a reproducible source archive and wheel for Python 3.10 or later. Use the [verification instructions](docs/RELEASE-VERIFICATION.md) before installation and consult the [quick start](QUICKSTART.md) for the reference checks.

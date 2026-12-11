@@ -45,3 +45,25 @@ python -m examples.wbs_pilot.evidence out/my-first-wbs-evidence.zip --package ou
 ```
 
 Use a new output directory for every execution. Each run has a local SQLite governance registry, separate native inputs, a dedicated Calc profile and real observation times. Fresh release and observation digests will vary. The two applications run as separate programs on the same workstation under one OS account. The registry creates distinct role-bound principals for each consumer, author, reviewer, publisher, supervisor and observer. The role actions are scripted. The data, discrepancy and outage are synthetic. This run establishes local application behavior on the three records, with no customer data, financial posting, independent human sign-off or externally attested production identity. A customer deployment must qualify its own identities and observers.
+
+## Verification priority replay
+
+Run `python -m ontograph verification-priority` from the checkout or an installed wheel. The 15 candidates are native application readbacks taken at the declared checkpoints. Criticality comes from each application's assessed `consumes` edge. Every edge in this case has criticality 4. Both orders preserve input order when their sorting keys tie.
+
+The prioritized order keeps criticality first. Within a band it puts the first check after a rule change or withdrawal ahead of other checks, uses the number of earlier mismatches for the same application, then prefers a rule change over withdrawal when the other criteria tie. The audit event sequence separates earlier readbacks even when timestamps have the same second. The readback being ranked supplies its outcome only for evaluation. An inaccessible application is unproven.
+
+| Rank | Criticality alone | Outcome | Prioritized | Outcome |
+| --- | --- | --- | --- | --- |
+| 1 | Baseline · Finance | Verified | Restored · PMO | Verified |
+| 2 | Baseline · PMO | Verified | First qualified withdrawal · PMO | Mismatch |
+| 3 | Baseline withdrawal · Finance | Verified | First qualified activation · Finance | Verified |
+| 4 | Baseline withdrawal · PMO | Verified | First qualified activation · PMO | Mismatch |
+| 5 | First qualified activation · Finance | Verified | Restored · Finance | Verified |
+
+The criticality-only order reaches its first mismatch at position 6. Reversing the application order at each checkpoint gives that baseline one mismatch in five, while prioritization still finds both. The ranking pools archived checkpoints and uses the observations already recorded before each candidate. It measures ordering in this synthetic retrospective replay. Time to detection and performance on future releases require a prospective evaluation.
+
+Regenerate the bundled fixture using the independently pinned audit tip and the observation archive.
+
+```sh
+python -m examples.wbs_pilot.verification_replay --fixture
+```
