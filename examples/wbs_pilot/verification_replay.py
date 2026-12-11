@@ -103,11 +103,9 @@ def verification_plan(archive_path, expected_tip=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--archive", type=Path, default=HERE / "observed-evidence.zip")
-    parser.add_argument("--expected-tip", default=OBSERVED_TIP)
     parser.add_argument("--fixture", action="store_true", help="emit the bundled replay input")
     args = parser.parse_args()
-    plan = verification_plan(args.archive, args.expected_tip)
+    plan = verification_plan(HERE / "observed-evidence.zip", OBSERVED_TIP)
     result = plan if args.fixture else {"evidence": plan["evidence"],
                                        **compare_verification_priority(plan["checks"])}
     print(json.dumps(result, indent=2))
