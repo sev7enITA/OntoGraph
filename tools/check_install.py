@@ -25,6 +25,9 @@ def main():
         subprocess.run(cli + ["demo", "--report", "demo.json", "--html", "demo.html"], cwd=work, check=True)
         for name in ("demo.json", "demo.html"):
             assert (Path(work) / name).stat().st_size > 0
+        report = json.loads(subprocess.check_output(cli + ["verification-priority"], cwd=work))
+        assert report["prioritized"]["mismatches"] == 2
+        assert report["criticality_only"]["mismatches"] == 0
         with subprocess.Popen(
             cli + ["studio", "--port", "0"], cwd=work, text=True, stdout=subprocess.PIPE
         ) as studio:

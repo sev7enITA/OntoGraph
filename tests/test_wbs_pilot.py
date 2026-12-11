@@ -7,6 +7,8 @@ from pathlib import Path
 from examples.wbs_pilot.consumers import HERE, tools
 from examples.wbs_pilot.evidence import package, verify
 from examples.wbs_pilot.run import run
+from examples.wbs_pilot.verification_replay import verification_plan
+from ontograph.verification_priority import compare_verification_priority
 
 
 class WbsPilotTests(unittest.TestCase):
@@ -44,3 +46,7 @@ class WbsPilotTests(unittest.TestCase):
             archive = Path(tmp) / "evidence.zip"
             package(folder, archive)
             self.assertEqual(verify(archive, summary["ledger_tip"]), summary)
+            plan = verification_plan(archive, summary["ledger_tip"])
+            ranking = compare_verification_priority(plan["checks"])
+            self.assertEqual(ranking["criticality_only"]["mismatches"], 0)
+            self.assertEqual(ranking["prioritized"]["mismatches"], 2)

@@ -2,4 +2,4 @@
 # SPDX-License-Identifier: MIT
 """OntoGraph reference engine for semantic change governance."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

@@ -68,6 +68,10 @@ def main(argv=None):
     weighted = subs.add_parser("weighted-impact", help="trace assessed change paths from a model node")
     weighted.add_argument("file", type=Path)
     weighted.add_argument("node_id", help="stable ID of the changed node")
+    priority = subs.add_parser("verification-priority",
+                               help="compare verification queues or replay the bundled WBS case")
+    priority.add_argument("file", type=Path, nargs="?", help="JSON array of pending checks (default: WBS replay)")
+    priority.add_argument("--limit", type=int, default=5, help="number of checks to show per order")
     policy = subs.add_parser("verify-policy", help="verify a generated OPA policy package")
     policy.add_argument("file", type=Path)
     policy.add_argument("--release", help="expected release digest from an independent source")
@@ -109,6 +113,14 @@ def main(argv=None):
         elif args.command == "weighted-impact":
             with args.file.open(encoding="utf-8") as file:
                 display(weighted_impact(load(file), args.node_id))
+        elif args.command == "verification-priority":
+            from .verification_priority import compare_verification_priority, wbs_verification_priority
+
+            if args.file is None:
+                display(wbs_verification_priority(args.limit))
+            else:
+                with args.file.open(encoding="utf-8") as file:
+                    display(compare_verification_priority(load(file), args.limit))
         elif args.command == "policywatcher-draft":
             with args.packet.open(encoding="utf-8") as file:
                 packet = load(file)
