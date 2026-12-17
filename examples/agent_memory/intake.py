@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
 """Project a PolicyWatcher staging signal into a frozen OnToGraPh review candidate."""
 
 import argparse
