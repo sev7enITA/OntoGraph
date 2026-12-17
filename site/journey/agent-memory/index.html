@@ -1,0 +1,61 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+     SPDX-License-Identifier: MIT -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Trace an agent memory policy change | OnToGraPh</title>
+  <meta name="description" content="Trace the provenance, scope and affected consumers of a synthetic agent memory policy change through OnToGraPh.">
+  <link rel="icon" href="/assets/icon.png">
+  <link rel="canonical" href="https://openontograph.org/journey/agent-memory/">
+  <link rel="alternate" hreflang="en" href="https://openontograph.org/journey/agent-memory/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/journey/agent-memory/">
+  <link rel="alternate" hreflang="x-default" href="https://openontograph.org/journey/agent-memory/">
+  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="stylesheet" href="/assets/topic-pages.css">
+  <link rel="stylesheet" href="/assets/agent-memory.css">
+</head>
+<body>
+  <a class="skip-link" href="#topic-main">Skip to content</a>
+  <header class="topic-masthead">
+    <div class="wrap topic-masthead-inner">
+      <a class="brand" href="/" aria-label="OnToGraPh"><img src="/assets/on-tograph-logo.png" width="126" height="30" alt=""></a>
+      <a class="topic-language" href="/zh/journey/agent-memory/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a>
+    </div>
+  </header>
+  <main id="topic-main" class="wrap topic-main memory-case" tabindex="-1">
+    <nav class="topic-path" aria-label="Breadcrumb"><a href="/journey/">Choose another case</a></nav>
+    <header class="topic-hero">
+      <p class="memory-status">Synthetic staging pilot</p>
+      <h1>Trace an agent memory policy change</h1>
+      <p>A provider’s published retention period moves from 30 to 90 days for one product, plan and region. The organisation’s policy remains 30 days. OnToGraPh shows which cases and systems must reassess the change.</p>
+    </header>
+    <section class="topic-lab" aria-labelledby="mapping-title">
+      <h2 id="mapping-title">From clause to affected consumer</h2>
+      <p>The semantic mapping keeps the exact source, meaning and scope of the change together. An assertion can be reviewed and linked to consumers without changing their runtime settings.</p>
+      <ol class="memory-route">
+        <li><strong>PolicyWatcher observes</strong><small>Captures before and after text with stable source and version references.</small></li>
+        <li><strong>OnToGraPh maps</strong><small>Connects the proposed retention assertion to its source, validity and dependent consumers.</small></li>
+        <li><strong>PALO routes for review</strong><small>Binds the applicable versions and requires separately observed runtime behaviour.</small></li>
+      </ol>
+    </section>
+    <section class="topic-follow" aria-labelledby="scope-title">
+      <h2 id="scope-title">What the graph must preserve</h2>
+      <dl class="memory-scope">
+        <div><dt>Source and version</dt><dd>Both captured versions, the edited passage and the version that supersedes the older assertion.</dd></div>
+        <div><dt>Applicability</dt><dd>Product, plan, territory and effective date. Cases without enough evidence stay pending for scope review.</dd></div>
+        <div><dt>Dependencies</dt><dd>The affected thread store, cache and retrieval index. The organisation’s 30-day rule is a separate assertion with its own authority.</dd></div>
+        <div><dt>Observed effect</dt><dd>A test bound to the fixture and policy version. Passing establishes the observed application behaviour on the tested path.</dd></div>
+      </dl>
+    </section>
+    <section class="topic-lab" aria-labelledby="tests-title">
+      <h2 id="tests-title">Verify the handoff</h2>
+      <p>Check the matching scope against its sibling and effective date. Resume on day 31 with a warm cache and stale index. Then interrupt the background writer and verify the blocked read and version-safe retry.</p>
+      <p>The pilot uses synthetic records. Verification of physical deletion and the operation of a real hosting provider requires separate evidence.</p>
+      <div class="memory-links"><a class="button secondary" href="https://paloframework.org/research/agent-memory/">Play the PALO infographic</a><a href="https://paloframework.org/research/agent-memory/evidence.json">Open the pilot evidence (JSON)</a><a href="/journey/policy-change/">Policy-change walkthrough</a></div>
+    </section>
+  </main>
+</body>
+</html>
