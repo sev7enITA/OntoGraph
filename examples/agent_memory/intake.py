@@ -6,8 +6,10 @@ import argparse
 import hashlib
 import json
 import re
+import sys
 from copy import deepcopy
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from ontograph.exchange import verify_release
 from ontograph.model import Rejected, digest, evaluate, impact, record, require, text_digest, timestamp, validate
@@ -167,16 +169,15 @@ def ingest(raw, db_path):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--signal", type=Path, required=True)
-    parser.add_argument("--registry", type=Path, required=True)
-    parser.add_argument("--out", type=Path, required=True)
-    args = parser.parse_args()
-    require(not args.registry.exists() and not args.out.exists(), "Use a fresh staging directory")
-    result = ingest(args.signal.read_bytes(), args.registry)
-    with args.out.open("x", encoding="utf-8") as file:
-        json.dump(result, file, ensure_ascii=False, indent=2)
-        file.write("\n")
+    parser = argparse.ArgumentParser(
+        description="Read the synthetic PolicyWatcher signal from stdin and write the review handoff to stdout."
+    )
+    parser.parse_args()
+    raw = sys.stdin.buffer.read(32_001)
+    with TemporaryDirectory(prefix="ontograph-memory-review-") as directory:
+        result = ingest(raw, Path(directory) / "registry.sqlite")
+    json.dump(result, sys.stdout, ensure_ascii=False, indent=2)
+    sys.stdout.write("\n")
 
 
 if __name__ == "__main__":
