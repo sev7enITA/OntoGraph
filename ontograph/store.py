@@ -173,8 +173,10 @@ class Registry:
         return row, manifest, payload
 
     def propose(self, token, payload, base, reviewers, quorum, reason, observation_max_age_seconds=3600,
-                ci_required=False):
+                ci_required=False, semantic_shapes=None, semantic_profile="asserted", semantic_axioms=None):
         validate(payload)
+        require(semantic_shapes is not None or (semantic_profile == "asserted" and semantic_axioms is None),
+                "A SHACL profile or auxiliary axioms require shapes")
         nonempty(reason, "change rationale")
         require(type(ci_required) is bool, "CI requirement must be a boolean")
         require(type(base) is int and base >= 0, "Invalid base activation")
@@ -212,6 +214,17 @@ class Registry:
                                        for node in payload["nodes"] if node["kind"] == "application"}}
             if ci_required:
                 manifest["ci_required"] = True
+            if semantic_shapes is not None:
+                from .semantic import validate_release_shapes
+
+                semantic = validate_release_shapes(payload, semantic_shapes, semantic_profile, semantic_axioms)
+                require(semantic["evaluated_targets"] > 0, "Required SHACL shapes selected no focus nodes")
+                manifest["shacl"] = {
+                    "source": semantic_shapes, "shapes_sha256": semantic["shapes_sha256"],
+                    "engine": semantic["engine"], "report_sha256": digest(semantic),
+                    "conforms": semantic["conforms"], "profile": semantic_profile,
+                    "axioms": semantic_axioms, "axioms_sha256": semantic["axioms_sha256"],
+                }
             release_id = digest(manifest)
             if self._one(db, "SELECT id FROM candidates WHERE id=?", release_id):
                 return release_id
@@ -226,10 +239,13 @@ class Registry:
         nonempty(rationale, "review rationale")
         with self.transaction(write=True) as db:
             actor = self._authenticate(db, token, {"reviewer"})
-            _, manifest, _ = self._candidate(db, release_id)
+            _, manifest, payload = self._candidate(db, release_id)
             require(actor["id"] in manifest["reviewers"], "Reviewer is not assigned")
             require(self._one(db, "SELECT seq FROM activations WHERE candidate=?", release_id) is None,
                     "Activated candidates are closed to review")
+            if choice == "approve" and "shacl" in manifest:
+                require(self._check_shacl(manifest, payload)["conforms"],
+                        "Candidate does not conform to its required SHACL shapes")
             seq = self._event(db, actor["id"], "release.reviewed",
                               {"release": release_id, "choice": choice, "rationale": rationale})
             db.execute("INSERT INTO reviews VALUES (?,?,?,?,?)", (seq, release_id, actor["id"], choice, rationale))
@@ -339,11 +355,49 @@ class Registry:
             require(not manifest.get("ci_required") or ci is not None,
                     "Approved CI evidence required before activation")
             publication = {"release": release_id, "base": expected_head}
+            if "shacl" in manifest:
+                report = self._check_shacl(manifest, payload)
+                require(report["conforms"], "Candidate does not conform to its required SHACL shapes")
+                publication["shacl_report_sha256"] = digest(report)
             if ci:
                 publication["ci"] = ci
             seq = self._event(db, actor["id"], "release.published", publication)
             db.execute("INSERT INTO activations VALUES (?,?,?,NULL)", (seq, release_id, self.clock()))
             return seq
+
+    @staticmethod
+    def _check_shacl(manifest, payload):
+        from .semantic import validate_release_shapes
+
+        binding = manifest["shacl"]
+        report = validate_release_shapes(payload, binding["source"], binding["profile"], binding["axioms"])
+        require(digest(report) == binding["report_sha256"]
+                and report["shapes_sha256"] == binding["shapes_sha256"]
+                and report["engine"] == binding["engine"] and report["conforms"] == binding["conforms"]
+                and report["axioms_sha256"] == binding["axioms_sha256"],
+                "SHACL report differs from the frozen review; prepare a new candidate")
+        return report
+
+    def semantic_status(self, token, release_id):
+        with self.transaction() as db:
+            self._authenticate(db, token, ROLES - {"consumer"})
+            _, manifest, payload = self._candidate(db, release_id)
+            report = self._check_shacl(manifest, payload) if "shacl" in manifest else None
+            return {"release": release_id, "required": report is not None, "shacl": report}
+
+    def semantic_review(self, token, draft, profile="rdfs", shapes=None, base_axioms=None, draft_axioms=None):
+        from .semantic import semantic_review
+
+        with self.transaction() as db:
+            self._authenticate(db, token, ROLES - {"consumer"})
+            head = self._head(db)
+            require(head is not None and head["withdrawn_at"] is None, "There is no active baseline release")
+            release = head["candidate"]
+            _, manifest, base = self._candidate(db, release)
+            activation = head["seq"]
+        require(base_axioms is None, "An active baseline uses only its recorded axioms")
+        report = semantic_review(base, draft, profile, shapes, manifest.get("shacl", {}).get("axioms"), draft_axioms)
+        return {"baseline_release": release, "baseline_activation": activation, "review": report}
 
     def withdraw(self, token, expected_head, reason):
         nonempty(reason, "withdrawal rationale")
@@ -485,25 +539,39 @@ class Registry:
                 return {"activation": 0, "activation_state": "empty", "applications": []}
             return self._summary(db, row, phase)
 
+    def _consumer_state(self, db, actor):
+        head = self._head(db)
+        if head is None:
+            return {"activation": 0, "phase": "empty", "payload": None}, None
+        _, manifest, payload = self._candidate(db, head["candidate"])
+        app = actor["application"]
+        if head["withdrawn_at"] or indexed(payload["nodes"], "node").get(app, {}).get("kind") != "application":
+            return {"activation": head["seq"], "phase": "withdraw", "payload": None}, None
+        delivery = consumer_bundle(payload, app)
+        require(digest(delivery) == manifest["deliveries"][app], "Delivery integrity mismatch")
+        result = {"activation": head["seq"], "phase": "activate", "release": head["candidate"],
+                  "payload_sha256": manifest["payload_sha256"], "delivery_sha256": manifest["deliveries"][app],
+                  "payload": delivery}
+        ci = self._activated_ci(db, head["seq"])
+        if ci:
+            result["policy_artifact_sha256"] = ci["receipt"]["artifact_sha256"]
+        return result, payload
+
     def consumer_release(self, token):
         with self.transaction() as db:
             actor = self._authenticate(db, token, {"consumer"})
-            head = self._head(db)
-            if head is None:
-                return {"activation": 0, "phase": "empty", "payload": None}
-            _, manifest, payload = self._candidate(db, head["candidate"])
-            app = actor["application"]
-            if head["withdrawn_at"] or indexed(payload["nodes"], "node").get(app, {}).get("kind") != "application":
-                return {"activation": head["seq"], "phase": "withdraw", "payload": None}
-            delivery = consumer_bundle(payload, app)
-            require(digest(delivery) == manifest["deliveries"][app], "Delivery integrity mismatch")
-            result = {"activation": head["seq"], "phase": "activate", "release": head["candidate"],
-                      "payload_sha256": manifest["payload_sha256"], "delivery_sha256": manifest["deliveries"][app],
-                      "payload": delivery}
-            ci = self._activated_ci(db, head["seq"])
-            if ci:
-                result["policy_artifact_sha256"] = ci["receipt"]["artifact_sha256"]
+            result, _ = self._consumer_state(db, actor)
             return result
+
+    def consumer_context(self, token, release, allowed_columns):
+        from .sql_context import scoped_terms
+
+        with self.transaction() as db:
+            actor = self._authenticate(db, token, {"consumer"})
+            result, model = self._consumer_state(db, actor)
+            require(model is not None and result.get("release") == release,
+                    "The pinned release is unavailable to this consumer")
+            return {**result, "terms": scoped_terms(model, allowed_columns)}
 
     def export(self, token, release_id):
         with self.transaction() as db:

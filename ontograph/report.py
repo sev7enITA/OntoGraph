@@ -80,6 +80,15 @@ _SIMPLIFIED_CHINESE = {
     "Expand an application to compare its declaration with the observed probe outcomes. Verified applies to the cases shown.": (
         "展开应用条目，可对比应用申报信息与用例观测结果。验证结论适用于所列用例。"
     ),
+    "Semantic release review": "语义发布审查",
+    "An independent hypothetical change classifies a property unit as a building record. The application simulations below measure a separate published rule change.": (
+        "独立的假设变更将物业单元归类为楼宇记录。下方的应用模拟衡量另一项已发布的规则变更。"
+    ),
+    "Asserted graph SHACL": "显式图 SHACL",
+    "RDFS closure SHACL": "RDFS 闭包 SHACL",
+    "Conforms": "符合",
+    "Violations": "存在违规",
+    "Inferred additions": "推理新增内容",
     "Audit chain tip": "审计链最新摘要",
     "Scenario time": "场景时间",
     "Evidence covers the simulated cases shown. Business outcome unassessed.": (
@@ -253,6 +262,30 @@ def _finding(report, translate):
     return ""
 
 
+def _semantic_finding(report, translate):
+    evidence = report.get("semantic_review")
+    if evidence is None:
+        return ""
+    review = evidence["review"]
+    description = translate(
+        "An independent hypothetical change classifies a property unit as a building record. "
+        "The application simulations below measure a separate published rule change."
+    )
+    return (
+        '<section class="phase" aria-labelledby="semantic-title"><div>'
+        f'<h3 id="semantic-title">{_text(translate("Semantic release review"))}</h3>'
+        f'<p>{_text(description)}</p>'
+        f'<p>{_text(translate("Asserted graph SHACL"))} · '
+        f'{_text(translate("Conforms" if evidence["asserted_shape_check"]["conforms"] else "Violations"))}</p>'
+        f'<p>{_text(translate("RDFS closure SHACL"))} · '
+        f'{_text(translate("Conforms" if evidence["rdfs_shape_check"]["conforms"] else "Violations"))}</p>'
+        '</div><div class="applications"><details open>'
+        f'<summary>{_text(translate("Inferred additions"))} · {_text(review["inferred"]["added_count"])}</summary>'
+        f'<pre>{_text(chr(10).join(review["inferred"]["added"]))}</pre>'
+        '</details></div></section>'
+    )
+
+
 def render_report(report, language="en"):
     """Return a standalone report with only inline styles and native disclosure controls."""
     catalog = {"en": {}, "zh-Hans": _SIMPLIFIED_CHINESE}[language]
@@ -299,6 +332,7 @@ def render_report(report, language="en"):
 <p>{_text(introduction)}</p>
 </header>
 {_finding(report, translate)}
+{_semantic_finding(report, translate)}
 <section aria-labelledby="trace-title">
 <h2 id="trace-title">{_text(translate("Application evidence"))}</h2>
 <p>{_text(instruction)}</p>

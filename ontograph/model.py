@@ -358,9 +358,10 @@ def impact_adjacency(triples):
     return adjacency
 
 
-def impact(before, after):
+def impact(before, after, starting_nodes=()):
     left = before or {key: [] for key in ("nodes", "edges", "rules", "evidence", "probes")}
     seeds = set(left.get("required_assessment_origins", [])) ^ set(after.get("required_assessment_origins", []))
+    seeds.update(starting_nodes)
     for group, anchor in (("nodes", "id"), ("rules", "control"), ("probes", "application")):
         old, new = indexed(left[group], group), indexed(after[group], group)
         for key in old.keys() | new.keys():

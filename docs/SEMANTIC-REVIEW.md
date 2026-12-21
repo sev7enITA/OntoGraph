@@ -1,0 +1,47 @@
+# Semantic release review
+
+OnToGraPh compares asserted RDF, inferred consequences and the typed dependencies of a draft. The review identifies possibly affected applications and suggests their existing probes for replay.
+
+```sh
+uv run --extra rdf python -m ontograph demo --semantic --report aurora.json --html aurora.html
+uv run --extra rdf python -m ontograph studio
+```
+
+In Semantic Studio, choose **Semantic review**, then **Run Aurora 21**. The hypothesis gives one RDF property a domain that classifies a property unit as a building record. The asserted-graph SHACL check passes and the same check fails on the RDFS closure. The independent Aurora 21 policy simulation separately records what CRM and PMS actually returned and whether withdrawal was observed.
+
+## Review a change
+
+- **Compare with draft** uses the reference selected in Versions or, with a registry connected, a role token and the active release. RDFS or OWL 2 RL runs using RDFLib and OWL-RL on both sides. A report contains the profile, engine version, payload and optional axiom fingerprints, counts, affected IDs and declared probes. The first 200 additions and removals are shown in deterministic order. Blank-node identities are compared using RDFLib canonicalization. Changes to a blank-node component can relabel its other triples.
+- **Stage RDF vocabulary** accepts local Turtle or JSON-LD with inline contexts. Select the observation time in UTC, inspect the mapping, then apply it to the draft. The supported mapping covers named SKOS concepts, named OWL/RDFS classes, labels, descriptions, broader and subclass links. The original source is attached as insufficient evidence pending confirmation. The preview lists unprojected triples. RDF alone cannot grant approval or define a consumer rule.
+- **Query a pinned release** takes an exported bundle and an independently retained release digest. Local SPARQL SELECT and ASK work on the verified bundle. SELECT output is capped at 200 rows. Federated queries and external datasets are disabled.
+- **Require SHACL for a candidate** in Registry & CI by pasting SHACL Core shapes, selecting a graph profile, and supplying any auxiliary Turtle axioms. The profile and inputs are frozen. Reviewers can replay the report before voting. Approval and publication require conformance. The comparison preview checks the asserted draft plus any supplied axioms. The registry gate uses the explicitly selected profile.
+
+The optional engines are installed with `uv run --extra rdf` or `pip install '.[rdf]'` in an isolated Python environment. The adapter targets local RDF graphs within input and closure bounds and implements RDFS and OWL 2 RL inference.
+
+## CLI and CI
+
+```sh
+uv run --extra rdf python -m ontograph semantic-review baseline.json draft.json --profile owl-rl --shapes shapes.ttl
+uv run --extra rdf python -m ontograph rdf-draft draft.json vocabulary.ttl --format turtle --observed-at 2026-11-25T13:00:00Z
+uv run --extra rdf python -m ontograph sparql release.json query.rq --release "$ONTOGRAPH_RELEASE"
+```
+
+For a connected registry use `call registry.sqlite semantic-review` (input fields `draft`, optional `profile`, `shapes` and `draft_axioms`) and `call registry.sqlite semantic-status` (input field `release_id`). A proposal accepts `semantic_shapes`, `semantic_profile` and `semantic_axioms`. Keep the same RDF and SHACL dependency versions in the review and publication environments.
+
+## Read-only MCP
+
+Configure your client for stdio using an application consumer credential via `ONTOGRAPH_TOKEN` and a trusted release digest. The operator sets the maximum glossary column scope with repeated `--column` arguments.
+
+```sh
+uv run --extra mcp python -m ontograph mcp registry.sqlite --release "$ONTOGRAPH_RELEASE" --column CRM.property
+```
+
+The client can read release metadata, the rules delivered to its application, and glossary definitions whose full field mappings fall within the requested columns. Replacing or withdrawing the pinned activation causes subsequent calls to reject it. A response already delivered to a client is historical evidence.
+
+## Optional independent certificate
+
+The checker can replay an Open Ontologies `oo-cert/1` certificate with an operator-selected `oo-cert` executable. It records input fingerprints and the returned theorem. This verifies the supplied inference certificate. It establishes release equivalence only if the caller separately verifies that the assertions are the intended release graph. See the [upstream certificate format](https://github.com/fabio-rovai/open-ontologies/blob/v2.2.0/docs/lean-certificates.md).
+
+```sh
+python -m ontograph check-ontology-certificate /path/to/oo-cert asserted.tsv derivations.tsv
+```

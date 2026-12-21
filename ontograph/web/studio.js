@@ -5,6 +5,7 @@ import {createWeights} from "./weights.js";
 import {createGraph} from "./graph.js";
 import {renderInspector} from "./inspector.js";
 import {renderEvidence} from "./evidence.js";
+import {createSemantics} from "./semantic-studio.js";
 import {createPilot} from "./pilot.js";
 
 const $ = id => document.getElementById(id);
@@ -93,6 +94,7 @@ function entryShape(model) {
 let model, base, capabilities, storageKey;
 let selection = [], view = "graph", checked = null, activeCheck = 0, sourceDirty = false;
 let versions = [], past = [], future = [], compareIndex = "seed";
+let semantics;
 let evidence = null, evidenceRequest = null, pilotReady = false;
 const graph = createGraph($("graph"), select);
 const weights = createWeights({$, el, field, option, call, openDialog, change: changed, select, render,
@@ -144,6 +146,13 @@ function switchView(next) {
   $("view-select").querySelectorAll("button[data-view]").forEach(item => item.setAttribute("aria-pressed", String(item.dataset.view === view)));
   render();
   if (next === "versions") void validateCurrent(false);
+  if (next === "semantics" && !semantics) {
+    semantics = createSemantics($("semantic-root"), {
+      call, download, getDraft: () => model, getBaseline: compareModel,
+      hasRegistry: () => Boolean(capabilities?.registry), canChange,
+      apply: draft => { canChange(); changed(draft, []); },
+    });
+  }
   if (next === "evidence" && !evidence) void showDemo();
   if (next === "pilot" && !pilotReady) {
     createPilot($("pilot-root"), call, download);
@@ -159,6 +168,7 @@ function changed(draft, path = selection) {
 }
 function replace(draft, path = selection) {
   model = draft;
+  semantics?.invalidate();
   sql.invalidateDraft();
   selection = look(model, path) === undefined ? [] : [...path];
   checked = null;
@@ -682,7 +692,7 @@ function renderRegistry() {
     ["status", "Activation status"], ["propose", "Prepare candidate"], ["review", "Record vote"],
     ["export_policy", "Export OPA policy bundle"], ["record_ci", "Record CI receipt"],
     ["ci_status", "Check candidate CI evidence"],
-    ["publish", "Publish candidate"], ["withdraw", "Withdraw release"], ["export", "Export candidate"], ["events", "Audit"],
+    ["semantic_status", "View candidate SHACL report"], ["publish", "Publish candidate"], ["withdraw", "Withdraw release"], ["export", "Export candidate"], ["events", "Audit"],
   ]);
   const parameters = el("div", null, {class: "form-stack"});
   const resultTitle = el("h4", "", {hidden: ""});
@@ -702,7 +712,7 @@ function renderRegistry() {
   function renderParameters() {
     parameters.replaceChildren();
     send.textContent = action.value === "export_policy" ? "Download OPA bundle" : "Run operation";
-    if (["review", "publish", "export", "export_policy", "record_ci", "ci_status"].includes(action.value)) {
+    if (["review", "publish", "export", "export_policy", "record_ci", "ci_status", "semantic_status"].includes(action.value)) {
       param("release_id", "Candidate digest", {value: knownRelease, pattern: "[0-9a-f]{64}"});
     }
     if (action.value === "propose") {
@@ -712,6 +722,13 @@ function renderRegistry() {
       parameters.append(field("Require CI evidence before publication", selectInput("ci_required", [
         ["false", "No"], ["true", "Yes"],
       ])));
+      parameters.append(field("Required SHACL shapes in Turtle (optional)",
+        el("textarea", null, {name: "semantic_shapes", rows: "5", maxlength: "256000"})),
+        field("SHACL data graph", selectInput("semantic_profile", [
+          ["asserted", "Asserted graph"], ["rdfs", "RDFS closure"], ["owl-rl", "OWL 2 RL closure"],
+        ])),
+        field("Auxiliary axioms in Turtle (optional)",
+          el("textarea", null, {name: "semantic_axioms", rows: "4", maxlength: "256000"})));
     }
     if (action.value === "review") parameters.append(field("Vote", selectInput("choice", [
       ["approve", "Approve"], ["object", "Object"],
@@ -739,6 +756,8 @@ function renderRegistry() {
         args.payload = model;
         args.reviewers = args.reviewers.split(",").map(value => value.trim()).filter(Boolean);
         args.ci_required = args.ci_required === "true";
+        if (!args.semantic_shapes.trim()) delete args.semantic_shapes;
+        if (!args.semantic_axioms.trim()) delete args.semantic_axioms;
       }
       if (key === "record_ci") {
         try {
@@ -810,7 +829,7 @@ $("graph-mode").addEventListener("change", render);
 $("graph-layer").addEventListener("change", render);
 $("search").addEventListener("input", () => { if (model) renderNavigator(); });
 $("kind-filter").addEventListener("change", () => { if (model) renderNavigator(); });
-$("compare-base").addEventListener("change", () => { compareIndex = $("compare-base").value; void validateCurrent(); });
+$("compare-base").addEventListener("change", () => { compareIndex = $("compare-base").value; semantics?.invalidate(); void validateCurrent(); });
 $("view-select").addEventListener("click", event => {
   const pressed = event.target.closest("button[data-view]");
   if (model && pressed) switchView(pressed.dataset.view);
