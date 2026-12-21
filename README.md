@@ -46,6 +46,8 @@ The Quality Gate assesses new code. Coverage measures the Python engine. The bad
 
 [Run the engine in ten minutes](QUICKSTART.md) · [First contribution](CONTRIBUTING.md#first-contribution-in-five-minutes) · [Protocol](docs/PROTOCOL.md) · [Python API](docs/API.md) · [Security assessments and evidence](docs/ASSESSMENTS.md)
 
+[OnToGraPh Studio walkthrough (English)](https://openontograph.org/visual-studio/) · [Guida a OnToGraPh Studio (italiano)](https://openontograph.org/visual-studio/it/) · [简体中文](https://openontograph.org/zh/visual-studio/)
+
 New to ontologies? Start with a short lesson in your browser. [What is an ontology?](https://openontograph.org/learn/ontology/) · [Che cos’è un’ontologia?](https://openontograph.org/learn/ontology/it/) · [什么是本体？](https://openontograph.org/zh/learn/ontology/)
 
 [Try OnToGraPh](https://openontograph.org/try/) · [简体中文](https://openontograph.org/zh/try/) · [Italiano](https://openontograph.org/try/it/). Open the local Studio, check which terms reach the agent, then import a draft of your own definition.
