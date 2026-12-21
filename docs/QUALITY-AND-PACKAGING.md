@@ -15,6 +15,7 @@ uv sync --locked --no-default-groups --group quality --extra rdf --extra mcp --p
 .venv/bin/python tools/check_source_notices.py
 .venv/bin/python tools/check_site_contracts.py
 .venv/bin/coverage run -m tools.run_quality_suite
+.venv/bin/coverage combine
 .venv/bin/coverage report
 SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) .venv/bin/python -m build --no-isolation
 ```

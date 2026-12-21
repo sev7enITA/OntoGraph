@@ -13,7 +13,7 @@ OnToGraPh 0.2.0 helped teams prioritize application verification after a rule ch
 
 The core still installs offline with Python 3.10+ and SQLite. Install the optional `rdf` or `mcp` extra for these respective workflows. Existing SHACL reports retain their original replay contract. Aurora 21 is a synthetic walkthrough of one asserted addition, five inferred additions and a SHACL violation that appears under RDFS closure.
 
-[Semantic review guide](docs/SEMANTIC-REVIEW.md) · [Reviewer findings and regression evidence](docs/SEMANTIC-REVIEW-FINDINGS.md) · [Web changelog and Aurora 21](https://openontograph.org/changelog/) · [Compare v0.2.0 with v0.3.0](https://github.com/sev7enITA/OntoGraph/compare/v0.2.0...v0.3.0)
+[Semantic review guide](docs/SEMANTIC-REVIEW.md) · [Reviewer findings and regression evidence](docs/SEMANTIC-REVIEW-FINDINGS.md) · [Web changelog and Aurora 21](https://openontograph.org/changelog/) · [Compare v0.2.0 with v0.3.0](https://github.com/sev7enITA/OntoGraph/compare/v0.2.0...release/v0.3.0)
 
 ## 0.2.0 · Verification priority
 
