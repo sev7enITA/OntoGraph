@@ -1,38 +1,53 @@
 /* SPDX-FileCopyrightText: 2026 OnToGraPh contributors
    SPDX-License-Identifier: MIT */
 
-const copy = {
-  en: {
-    title: "Source review", setup: "Start Studio with a registry and publish a baseline release to review sources.",
-    token: "Registry role token", file: "Observed XLSX or release JSON", reference: "Source reference",
-    compare: "Compare with active release", compareDraft: "Compare Studio draft", idle: "Comparing…",
-    baseline: "Active baseline", before: "Approved release", after: "Observed source", affected: "Potentially affected",
-    changes: "Changes", evidence: "Evidence changes", recaptured: "Observation time only", stale: "Resolutions whose evidence basis changed",
-    sources: "Source proposals", load: "Load proposals", stage: "Stage proposal", none: "No changes beyond release effective time.",
-    empty: "No source proposals.", recorded: "Proposal recorded for human review.", amend: "Open draft to amend",
-    promote: "Create release candidate", recent: "Current baseline", historical: "Superseded baseline",
-    draft: "Draft", promoted: "Candidate created", rejected: "Rejected", reject: "Reject proposal",
-    reviewers: "Reviewer IDs, separated by commas", quorum: "Required approvals", reason: "Decision rationale",
-    amendment: "Amending proposal", more: "Additional changes are omitted from this preview.",
-    migrationVersion: "Migration version (optional)", migrationNotes: "Versioned migration notes",
-    done: "Candidate created. Use Registry & CI to review and publish it.", noEvidence: "No evidence changes.",
-  },
-  zh: {
-    title: "来源审查", setup: "连接注册中心并发布基准版本后，即可在工作室审查来源。",
-    token: "注册中心角色令牌", file: "观测到的 XLSX 或发布 JSON", reference: "来源引用",
-    compare: "与当前版本比较", compareDraft: "比较工作室草稿", idle: "正在处理…",
-    baseline: "当前基准", before: "已批准版本", after: "观测来源", affected: "可能受影响",
-    changes: "变更", evidence: "证据变更", recaptured: "仅观测时间变化", stale: "证据依据已变更的裁定",
-    sources: "来源提案", load: "加载提案", stage: "暂存提案", none: "除生效时间外没有变更。",
-    empty: "暂无来源提案。", recorded: "提案已保存，等待人工审查。", amend: "打开草稿进行修订",
-    promote: "创建发布候选版本", recent: "当前基准", historical: "基准已被替代",
-    draft: "草稿", promoted: "已创建候选版本", rejected: "已拒绝", reject: "拒绝提案",
-    reviewers: "审查员 ID，以逗号分隔", quorum: "所需批准数", reason: "决定依据",
-    amendment: "正在修订提案", more: "此预览省略其余变更。",
-    migrationVersion: "迁移版本（可选）", migrationNotes: "版本化迁移说明",
-    done: "已创建候选版本。请在注册中心与 CI 中审查和发布。", noEvidence: "没有证据变更。",
-  },
+const messages = {
+  title: ["Source review", "来源审查"],
+  setup: ["Start Studio with a registry and publish a baseline release to review sources.", "连接注册中心并发布基准版本后，即可在工作室审查来源。"],
+  token: ["Registry role token", "注册中心角色令牌"],
+  file: ["Observed XLSX or release JSON", "观测到的 XLSX 或发布 JSON"],
+  reference: ["Source reference", "来源引用"],
+  compare: ["Compare with active release", "与当前版本比较"],
+  compareDraft: ["Compare Studio draft", "比较工作室草稿"],
+  idle: ["Comparing…", "正在处理…"],
+  baseline: ["Active baseline", "当前基准"],
+  before: ["Approved release", "已批准版本"],
+  after: ["Observed source", "观测来源"],
+  affected: ["Potentially affected", "可能受影响"],
+  changes: ["Changes", "变更"],
+  evidence: ["Evidence changes", "证据变更"],
+  recaptured: ["Observation time only", "仅观测时间变化"],
+  stale: ["Resolutions whose evidence basis changed", "证据依据已变更的裁定"],
+  sources: ["Source proposals", "来源提案"],
+  load: ["Load proposals", "加载提案"],
+  stage: ["Stage proposal", "暂存提案"],
+  none: ["No changes beyond release effective time.", "除生效时间外没有变更。"],
+  empty: ["No source proposals.", "暂无来源提案。"],
+  recorded: ["Proposal recorded for human review.", "提案已保存，等待人工审查。"],
+  amend: ["Open draft to amend", "打开草稿进行修订"],
+  promote: ["Create release candidate", "创建发布候选版本"],
+  recent: ["Current baseline", "当前基准"],
+  historical: ["Superseded baseline", "基准已被替代"],
+  draft: ["Draft", "草稿"],
+  promoted: ["Candidate created", "已创建候选版本"],
+  rejected: ["Rejected", "已拒绝"],
+  reject: ["Reject proposal", "拒绝提案"],
+  reviewers: ["Reviewer IDs, separated by commas", "审查员 ID，以逗号分隔"],
+  quorum: ["Required approvals", "所需批准数"],
+  reason: ["Decision rationale", "决定依据"],
+  amendment: ["Amending proposal", "正在修订提案"],
+  more: ["Additional changes are omitted from this preview.", "此预览省略其余变更。"],
+  migrationVersion: ["Migration version (optional)", "迁移版本（可选）"],
+  migrationNotes: ["Versioned migration notes", "版本化迁移说明"],
+  done: ["Candidate created. Use Registry & CI to review and publish it.", "已创建候选版本。请在注册中心与 CI 中审查和发布。"],
+  noEvidence: ["No evidence changes.", "没有证据变更。"],
 };
+
+const copy = {en: {}, zh: {}};
+for (const [key, [english, chinese]] of Object.entries(messages)) {
+  copy.en[key] = english;
+  copy.zh[key] = chinese;
+}
 
 function element(tag, text = "", properties = {}) {
   const item = Object.assign(document.createElement(tag), properties);
