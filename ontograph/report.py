@@ -316,8 +316,10 @@ def render_report(report, language="en"):
         "Verified applies to the cases shown."
     )
     css_hash = base64.b64encode(hashlib.sha256(_STYLES.encode()).digest()).decode("ascii")
+    notice = ("<!-- SPDX-FileCopyrightText: 2026 OnToGraPh contributors\n"
+              "     SPDX-License-Identifier: MIT -->\n") if "semantic_review" in report else ""
     return f"""<!doctype html>
-<html lang="{language}">
+{notice}<html lang="{language}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
