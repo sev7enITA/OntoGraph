@@ -4,6 +4,8 @@
 import asyncio
 import json
 import os
+import shutil
+import subprocess
 import sys
 import unittest
 from importlib.util import find_spec
@@ -45,6 +47,16 @@ class RegistryFixture:
 
     def approve(self, release):
         self.registry.review(self.tokens["owner"], release, "approve", "Reviewed bound release")
+
+
+@unittest.skipUnless(shutil.which("node"), "requires a JavaScript runtime")
+class SemanticStudioScriptTests(unittest.TestCase):
+    def test_browser_modules_parse_as_javascript(self):
+        web = Path(__file__).resolve().parents[1] / "ontograph" / "web"
+        for name in ("studio.js", "semantic-studio.js"):
+            with self.subTest(name=name):
+                subprocess.run(["node", "--input-type=module", "--check"], input=(web / name).read_bytes(),
+                               capture_output=True, check=True)
 
 
 @unittest.skipUnless(all(find_spec(name) for name in ("rdflib", "pyshacl", "owlrl")), "requires RDF extra")

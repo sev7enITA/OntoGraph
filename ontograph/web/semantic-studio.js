@@ -120,8 +120,7 @@ export function createSemantics(root, api) {
         if (!transitions?.[key + "_count"]) continue;
         const section = element("details");
         section.append(element("summary", `${label} · ${transitions[key + "_count"]}`),
-          element("pre", transitions[key].join("
-")));
+          element("pre", transitions[key].join("\n")));
         reviewResult.append(section);
       }
       reviewResult.append(element("p", `${t.affected}: ${review.affected_applications.join(", ") || "∅"}`));
