@@ -13,6 +13,10 @@ license = "MIT"
 requires-python = ">=3.10"
 dependencies = []
 
+[project.optional-dependencies]
+rdf = ["rdflib>=7.1,<8", "owlrl>=7.1,<8", "pyshacl>=0.30,<1"]
+mcp = ["mcp>=1.15,<2"]
+
 [project.urls]
 Repository = "https://github.com/sev7enITA/OntoGraph"
 
@@ -64,6 +68,7 @@ warn_unused_ignores = true
 
 [tool.coverage.run]
 branch = true
+patch = ["subprocess"]
 source = ["ontograph"]
 relative_files = true
 

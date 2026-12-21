@@ -1,5 +1,13 @@
 # OnToGraPh
 
+**Verify whether applications and AI agents apply the approved version of a business rule.** In Aurora 21, two simulated applications report the same release. One still uses the previous rule.
+
+[Try Aurora 21 in your browser](https://openontograph.org/changelog/#aurora-21) · [What changed in 0.3.0](CHANGELOG.md#030--semantic-release-review) · [Run the local semantic review](docs/SEMANTIC-REVIEW.md) · [简体中文](docs/SEMANTIC-REVIEW.zh-Hans.md)
+
+```sh
+python3 -m ontograph demo
+```
+
 [![OnToGraPh. One rule, two applications. Aurora 21 shows the CRM applying the new decision while the PMS returns the previous decision. Both report the same release digest.](assets/brand/github-cover.png)](https://openontograph.org/demo/)
 
 [![Security assessment evidence, 5 December 2026](https://img.shields.io/badge/Security_assessment-2026--12--05-36546d)](docs/ASSESSMENTS.md)

@@ -7,7 +7,7 @@ The installed engine requires Python 3.10+ and standard SQLite. CI checks the in
 From the repository root with uv 0.13.7 and Python 3.13 available:
 
 ```sh
-uv sync --locked --only-group quality --python 3.13
+uv sync --locked --no-default-groups --group quality --extra rdf --extra mcp --python 3.13
 .venv/bin/ruff check ontograph tools tests examples deploy
 .venv/bin/ruff format --check ontograph/sql_context.py tools/check_{architecture,install,site_contracts}.py tools/run_quality_suite.py
 .venv/bin/mypy
@@ -15,11 +15,12 @@ uv sync --locked --only-group quality --python 3.13
 .venv/bin/python tools/check_source_notices.py
 .venv/bin/python tools/check_site_contracts.py
 .venv/bin/coverage run -m tools.run_quality_suite
+.venv/bin/coverage combine
 .venv/bin/coverage report
 SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) .venv/bin/python -m build --no-isolation
 ```
 
-Ruff checks syntax, imports and selected correctness errors across first-party Python. Format checking and type checking start with the listed files and the documented SQL projection. The quality suite installs SQLGlot and permits only the two named native skips. OPA and WBS run in their own jobs. PRs exercise the OPA pilot. The registry restricts receipt imports to its approved events and branch.
+Ruff checks syntax, imports and selected correctness errors across first-party Python. Format checking and type checking start with the listed files and the documented SQL projection. The quality suite installs SQLGlot and the optional RDF and MCP engines, and permits only the two named native skips. OPA and WBS run in their own jobs. PRs exercise the OPA pilot. The registry restricts receipt imports to its approved events and branch.
 
 CI measures line and branch coverage of the engine, then appends CLI validation and the HTML/JSON demo. The [workflow](../.github/workflows/quality.yml) sets a combined floor of 88.20% against the measured Linux baseline of 88.21%, requires at least 90% of statements and 80% of branches across the engine, and requires 90% coverage of changed engine lines. The PR report compares executable engine lines to the merge base. The coverage artifact includes machine-readable files, per-file HTML and the PR diff when applicable. Native integrations have separate jobs. A browser check exercises all five Finance scenarios and the research article reader in English and Simplified Chinese with synthetic data. The hosted login and production configuration are outside this check.
 

@@ -262,7 +262,7 @@ def validate(document):
         require(identifier(origin) in nodes, "Required assessment origin must name an existing node")
     require(len(set(origins)) == len(origins), "Duplicate required assessment origin")
     for node in nodes.values():
-        record(node, ("id", "kind", "label", "definition", "owner"), "node", ("aliases",))
+        record(node, ("id", "kind", "label", "definition", "owner"), "node", ("aliases", "rdf_source"))
         require(node["kind"] in KINDS, "Unknown node kind")
         for key in ("label", "definition", "owner"):
             nonempty(node[key], key)
@@ -270,6 +270,11 @@ def validate(document):
         require(type(aliases) is list and len(aliases) <= 100, "Invalid aliases list")
         for alias in aliases:
             nonempty(alias, "alias")
+        if "rdf_source" in node:
+            source = record(node["rdf_source"], ("evidence", "iri"), "RDF source")
+            require(identifier(source["evidence"]) in evidence, "RDF source requires an evidence reference")
+            iri = nonempty(source["iri"], "RDF source IRI")
+            require(re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", iri) is not None, "Expected an absolute RDF source IRI")
     edges = document["edges"]
     require(type(edges) is list and len(edges) <= 4000, "Invalid edges list")
     triples = set()
@@ -358,9 +363,10 @@ def impact_adjacency(triples):
     return adjacency
 
 
-def impact(before, after):
+def impact(before, after, starting_nodes=()):
     left = before or {key: [] for key in ("nodes", "edges", "rules", "evidence", "probes")}
     seeds = set(left.get("required_assessment_origins", [])) ^ set(after.get("required_assessment_origins", []))
+    seeds.update(starting_nodes)
     for group, anchor in (("nodes", "id"), ("rules", "control"), ("probes", "application")):
         old, new = indexed(left[group], group), indexed(after[group], group)
         for key in old.keys() | new.keys():
@@ -562,6 +568,13 @@ def jsonld(document, workspace, release_digest):
     assertion_sources = set()
     evidence_by_id = indexed(document["evidence"], "evidence")
     evidence_ids = {item["id"]: prefix + "evidence:" + digest(item) for item in document["evidence"]}
+    for node in document["nodes"]:
+        source = node.get("rdf_source")
+        if source:
+            projection = graph[node["id"]]
+            projection["prov:wasDerivedFrom"] = {"@id": evidence_ids[source["evidence"]]}
+            projection["dct:source"] = {"@id": source["iri"]}
+            assertion_sources.add(source["evidence"])
     for edge in document["edges"]:
         property_id = predicates.get(edge["predicate"], "og:" + edge["predicate"])
         subject = {"@id": graph[edge["source"]]["@id"]}

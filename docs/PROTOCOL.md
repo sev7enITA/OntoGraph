@@ -67,6 +67,20 @@ For an activation, use probe IDs declared in the payload and report one of `allo
 
 [DevOps quickstart and pipeline templates](../examples/devops/README.md)
 
+### Semantic review and SHACL evidence
+
+`semantic-review` reads one active baseline under a single registry snapshot and returns its activation and release ID alongside the candidate report. The optional RDF module reports asserted differences and differences in entailments under the same selected reasoning profile. Extra axioms are explicit inputs with separate content digests. The analysis identifies potential impact and the scoped probes worth rerunning. The stored import mapping uses an optional `rdf_source` on each staged node to bind its source IRI to the local evidence record. The JSON-LD projection carries both links.
+
+A proposal with `semantic_shapes` freezes its SHACL Turtle, profile (`asserted`, `rdfs` or `owl-rl`), optional `semantic_axioms`, shape and axiom digests, validator version, conformance and report digest in `manifest.shacl`. The shape graph must select at least one focus node. The tested RDF projection uses the payload digest as the release resource identifier. This avoids a circular dependency between the manifest digest and its report. `semantic-status` replays the check on that exact candidate. Conforming, matching validation is required to approve and to activate. A missing engine, a changed report or a nonconforming candidate fails the applicable check. The publication event records the bound report digest. The regular protocol continues to support releases with no SHACL requirement. Report contract 2 adds per-model-node coverage and distinguishes a zero-target check from conformance. Candidates with an earlier report contract replay the earlier shape report.
+
+For SHACL-governed candidates with structural native field changes, `semantic_migration` carries a version, a `reversible` or `versioned` strategy and review notes. The manifest binds the plan to the typed-change digest. Physical database changes are outside this comparison's measured scope.
+
+An explicit `restores_release` identifies an activated historical release and requires the same payload. Any historical SHACL or CI requirement remains applicable. The new activation records the historical digest separately from consumer behavior, which is derived from receipt and observation evidence for the new activation. MCP `release_info` exposes the activated SHACL validation metadata and behavior status for the calling application.
+
+[Run the semantic profile and MCP examples](SEMANTIC-REVIEW.md)
+
+The administrator-only `set-consumer-columns` operation binds glossary columns to an active consumer principal, records the grant in the audit log and replaces the previous grant. The MCP client can request columns within both that registry grant and the server's configured ceiling. Existing principals start with an empty glossary grant. Active release pinning and application-scoped rule delivery use the existing registry snapshot.
+
 ### Inputs and optional adapters
 
 Run `python3 -m ontograph policywatcher-draft PACKET.json AUTHORIZED-EXCERPT.txt`. The adapter checks the packet family, publication gate, verified-retrieval state, public snapshot, ID and change URL. It retains the upstream **reported** packet and snapshot digests separately from the computed excerpt hash. It creates `insufficient` evidence pending human confirmation. The adapter accepts a locally supplied packet and excerpt and does not fetch sources, authenticate to PolicyWatcher or assert a verified upstream digest. [PolicyWatcher Evidence Packet](https://policywatcher.online/schemas/evidence-packet/v1)

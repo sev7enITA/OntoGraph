@@ -12,10 +12,10 @@ LAYERS = [
     {"ontograph"},
     {"_local_files", "model", "report"},
     {"exchange", "workbook_cells", "pilot", "verification_priority"},
-    {"sql_context", "policy", "workbook"},
+    {"sql_context", "policy", "workbook", "semantic"},
     {"policy_ci"},
     {"store", "github_policy"},
-    {"aurora"},
+    {"aurora", "semantic_mcp"},
     {"studio"},
     {"__main__"},
 ]

@@ -34,6 +34,7 @@ def check_locales():
     routes = [
         ("", "zh/"),
         ("demo/", "demo/zh/"),
+        ("changelog/", "zh/changelog/"),
         ("wbs/", "wbs/zh/"),
         ("weights/", "weights/zh/"),
         ("guide/index.html", "guide/zh-Hans.html"),

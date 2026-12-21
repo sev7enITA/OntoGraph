@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+     SPDX-License-Identifier: MIT -->
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OnToGraPh 0.3.0 · Semantic release review</title><meta name="description" content="See what a draft changes before you approve it. After release, check which applications applied the approved rule and whether a restoration actually took effect.">
+  <link rel="canonical" href="https://openontograph.org/changelog/">
+  <link rel="alternate" hreflang="en" href="https://openontograph.org/changelog/">
+<link rel="alternate" hreflang="it" href="https://openontograph.org/changelog/it/">
+<link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/changelog/">
+<link rel="alternate" hreflang="x-default" href="https://openontograph.org/changelog/">
+  <link rel="icon" href="/assets/icon.png">
+  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="stylesheet" href="/visual-studio/tour.css">
+  <link rel="stylesheet" href="/changelog/release.css">
+</head>
+<body><main class="tour release-notes">
+  <nav class="tour-nav"><a href="/"><img src="/assets/on-tograph-logo.png" alt="OnToGraPh"></a><div><a href="/changelog/it/" hreflang="it">Italiano</a> · <a href="/zh/changelog/" hreflang="zh-Hans">简体中文</a></div></nav>
+  <header><h1>OnToGraPh 0.3.0 · Semantic release review</h1><p>See what a draft changes before you approve it. After release, check which applications applied the approved rule and whether a restoration actually took effect.</p>
+  <div class="tour-links"><a href="https://github.com/sev7enITA/OntoGraph/releases">Releases and downloads on GitHub</a><a href="https://github.com/sev7enITA/OntoGraph/tree/release/v0.3.0">Source code for 0.3.0</a><a href="https://github.com/sev7enITA/OntoGraph/blob/main/docs/SEMANTIC-REVIEW.md">Read the Studio guide</a></div></header>
+  <section class="start"><h2>What changed since 0.2.0</h2><p>Version 0.2.0 helps teams decide which application checks to run first. Version 0.3.0 helps them see what changed, review a candidate with the right evidence, and check its effect in each application.</p>
+  <div class="release-features"><section><h3>Compare the draft with the active release</h3><p>See statements added or removed, and consequences under RDFS or OWL 2 RL. The report flags removed assertions that still follow from other facts and identifies applications and probes to review.</p></section>
+<section><h3>Review a rule before approval</h3><p>SHACL results show which nodes conform, violate a constraint or were outside the check. The registry repeats the exact required check at approval and activation.</p></section>
+<section><h3>Flag changes to native fields</h3><p>Inspect changed labels, mappings and rule facts. Structural changes in a SHACL-governed release require a versioned migration note. Physical database changes require separate evidence.</p></section>
+<section><h3>Bring a vocabulary into Studio</h3><p>Stage Turtle or JSON-LD with links to the source. Inspect what mapped and query a pinned release via local SPARQL.</p></section>
+<section><h3>Give agents only the applicable context</h3><p>Read approved application rules and authorized glossary terms via local MCP. The tool rechecks the release and the application&#x27;s registered grant on every call.</p></section>
+<section><h3>Verify a rollback</h3><p>Restore a previously approved payload and see separately when it was activated and when consumer behavior was observed. An optional adapter checks independently supplied Open Ontologies inference certificates.</p></section></div></section>
+  <section class="start" id="aurora-21"><h2>Try the Aurora 21 example</h2><p>A synthetic change adds one asserted triple and creates five new inferences. The asserted graph conforms, while the RDFS-closed graph exposes a SHACL violation on a property unit. Separate observations show what CRM and PMS returned.</p>
+  <div class="tour-links"><a href="/changelog/evidence/aurora-21.html">Open the Aurora 21 evidence report</a>
+  <a href="/changelog/evidence/aurora-21.json">Download the JSON evidence</a></div></section>
+  <section class="start"><h2>Run locally</h2><p>Python 3.10 or later. The RDF and MCP capabilities are optional. The base engine uses Python and SQLite.</p>
+  <pre><code>uv run --extra rdf python -m ontograph demo --semantic
+uv run --extra rdf python -m ontograph studio</code></pre></section>
+  <section class="start"><h2>Earlier releases</h2><p>0.2.0 · Verification priority for WBS. 0.1.0 · First signed offline engine and Studio.</p>
+  <div class="tour-links"><a href="https://github.com/sev7enITA/OntoGraph/releases/tag/v0.2.0">v0.2.0</a>
+  <a href="https://github.com/sev7enITA/OntoGraph/releases/tag/v0.1.0">v0.1.0</a></div></section>
+</main></body></html>

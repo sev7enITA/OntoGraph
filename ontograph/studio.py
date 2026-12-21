@@ -63,6 +63,7 @@ for filename, media in (("library.css", "text/css"), ("library.js", "text/javasc
     ASSETS["/studio-library/" + filename] = (LIBRARY / filename, media + "; charset=utf-8")
 ASSETS.update({
     "/regression-explorer.js": (RESEARCH.parent / "assets/regression-explorer.js", "text/javascript; charset=utf-8"),
+    "/semantic-studio.js": (WEB / "semantic-studio.js", "text/javascript; charset=utf-8"),
     "/sql-studio.js": (WEB / "sql-studio.js", "text/javascript; charset=utf-8"),
     "/examples/studio-orders.release.json": (RESOURCE_ROOT / "examples/sql_benchmark/studio-orders.release.json", "application/json"),
     "/research/discovery-graph.json": (RESEARCH / "methodology/discovery-graph.json", "application/json"),
@@ -76,7 +77,7 @@ ASSETS.update({
 })
 REGISTRY_ACTIONS = frozenset((
     "status", "propose", "review", "publish", "withdraw", "export", "events",
-    "export_policy", "record_ci", "ci_status",
+    "export_policy", "record_ci", "ci_status", "semantic_status", "semantic_review",
 ))
 MAX_REQUEST = 8_000_000
 MISSING = object()
@@ -373,6 +374,25 @@ class StudioHandler(BaseHTTPRequestHandler):
             payload = parse_json(data)
             if path == "/api/validate":
                 self._json(inspect(payload))
+            elif path == "/api/semantic-review":
+                from .semantic import review_request
+
+                self._json(review_request(payload))
+            elif path == "/api/semantic-demo":
+                from .aurora import aurora_review
+
+                record(payload, (), "Aurora semantic demo")
+                self._json(aurora_review())
+            elif path == "/api/rdf-draft":
+                from .semantic import import_rdf
+
+                record(payload, ("draft", "source", "syntax", "observed_at"), "RDF draft request")
+                self._json(import_rdf(**payload))
+            elif path == "/api/semantic-query":
+                from .semantic import query_release
+
+                record(payload, ("bundle", "release", "query"), "RDF query request")
+                self._json(query_release(**payload))
             elif path == "/api/sql-preview":
                 self._json(sql_preview(payload))
             elif path == "/api/assertion-basis":

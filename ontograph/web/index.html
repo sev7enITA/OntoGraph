@@ -69,6 +69,7 @@
           <span id="views-release">Release</span>
           <div class="view-buttons">
             <button type="button" id="sql-tab" data-view="sql" aria-controls="panel-sql" aria-pressed="false">SQL glossary</button>
+            <button type="button" data-view="semantics" aria-pressed="false" aria-controls="panel-semantics">Semantic review</button>
             <button type="button" data-view="versions" aria-pressed="false" aria-controls="panel-versions">Versions</button>
             <button type="button" id="open-registry" aria-controls="registry-panel" hidden>Registry &amp; CI</button>
           </div>
@@ -210,6 +211,13 @@
       </div>
       <label class="visually-hidden" for="code-editor">Model JSON source</label>
       <textarea id="code-editor" class="code-editor" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+    </section>
+
+    <section id="panel-semantics" class="content-panel" data-panel="semantics" aria-labelledby="semantics-title" hidden>
+      <div class="section-heading">
+        <h2 id="semantics-title">Semantic release review</h2>
+      </div>
+      <div id="semantic-root"></div>
     </section>
 
     <section id="panel-versions" class="content-panel" data-panel="versions" aria-labelledby="versions-title" hidden>

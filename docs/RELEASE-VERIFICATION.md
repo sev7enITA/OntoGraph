@@ -11,10 +11,10 @@ Get the public key for the package version from the canonical repository. The 0.
 | 0.1.0 | [Original release key](keys/ontograph-release-signing.asc) | `3850837B8584990755E62763F99F4EF6B52CFB72` |
 | 0.2.0 and subsequent releases until the next documented rotation | [Current release key](keys/ontograph-release-signing-v0.2.0.asc) | `142CF69763FA1CFD88BEA0690DA25B010521BC53` |
 
-The commands use 0.2.0 filenames. For 0.1.0, use its version and public key filename from the table. Check the full fingerprint in an isolated verification directory before importing the key.
+The commands use 0.3.0 filenames. For older packages, set the version and choose the matching public key from the table. Check the full fingerprint in an isolated verification directory before importing the key.
 
 ```sh
-version=0.2.0
+version=0.3.0
 key_file=ontograph-release-signing-v0.2.0.asc
 verify_home=$(mktemp -d)
 chmod 700 "$verify_home"

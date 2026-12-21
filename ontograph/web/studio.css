@@ -526,3 +526,32 @@ dialog::backdrop { background: rgb(4 10 16 / .76); }
 #research-detail dd, #sql-results dd { margin: .25rem 0 1rem; overflow-wrap: anywhere; }
 #graph .mapping-source { cursor: grab; touch-action: none; }
 #graph .mapping-target rect { stroke: var(--accent, #087b78); stroke-width: 3px; }
+
+.semantic-checks {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.semantic-card {
+  min-width: 0;
+  display: grid;
+  gap: .75rem;
+  padding: 1rem;
+  border: 1px solid currentColor;
+  border-radius: .65rem;
+}
+.semantic-card input, .semantic-card select, .semantic-card textarea {
+  box-sizing: border-box;
+  width: 100%;
+}
+.semantic-field:not([hidden]) {
+  display: grid;
+  gap: .3rem;
+}
+.semantic-output pre {
+  max-height: 21rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.semantic-output button { margin-top: .5rem; }

@@ -22,6 +22,8 @@ OPERATIONS = {
     "observe": "observe", "status": "status", "consumer-release": "consumer_release",
     "export": "export", "events": "events",
     "export-policy": "export_policy", "record-ci": "record_ci", "ci-status": "ci_status",
+    "semantic-status": "semantic_status", "semantic-review": "semantic_review",
+    "set-consumer-columns": "set_consumer_columns",
 }
 
 
@@ -46,6 +48,7 @@ def main(argv=None):
     parser.add_argument("--version", action="version", version=__version__)
     subs = parser.add_subparsers(dest="command", required=True)
     demo = subs.add_parser("demo", help="run the isolated synthetic scenario")
+    demo.add_argument("--semantic", action="store_true", help="include the RDF and SHACL synthetic comparison")
     demo.add_argument("--report", type=Path, help="write the full machine-readable evidence report")
     demo.add_argument("--html", type=Path, help="write a self-contained HTML report")
     demo.add_argument("--language", choices=("en", "zh-Hans"), default="en", help="set the HTML report language")
@@ -65,6 +68,30 @@ def main(argv=None):
             sub.add_argument("--tip", help="expected hash from an independently retained checkpoint")
         if command == "verify-release":
             sub.add_argument("--release", help="expected release digest from an independent source")
+    sem = subs.add_parser("semantic-review", help="compare two local release payloads")
+    sem.add_argument("base", type=Path)
+    sem.add_argument("draft", type=Path)
+    sem.add_argument("--profile", choices=("rdfs", "owl-rl"), default="rdfs")
+    sem.add_argument("--shapes", type=Path)
+    sem.add_argument("--base-axioms", type=Path)
+    sem.add_argument("--draft-axioms", type=Path)
+    intake_rdf = subs.add_parser("rdf-draft", help="stage named RDF vocabulary against a release draft")
+    intake_rdf.add_argument("draft", type=Path)
+    intake_rdf.add_argument("source", type=Path)
+    intake_rdf.add_argument("--format", choices=("turtle", "json-ld"), required=True)
+    intake_rdf.add_argument("--observed-at", required=True)
+    sparql = subs.add_parser("sparql", help="query a local RDF projection of a pinned release bundle")
+    sparql.add_argument("bundle", type=Path)
+    sparql.add_argument("query", type=Path)
+    sparql.add_argument("--release", required=True)
+    verifier = subs.add_parser("check-ontology-certificate", help="check optional external Open Ontologies evidence")
+    verifier.add_argument("checker", type=Path)
+    verifier.add_argument("asserted", type=Path)
+    verifier.add_argument("derivations", type=Path)
+    mcp = subs.add_parser("mcp", help="serve the active pinned release via read-only MCP stdio")
+    mcp.add_argument("database", type=Path)
+    mcp.add_argument("--release", required=True)
+    mcp.add_argument("--column", action="append", default=[], help="allow one SQL column label")
     weighted = subs.add_parser("weighted-impact", help="trace assessed change paths from a model node")
     weighted.add_argument("file", type=Path)
     weighted.add_argument("node_id", help="stable ID of the changed node")
@@ -92,14 +119,20 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         if args.command == "demo":
-            report = run()
+            if args.semantic:
+                from .aurora import aurora_review
+
+                report = run()
+                report["semantic_review"] = aurora_review()
+            else:
+                report = run()
             if args.report:
                 with args.report.open("x", encoding="utf-8") as file:
                     display(report, file)
             if args.html:
                 with args.html.open("x", encoding="utf-8") as file:
                     file.write(render_report(report, args.language))
-            display(summary(report))
+            display({**summary(report), **({"semantic_review": report["semantic_review"]} if args.semantic else {})})
         elif args.command == "studio":
             from .studio import serve
 
@@ -110,6 +143,33 @@ def main(argv=None):
             with args.file.open(encoding="utf-8") as file:
                 document = validate(load(file))
             display({"valid": True, "payload_sha256": digest(document)})
+        elif args.command in {"semantic-review", "rdf-draft", "sparql", "check-ontology-certificate"}:
+            from io import StringIO
+
+            from ._local_files import read_regular
+            from .semantic import check_certificate, import_rdf, query_release, semantic_review
+
+            def read(path):
+                return read_regular(path).decode("utf-8") if path else None
+
+            def read_json(path):
+                return load(StringIO(read(path)))
+
+            if args.command == "semantic-review":
+                display(semantic_review(read_json(args.base), read_json(args.draft), args.profile,
+                                        read(args.shapes), read(args.base_axioms), read(args.draft_axioms)))
+            elif args.command == "rdf-draft":
+                display(import_rdf(read_json(args.draft), read(args.source), args.format, args.observed_at))
+            elif args.command == "sparql":
+                display(query_release(read_json(args.bundle), args.release, read(args.query)))
+            else:
+                display(check_certificate(args.checker, args.asserted, args.derivations))
+        elif args.command == "mcp":
+            from .semantic_mcp import create_server
+
+            token = os.environ.get("ONTOGRAPH_TOKEN")
+            require(token, "Set ONTOGRAPH_TOKEN to an application consumer credential")
+            create_server(args.database, token, args.release, args.column).run(transport="stdio")
         elif args.command == "weighted-impact":
             with args.file.open(encoding="utf-8") as file:
                 display(weighted_impact(load(file), args.node_id))

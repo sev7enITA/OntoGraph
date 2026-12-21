@@ -18,7 +18,11 @@ from ontograph.studio import ASSETS
 def main():
     package = distribution("ontograph")
     assert package.version == __version__
-    assert not package.requires
+    extras = set(package.metadata.get_all("Provides-Extra") or [])
+    assert extras == {"rdf", "mcp"}
+    for requirement in package.requires or []:
+        _, separator, marker = requirement.partition(";")
+        assert separator and marker.strip() in {f"extra == '{name}'" for name in extras}, requirement
     assert Path(package.locate_file("ontograph")).resolve().is_relative_to(Path(sys.prefix).resolve())
     with tempfile.TemporaryDirectory() as work:
         cli = [sys.executable, "-I", "-X", "dev", "-W", "error::ResourceWarning", "-m", "ontograph"]

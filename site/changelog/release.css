@@ -1,0 +1,12 @@
+/* SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+ * SPDX-License-Identifier: MIT */
+.release-features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1.15rem 2rem;
+  margin-top: 1.2rem;
+}
+.release-features section { min-width: 0; border-top: 1px solid currentColor; padding-top: .75rem; }
+.release-features h3 { margin: 0 0 .35rem; }
+.release-notes .tour-nav div { display: flex; flex-wrap: wrap; gap: .35rem; }
+.release-notes pre { white-space: pre-wrap; overflow-wrap: anywhere; }
