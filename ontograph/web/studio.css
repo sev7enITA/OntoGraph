@@ -555,3 +555,10 @@ dialog::backdrop { background: rgb(4 10 16 / .76); }
   white-space: pre-wrap;
 }
 .semantic-output button { margin-top: .5rem; }
+
+.source-controls { border: 0; min-width: 0; padding: 0; }
+.source-controls > button { margin: .25rem .4rem .25rem 0; }
+#source-results, #source-proposals { margin-block: .9rem; overflow-wrap: anywhere; }
+.source-proposal, #source-evidence details { padding: .8rem 0; border-top: 1px solid currentColor; }
+.source-values { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: .75rem; }
+.source-values pre { white-space: pre-wrap; overflow-wrap: anywhere; }

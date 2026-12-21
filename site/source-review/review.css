@@ -1,0 +1,10 @@
+/* SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+ * SPDX-License-Identifier: MIT */
+.source-review pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.source-review pre code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

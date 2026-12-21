@@ -1,5 +1,13 @@
 # OnToGraPh changelog
 
+## 0.3.1 · Source review
+
+- Compare an observed OnToGraPh workbook or release JSON with the active registry release.
+- Record and amend source proposals in the registry ledger, then promote them through the existing candidate and approval process.
+- Identify evidence changes and stale assertion resolutions even when a concept definition stays the same.
+
+[Studio guide](docs/SOURCE-REVIEW.md) · [简体中文](docs/SOURCE-REVIEW.zh-Hans.md) · [Synthetic pilots](https://openontograph.org/source-review/)
+
 ## 0.3.0 · Semantic release review
 
 OnToGraPh 0.2.0 helped teams prioritize application verification after a rule change. Version 0.3.0 adds evidence before approval and carries the relevant checks through activation and restoration.

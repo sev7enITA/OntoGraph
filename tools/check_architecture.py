@@ -11,7 +11,7 @@ from pathlib import Path
 LAYERS = [
     {"ontograph"},
     {"_local_files", "model", "report"},
-    {"exchange", "workbook_cells", "pilot", "verification_priority"},
+    {"exchange", "workbook_cells", "pilot", "verification_priority", "source_review"},
     {"sql_context", "policy", "workbook", "semantic"},
     {"policy_ci"},
     {"store", "github_policy"},

@@ -9,11 +9,12 @@ import sqlite3
 from contextlib import closing, contextmanager
 
 from .model import (
-    DECISIONS, assertion_basis, canonical, check_required_assessments, consumer_bundle, digest, identifier, impact, indexed, jsonld,
+    DECISIONS, assertion_basis, canonical, check_required_assessments, consumer_bundle, digest, equal, identifier, impact, indexed, jsonld,
     nonempty, record, require, text_digest, timestamp, utcnow, validate, verify_discrimination,
 )
 
 ROLES = {"admin", "author", "reviewer", "publisher", "consumer", "observer", "supervisor", "auditor"}
+SOURCE_REVIEW_ROLES = {"admin", "author", "reviewer", "publisher", "auditor"}
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS principals (
@@ -174,7 +175,7 @@ class Registry:
 
     def propose(self, token, payload, base, reviewers, quorum, reason, observation_max_age_seconds=3600,
                 ci_required=False, semantic_shapes=None, semantic_profile="asserted", semantic_axioms=None,
-                semantic_migration=None, restores_release=None):
+                semantic_migration=None, restores_release=None, source_proposal=None):
         validate(payload)
         require(semantic_shapes is not None or (semantic_profile == "asserted" and semantic_axioms is None
                                                and semantic_migration is None),
@@ -196,6 +197,21 @@ class Registry:
         with self.transaction(write=True) as db:
             actor = self._authenticate(db, token, {"author"})
             head = self._head(db)
+            if source_proposal is not None:
+                staged = self._source_event(db, "source.staged", source_proposal)
+                require(restores_release is None and equal(staged["draft"], payload), "Source proposal payload changed")
+                decision = self._source_decision(db, source_proposal)
+                if decision is not None:
+                    require(decision["status"] == "promoted", "Source proposal has been rejected")
+                    return decision["candidate"]
+                require(head is not None and head["withdrawn_at"] is None
+                        and staged["activation"] == head["seq"] and staged["release"] == head["candidate"],
+                        "Source proposal baseline changed")
+                _, active_manifest, _ = self._candidate(db, head["candidate"])
+                gate = active_manifest.get("shacl")
+                require(not active_manifest.get("ci_required") or ci_required, "Source review requires fresh CI evidence")
+                require(gate is None or (semantic_shapes, semantic_profile, semantic_axioms) ==
+                        (gate["source"], gate["profile"], gate["axioms"]), "Source review must repeat the active SHACL gate")
             require(base == (head["seq"] if head else 0), "Base activation changed")
             require(payload["domain"] == self._workspace(db), "Release domain does not match registry")
             prior = self._candidate(db, head["candidate"])[2] if head else None
@@ -235,6 +251,8 @@ class Registry:
                         "payload_sha256": digest(payload), "impact": impact(prior, payload),
                         "deliveries": {node["id"]: digest(consumer_bundle(payload, node["id"]))
                                        for node in payload["nodes"] if node["kind"] == "application"}}
+            if source_proposal is not None:
+                manifest["source_proposal"] = source_proposal
             if ci_required:
                 manifest["ci_required"] = True
             if restores_release is not None:
@@ -263,6 +281,9 @@ class Registry:
                        (release_id, base, actor["id"], canonical(manifest), canonical(payload), now))
             self._event(db, actor["id"], "release.proposed",
                         {"release": release_id, "base": base, "impact": manifest["impact"]})
+            if source_proposal is not None:
+                self._event(db, actor["id"], "source.decided",
+                            {"proposal": source_proposal, "status": "promoted", "candidate": release_id, "reason": reason})
             return release_id
 
     def review(self, token, release_id, choice, rationale):
@@ -453,6 +474,110 @@ class Registry:
         require(base_axioms is None, "An active baseline uses only its recorded axioms")
         report = semantic_review(base, draft, profile, shapes, manifest.get("shacl", {}).get("axioms"), draft_axioms)
         return {"baseline_release": release, "baseline_activation": activation, "review": report}
+
+    def _active_source_baseline(self, db):
+        head = self._head(db)
+        require(head is not None and head["withdrawn_at"] is None, "There is no active baseline release")
+        _, manifest, payload = self._candidate(db, head["candidate"])
+        return head, manifest, payload
+
+    def _source_event(self, db, kind, proposal, required=True):
+        self._reported_digest(proposal)
+        row = self._one(db, """SELECT payload FROM events WHERE kind=?
+            AND json_extract(payload,'$.proposal')=? ORDER BY seq DESC LIMIT 1""", kind, proposal)
+        require(row is not None or not required, "Source proposal not found")
+        if row is None:
+            return None
+        entry = json.loads(row["payload"])
+        if kind == "source.staged":
+            identity = {key: entry[key] for key in ("activation", "release", "source", "draft_sha256", "amends")}
+            require(digest(identity) == proposal and digest(entry["draft"]) == entry["draft_sha256"],
+                    "Source proposal integrity mismatch")
+        return entry
+
+    def _source_decision(self, db, proposal):
+        return self._source_event(db, "source.decided", proposal, required=False)
+
+    def source_compare(self, token, observed):
+        from .source_review import source_report
+
+        with self.transaction() as db:
+            self._authenticate(db, token, SOURCE_REVIEW_ROLES)
+            head, _, base = self._active_source_baseline(db)
+            return {"release": head["candidate"], "activation": head["seq"], "review": source_report(base, observed)}
+
+    def source_stage(self, token, observed, source, expected_activation, amends=None):
+        from .source_review import source_report
+
+        nonempty(source, "source reference")
+        require(len(source) <= 500, "Source reference is too long")
+        require(type(expected_activation) is int, "Expected activation is required")
+        with self.transaction(write=True) as db:
+            actor = self._authenticate(db, token, {"author"})
+            head, _, base = self._active_source_baseline(db)
+            require(expected_activation == head["seq"], "Source proposal baseline changed")
+            report = source_report(base, observed)
+            require(report["diff"]["total"], "No source changes to stage")
+            if amends is not None:
+                original = self._source_event(db, "source.staged", amends)
+                require(original["activation"] == expected_activation
+                        and original["draft_sha256"] != report["draft_sha256"],
+                        "Amendment requires changed content on the same baseline")
+            identity = {"activation": head["seq"], "release": head["candidate"], "source": source,
+                        "draft_sha256": report["draft_sha256"], "amends": amends}
+            proposal = digest(identity)
+            if not self._source_event(db, "source.staged", proposal, required=False):
+                self._event(db, actor["id"], "source.staged", {**identity, "proposal": proposal, "draft": observed})
+            return proposal
+
+    def source_list(self, token):
+        with self.transaction() as db:
+            actor = self._authenticate(db, token, SOURCE_REVIEW_ROLES)
+            head = self._head(db)
+            rows = db.execute("""SELECT actor,at,json_remove(payload,'$.draft') AS summary
+                FROM events WHERE kind='source.staged' ORDER BY seq DESC LIMIT 50""").fetchall()
+            items = []
+            for row in rows:
+                entry = json.loads(row["summary"])
+                decision = self._source_decision(db, entry["proposal"])
+                active = head is not None and head["withdrawn_at"] is None and head["seq"] == entry["activation"]
+                items.append({**entry, "author": row["actor"], "created_at": row["at"],
+                              "decision": decision, "current": active})
+            return {"role": actor["role"], "items": items}
+
+    def source_draft(self, token, proposal):
+        with self.transaction() as db:
+            self._authenticate(db, token, SOURCE_REVIEW_ROLES)
+            return self._source_event(db, "source.staged", proposal)["draft"]
+
+    def source_reject(self, token, proposal, reason):
+        nonempty(reason, "review rationale")
+        require(len(reason) <= 2000, "Review rationale is too long")
+        with self.transaction(write=True) as db:
+            actor = self._authenticate(db, token, {"reviewer"})
+            self._source_event(db, "source.staged", proposal)
+            prior = self._source_decision(db, proposal)
+            require(prior is None or prior["status"] == "rejected", "Source proposal has already been promoted")
+            if prior is None:
+                self._event(db, actor["id"], "source.decided", {"proposal": proposal, "status": "rejected", "reason": reason})
+
+    def source_promote(self, token, proposal, reviewers, quorum, reason, migration=None):
+        with self.transaction() as db:
+            self._authenticate(db, token, {"author"})
+            draft = self._source_event(db, "source.staged", proposal)
+            decision = self._source_decision(db, proposal)
+            if decision is not None:
+                require(decision["status"] == "promoted", "Source proposal has been rejected")
+                return decision["candidate"]
+            head, manifest, _ = self._active_source_baseline(db)
+            require(head["seq"] == draft["activation"], "Source proposal baseline changed")
+            gate = manifest.get("shacl", {})
+        return self.propose(token, draft["draft"], draft["activation"], reviewers, quorum, reason,
+                            observation_max_age_seconds=manifest["observation_max_age_seconds"],
+                            ci_required=manifest.get("ci_required", False),
+                            semantic_shapes=gate.get("source"), semantic_profile=gate.get("profile", "asserted"),
+                            semantic_axioms=gate.get("axioms"), semantic_migration=migration,
+                            source_proposal=proposal)
 
     def withdraw(self, token, expected_head, reason):
         nonempty(reason, "withdrawal rationale")
