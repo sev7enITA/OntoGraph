@@ -1,0 +1,61 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+     SPDX-License-Identifier: MIT -->
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>追踪智能体记忆政策的变更 | OnToGraPh</title>
+  <meta name="description" content="通过 OnToGraPh 追踪模拟智能体记忆政策变更的来源、适用范围及受影响的使用方。">
+  <link rel="icon" href="/assets/icon.png">
+  <link rel="canonical" href="https://openontograph.org/zh/journey/agent-memory/">
+  <link rel="alternate" hreflang="en" href="https://openontograph.org/journey/agent-memory/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/journey/agent-memory/">
+  <link rel="alternate" hreflang="x-default" href="https://openontograph.org/journey/agent-memory/">
+  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="stylesheet" href="/assets/topic-pages.css">
+  <link rel="stylesheet" href="/assets/agent-memory.css">
+</head>
+<body>
+  <a class="skip-link" href="#topic-main">跳转至正文</a>
+  <header class="topic-masthead">
+    <div class="wrap topic-masthead-inner">
+      <a class="brand" href="/zh/" aria-label="OnToGraPh"><img src="/assets/on-tograph-logo.png" width="126" height="30" alt=""></a>
+      <a class="topic-language" href="/journey/agent-memory/" hreflang="en" lang="en">English</a>
+    </div>
+  </header>
+  <main id="topic-main" class="wrap topic-main memory-case" tabindex="-1">
+    <nav class="topic-path" aria-label="面包屑导航"><a href="/zh/journey/">选择其他场景</a></nav>
+    <header class="topic-hero">
+      <p class="memory-status">预发布环境模拟试点</p>
+      <h1>追踪智能体记忆政策的变更</h1>
+      <p>一家服务提供商将特定产品、方案和地区的公开留存期限由 30 天延长至 90 天。组织的规则仍为 30 天。OnToGraPh 展示哪些案例及系统需要重新评估。</p>
+    </header>
+    <section class="topic-lab" aria-labelledby="mapping-title">
+      <h2 id="mapping-title">从变更条款追踪到受影响的使用方</h2>
+      <p>语义映射保留变更的准确来源、含义与范围。审核人员可以审查断言并关联使用方，运行配置由独立程序处理。</p>
+      <ol class="memory-route">
+        <li><strong>PolicyWatcher 观察</strong><small>记录变更前后的文本和稳定的来源及版本引用。</small></li>
+        <li><strong>OnToGraPh 映射</strong><small>将拟议的留存断言关联到其来源、有效期和依赖该断言的使用方。</small></li>
+        <li><strong>PALO 提交审核</strong><small>绑定适用版本，并要求单独观察实际运行行为。</small></li>
+      </ol>
+    </section>
+    <section class="topic-follow" aria-labelledby="scope-title">
+      <h2 id="scope-title">图谱需要保留的信息</h2>
+      <dl class="memory-scope">
+        <div><dt>来源与版本</dt><dd>两次采集的版本、实际修改的段落以及取代原断言的版本。</dd></div>
+        <div><dt>适用范围</dt><dd>产品、方案、地区及生效日期。证据不足的案例保留待审状态。</dd></div>
+        <div><dt>依赖关系</dt><dd>受影响的线程存储、缓存和检索索引。组织的 30 天规定是一条由独立授权支持的断言。</dd></div>
+        <div><dt>观察到的效果</dt><dd>测试绑定到模拟样本与政策版本。通过测试证明了受测路径上的应用行为。</dd></div>
+      </dl>
+    </section>
+    <section class="topic-lab" aria-labelledby="tests-title">
+      <h2 id="tests-title">验证交接</h2>
+      <p>对比适用范围、相邻范围和生效日期。第 31 天通过包含旧状态的缓存和索引恢复会话。随后中断后台写入，验证过时读取是否被阻止，以及重试是否遵循当前版本。</p>
+      <p>试点采用模拟记录。物理删除和真实服务提供商的运行情况仍需独立证据。</p>
+      <div class="memory-links"><a class="button secondary" href="https://paloframework.org/research/agent-memory/">打开 PALO 动态信息图</a><a href="https://paloframework.org/research/agent-memory/evidence.json">查看试点证据（JSON）</a><a href="/zh/journey/policy-change/">政策变更场景</a></div>
+    </section>
+  </main>
+</body>
+</html>

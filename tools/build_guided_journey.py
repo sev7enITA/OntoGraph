@@ -48,6 +48,11 @@ def studio_handoff(case, data, studio_topic, lang):
     </section>'''
 
 
+def agent_memory_link(lang):
+    label = phr("Trace an agent memory policy change", "追踪智能体记忆政策的变更", lang)
+    return href(label, journey_path("agent-memory", lang))
+
+
 def case_page(key, data, lang, topics):
     def topic_link(slug):
         return href(topics[slug]["title"][lang], route(slug, lang) + "?journey=" + key)
@@ -63,6 +68,8 @@ def case_page(key, data, lang, topics):
     tool_label, en_tool, zh_tool = data["tool"]
     sequence = "\n".join(f"        <li>{topic_link(slug)}</li>" for slug in data["sequence"][:-1])
     extra = "\n".join(f"        <li>{topic_link(slug)}</li>" for slug in data["extra"])
+    if key == "policy-change":
+        extra += f"\n        <li>{agent_memory_link(lang)}</li>"
     handoff = studio_handoff(key, data, route("practitioner-workspace", lang) + "?journey=" + key, lang)
     body = f'''    <nav class="topic-path" aria-label="{t("Breadcrumb", "面包屑导航")}">{href(directory_label, index)}</nav>
     <header class="topic-hero" id="case">
@@ -107,6 +114,7 @@ def index_page(lang):
 {cards}
     </div>
     {optional_integrations(lang)}
+    <p class="journey-directory">{agent_memory_link(lang)}</p>
     <p class="journey-directory">{href(phr("Browse all 19 topics", "浏览全部 19 个主题", lang), route("", lang))}</p>'''
     return layout("", title, lead, body, lang, area="journey")
 

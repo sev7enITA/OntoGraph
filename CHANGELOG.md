@@ -1,5 +1,9 @@
 # OnToGraPh changelog
 
+## 2026-12-17 · Agent memory policy in staging
+
+The [memory policy journey](site/journey/agent-memory/index.html) links a synthetic PolicyWatcher comparison to a frozen OnToGraPh review candidate and a PALO handoff. The intake checks source identity, region, product, plan and version. The candidate stays pending human review.
+
 ## 0.2.0 · Verification priority
 
 Compare a five-check verification budget against criticality alone with `python -m ontograph verification-priority`. The WBS replay found two divergent readbacks in the prioritized list and zero in the criticality-only archive order. Both orders and their evidence are included in the offline package. [WBS replay](examples/wbs_pilot/README.md#verification-priority-replay)
