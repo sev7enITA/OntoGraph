@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+     SPDX-License-Identifier: MIT -->
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>在 OnToGraPh 工作室审查来源变更</title>
+  <meta name="description" content="将工作簿与获批的本体版本比较，暂存提案，查看哪些证据需要重新审查。包含 Aurora 21 和私人图书馆案例。">
+  <link rel="canonical" href="https://openontograph.org/zh/source-review/">
+  <link rel="alternate" hreflang="en" href="https://openontograph.org/source-review/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/source-review/">
+  <link rel="alternate" hreflang="x-default" href="https://openontograph.org/source-review/">
+  <link rel="icon" href="/assets/icon.png"><link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/visual-studio/tour.css">
+</head>
+<body><main class="tour">
+  <nav class="tour-nav"><a href="/zh/" aria-label="项目首页"><img src="/assets/on-tograph-logo.png" alt="OnToGraPh"></a><a href="/source-review/" hreflang="en">English</a></nav>
+  <header>
+    <h1>在工作室审查来源变更</h1>
+    <p>将工作簿或发布 JSON 与当前版本比较，记录观测到的变化，并查看支持获批决定的证据是否改变。</p>
+    <div class="tour-links"><a href="/zh/visual-studio/">工作室导览</a><a href="https://github.com/sev7enITA/OntoGraph/wiki/Source-Review-zh-Hans">Wiki 使用指南</a><a href="https://github.com/sev7enITA/OntoGraph/releases">已签名的引擎版本</a></div>
+  </header>
+  <section class="start">
+    <h2>将工作簿与获批版本比较</h2>
+    <p>在合成的 Aurora 21 案例中，观测工作簿为建筑物增加了独立技术档案的要求。工作室对照前后定义，并标明可能受影响的尽职调查流程、CRM 和 PMS。</p>
+    <figure><a href="/source-review/images/compare-aurora.webp"><img src="/source-review/images/compare-aurora.webp" width="1282" height="167" alt="工作室并排比较 Aurora 21 中建筑物的两种定义。"></a><figcaption>Aurora 21 工作簿比较。打开原尺寸截图。</figcaption></figure>
+  </section>
+  <section class="start">
+    <h2>从修订草稿追踪到候选版本</h2>
+    <p>作者进一步明确检查档案须单独标识。修订提案保留指向原提案的引用。创建候选版本后，进入指定审查员和批准人数的发布流程。</p>
+    <figure><a href="/source-review/images/drafts-aurora.webp"><img src="/source-review/images/drafts-aurora.webp" width="1282" height="181" loading="lazy" alt="工作室显示原提案和已生成候选版本的修订提案。"></a><figcaption>Aurora 21 提案记录。打开原尺寸截图。</figcaption></figure>
+  </section>
+  <section class="start">
+    <h2>查看证据变更</h2>
+    <p>在另一个合成案例私人图书馆中，交接记录增加了核对馆藏副本的工作人员姓名。模型定义保持一致。工作室显示前后两份证据摘录，以及引用证据的借阅规则。</p>
+    <figure><a href="/source-review/images/evidence-library.webp"><img src="/source-review/images/evidence-library.webp" width="1282" height="433" loading="lazy" alt="私人图书馆案例显示变更前后的交接证据及关联的借阅规则。"></a><figcaption>私人图书馆证据比较。打开原尺寸截图。</figcaption></figure>
+  </section>
+  <section class="start">
+    <h2>打开审查流程</h2>
+    <p>连接本地注册中心，发布基准版本，再从发布区域选择<strong>来源审查</strong>。截图来自两个使用合成数据的工作室实例。</p>
+    <pre><code>python3 -m ontograph studio --registry REGISTRY.sqlite</code></pre>
+  </section>
+</main></body>
+</html>

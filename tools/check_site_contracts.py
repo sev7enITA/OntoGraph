@@ -35,6 +35,7 @@ def check_locales():
         ("", "zh/"),
         ("demo/", "demo/zh/"),
         ("changelog/", "zh/changelog/"),
+        ("source-review/", "zh/source-review/"),
         ("wbs/", "wbs/zh/"),
         ("weights/", "weights/zh/"),
         ("guide/index.html", "guide/zh-Hans.html"),

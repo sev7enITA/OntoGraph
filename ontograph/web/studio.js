@@ -5,6 +5,7 @@ import {createWeights} from "./weights.js";
 import {createGraph} from "./graph.js";
 import {renderInspector} from "./inspector.js";
 import {renderEvidence} from "./evidence.js";
+import {createSourceReview} from "./source-review.js";
 import {createSemantics} from "./semantic-studio.js";
 import {createPilot} from "./pilot.js";
 
@@ -94,7 +95,7 @@ function entryShape(model) {
 let model, base, capabilities, storageKey;
 let selection = [], view = "graph", checked = null, activeCheck = 0, sourceDirty = false;
 let versions = [], past = [], future = [], compareIndex = "seed";
-let semantics;
+let semantics, sourceReview;
 let evidence = null, evidenceRequest = null, pilotReady = false;
 const graph = createGraph($("graph"), select);
 const weights = createWeights({$, el, field, option, call, openDialog, change: changed, select, render,
@@ -153,6 +154,13 @@ function switchView(next) {
       apply: draft => { canChange(); changed(draft, []); },
     });
   }
+  if (next === "sources" && !sourceReview) {
+    sourceReview = createSourceReview($("source-root"), {
+      call, getDraft: () => model,
+      hasRegistry: () => Boolean(capabilities?.registry),
+      apply: draft => { canChange(); changed(draft, []); switchView("graph"); },
+    });
+  }
   if (next === "evidence" && !evidence) void showDemo();
   if (next === "pilot" && !pilotReady) {
     createPilot($("pilot-root"), call, download);
@@ -169,6 +177,7 @@ function changed(draft, path = selection) {
 function replace(draft, path = selection) {
   model = draft;
   semantics?.invalidate();
+  sourceReview?.invalidate();
   sql.invalidateDraft();
   selection = look(model, path) === undefined ? [] : [...path];
   checked = null;
