@@ -32,7 +32,9 @@ def create_server(database, token, pinned_release, columns):
     def release_info() -> dict[str, Any]:
         """Read metadata for the active release pinned by the server operator."""
         source = registry.consumer_context(token, pinned_release, set())
-        return {key: source[key] for key in ("release", "activation", "delivery_sha256")}
+        keys = ("release", "activation", "payload_sha256", "delivery_sha256",
+                "semantic_validation", "consumer_behavior", "rollback")
+        return {key: source[key] for key in keys if key in source}
 
     @server.tool(annotations=annotations, structured_output=True)
     def consumer_rules() -> dict[str, Any]:

@@ -15,6 +15,8 @@ const copy = {
     queryTitle: "Query a pinned release", bundle: "Release bundle JSON", pin: "Expected release digest",
     query: "SPARQL SELECT or ASK", execute: "Run query", affected: "Potentially affected applications",
     inferred: "Inferred", asserted: "Asserted", passed: "SHACL conforms", failed: "SHACL violations",
+    notEvaluated: "SHACL not evaluated", coverage: "SHACL coverage of model nodes", typed: "Native field changes",
+    migration: "Versioned migration note required for this SHACL-governed candidate.",
     added: "Added", removed: "Removed", still: "Removed assertions that remain entailed",
     now: "Previously entailed facts now asserted", loading: "Running…", cleared: "Draft changed. Run a fresh comparison.",
     staleImport: "Draft changed. Preview the import again.", applied: "Vocabulary staged for human review."
@@ -30,7 +32,9 @@ const copy = {
     unmapped: "词汇映射范围外的三元组", mapped: "已映射术语", queryTitle: "查询指定发布版本",
     bundle: "发布包 JSON", pin: "预期发布摘要", query: "SPARQL SELECT 或 ASK", execute: "运行查询",
     affected: "可能受影响的应用", inferred: "推理得出", asserted: "显式声明", passed: "符合 SHACL 约束",
-    failed: "违反 SHACL 约束", added: "新增", removed: "移除",
+    failed: "违反 SHACL 约束", notEvaluated: "SHACL 未评估", coverage: "模型节点的 SHACL 覆盖范围",
+    typed: "原生字段变更", migration: "当前受 SHACL 约束的候选版本需要版本化迁移说明。",
+    added: "新增", removed: "移除",
     still: "移除声明后仍可推理得到的事实", now: "先前可推理、现已显式声明的事实", loading: "运行中…",
     cleared: "草稿已变更，请重新比较。", staleImport: "草稿已变更，请重新预览导入。",
     applied: "词汇已暂存，等待人工审查。"
@@ -124,8 +128,25 @@ export function createSemantics(root, api) {
         reviewResult.append(section);
       }
       reviewResult.append(element("p", `${t.affected}: ${review.affected_applications.join(", ") || "∅"}`));
-      if (shape) reviewResult.append(element("p", shape.conforms ? t.passed : t.failed),
-                                     element("pre", JSON.stringify(shape.results, null, 2)));
+      if (review.typed_fields?.changes.length) {
+        const fields = element("details");
+        fields.append(element("summary", `${t.typed} · ${review.typed_fields.changes.length}`),
+          element("pre", JSON.stringify(review.typed_fields.changes, null, 2)));
+        if (review.typed_fields.migration_required) fields.append(element("p", t.migration));
+        reviewResult.append(fields);
+      }
+      if (shape) {
+        reviewResult.append(element("p", shape.status === "not_evaluated" ? t.notEvaluated : shape.conforms ? t.passed : t.failed),
+          element("pre", JSON.stringify(shape.results, null, 2)));
+        if (shape.model_node_coverage) {
+          const coverage = element("details");
+          coverage.append(element("summary", t.coverage));
+          const rows = Object.entries(shape.model_node_coverage).map(([id, state]) =>
+            `${id} · ${state === "not_evaluated" ? t.notEvaluated : state === "violation" ? t.failed : t.passed}`);
+          coverage.append(element("pre", rows.join("\n")));
+          reviewResult.append(coverage);
+        }
+      }
       if (value.scope) reviewResult.append(element("p", value.scope));
       reviewResult.append(downloadReview(value));
     };

@@ -729,7 +729,15 @@ function renderRegistry() {
           ["asserted", "Asserted graph"], ["rdfs", "RDFS closure"], ["owl-rl", "OWL 2 RL closure"],
         ])),
         field("Auxiliary axioms in Turtle (optional)",
-          el("textarea", null, {name: "semantic_axioms", rows: "4", maxlength: "256000"})));
+          el("textarea", null, {name: "semantic_axioms", rows: "4", maxlength: "256000"})),
+        field("Migration plan ID (for structural SHACL release changes)",
+          el("input", null, {name: "migration_version", maxlength: "64"})),
+        field("Migration strategy", selectInput("migration_strategy", [
+          ["versioned", "Versioned"], ["reversible", "Reversible"],
+        ])),
+        field("Migration notes", el("textarea", null, {name: "migration_notes", rows: "3"})),
+        field("Historical release digest (optional rollback)",
+          el("input", null, {name: "restores_release", pattern: "[0-9a-f]{64}"})));
     }
     if (action.value === "review") parameters.append(field("Vote", selectInput("choice", [
       ["approve", "Approve"], ["object", "Object"],
@@ -759,6 +767,14 @@ function renderRegistry() {
         args.ci_required = args.ci_required === "true";
         if (!args.semantic_shapes.trim()) delete args.semantic_shapes;
         if (!args.semantic_axioms.trim()) delete args.semantic_axioms;
+        if (!args.restores_release.trim()) delete args.restores_release;
+        if (args.migration_version.trim() || args.migration_notes.trim()) {
+          args.semantic_migration = {version: args.migration_version.trim(), strategy: args.migration_strategy,
+            notes: args.migration_notes};
+        }
+        delete args.migration_version;
+        delete args.migration_strategy;
+        delete args.migration_notes;
       }
       if (key === "record_ci") {
         try {

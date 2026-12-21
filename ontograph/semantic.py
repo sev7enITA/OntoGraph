@@ -96,6 +96,48 @@ def changes(added, removed):
             "removed": sorted(map(triple_text, removed))[:MAX_ROWS]}
 
 
+def typed_field_changes(base, draft):
+    """Compare native field contracts independently of their RDF projection."""
+    def fields(document):
+        result = {node["id"]: {"label": node["label"], "mappings": [], "rule_facts": {}}
+                  for node in document["nodes"] if node["kind"] == "field"}
+        for edge in document["edges"]:
+            if edge["predicate"] == "mapsTo" and edge["source"] in result:
+                result[edge["source"]]["mappings"].append(edge["target"])
+        for rule in document["rules"]:
+            for section in ("applies", "requires"):
+                for key, value in rule[section].items():
+                    result[key]["rule_facts"][rule["id"] + "/" + section] = {
+                        "type": type(value).__name__, "value": value,
+                    }
+        for field in result.values():
+            field["mappings"].sort()
+        return result
+
+    left, right = fields(base), fields(draft)
+    rows = []
+    for field in sorted(left.keys() | right.keys()):
+        old, new = left.get(field), right.get(field)
+        if digest(old) == digest(new):
+            continue
+        reasons = []
+        if old is not None and new is None:
+            reasons.append("field_removed")
+        if old is not None and new is not None:
+            if old["label"] != new["label"]:
+                reasons.append("field_label_changed")
+            if set(old["mappings"]) - set(new["mappings"]):
+                reasons.append("mapping_removed")
+            old_facts, new_facts = old["rule_facts"], new["rule_facts"]
+            if old_facts.keys() - new_facts.keys():
+                reasons.append("rule_field_removed")
+            if any(old_facts[key]["type"] != new_facts[key]["type"] for key in old_facts.keys() & new_facts.keys()):
+                reasons.append("rule_value_type_changed")
+        rows.append({"field": field, "before": old, "after": new, "migration_reasons": reasons})
+    return {"changes": rows, "migration_required": any(row["migration_reasons"] for row in rows),
+            "physical_schema": "not_evaluated"}
+
+
 def semantic_review(base, draft, profile="rdfs", shapes=None, base_axioms=None, draft_axioms=None):
     """Compare asserted graphs and closure with one profile on both sides."""
     rdf = rdf_library()
@@ -129,6 +171,7 @@ def semantic_review(base, draft, profile="rdfs", shapes=None, base_axioms=None, 
     affected = impact(base, draft, seeds)
     report = {
         "format": "ontograph.semantic-review/1", "profile": profile, "engine": version("owlrl"),
+        "rdf_engine": version("rdflib"), "typed_fields": typed_field_changes(base, draft),
         "base_payload_sha256": digest(base), "draft_payload_sha256": digest(draft),
         "base_axioms_sha256": text_digest(base_axioms) if base_axioms is not None else None,
         "draft_axioms_sha256": text_digest(draft_axioms) if draft_axioms is not None else None,
@@ -146,11 +189,11 @@ def semantic_review(base, draft, profile="rdfs", shapes=None, base_axioms=None, 
                                   if probe["application"] in affected),
     }
     if shapes is not None:
-        report["shacl"] = {"profile": profile, **shacl_result(right_expanded, shapes)}
+        report["shacl"] = {"profile": profile, **shacl_result(right_expanded, shapes, draft)}
     return {**report, "report_sha256": digest(report)}
 
 
-def shacl_result(graph, shapes):
+def shacl_result(graph, shapes, document=None):
     rdf = rdf_library()
     from rdflib.compare import to_canonical_graph
     from rdflib.namespace import OWL, RDF, SH
@@ -163,6 +206,10 @@ def shacl_result(graph, shapes):
         raise Rejected("Install the optional RDF tools with pip install '.[rdf]'") from error
 
     shape_graph = graph_from_text(shapes, "turtle")
+    if document is not None:
+        unknown = sorted({str(predicate) for predicate in shape_graph.predicates()
+                          if str(predicate).startswith(str(SH)) and predicate not in SH})
+        require(not unknown, "Unknown SHACL predicate: " + ", ".join(unknown[:3]))
     require(any(shape_graph.subjects(RDF.type, SH.NodeShape))
             or any(shape_graph.subjects(RDF.type, SH.PropertyShape)),
             "Declare at least one SHACL NodeShape or PropertyShape")
@@ -193,13 +240,28 @@ def shacl_result(graph, shapes):
         "messages": sorted(map(str, results.objects(item, SH.resultMessage))),
     } for item in results.subjects(RDF.type, SH.ValidationResult)),
         key=lambda item: (item["focus"], item["path"], item["severity"], item["component"], item["messages"]))
-    return {"conforms": bool(conforms), "evaluated_targets": len(targets), "shapes_sha256": text_digest(shapes),
-            "engine": version("pyshacl"), "rdf_engine": version("rdflib"), "result_count": len(violations), "results": violations[:MAX_ROWS]}
+    report = {"conforms": bool(conforms), "evaluated_targets": len(targets), "shapes_sha256": text_digest(shapes),
+              "engine": version("pyshacl"), "rdf_engine": version("rdflib"),
+              "result_count": len(violations), "results": violations[:MAX_ROWS]}
+    if document is not None:
+        named_targets = {str(focus) for focus in targets if isinstance(focus, rdf.URIRef)}
+        failed = {item["focus"] for item in violations}
+        prefix = f"urn:ontograph:{document['domain']}:node:"
+        coverage = {}
+        for node in sorted(document["nodes"], key=lambda item: item["id"]):
+            resource = prefix + node["id"]
+            coverage[node["id"]] = ("violation" if resource in failed else
+                                     "conforms" if resource in named_targets else "not_evaluated")
+        report.update(status=("not_evaluated" if not targets else "conforms" if conforms else "violation"),
+                      conforms=bool(conforms) if targets else None,
+                      model_node_coverage=coverage)
+    return report
 
 
-def validate_release_shapes(document, shapes, profile="asserted", axioms=None):
+def validate_release_shapes(document, shapes, profile="asserted", axioms=None, report_contract=2):
     """Validate the exact portable payload and any explicitly bound auxiliary axioms."""
     require(profile == "asserted" or profile in PROFILES, "Unsupported SHACL reasoning profile")
+    require(report_contract in (1, 2), "Unknown SHACL report contract")
     # Use the payload identifier to avoid a circular dependency between manifest and report.
     payload_id = digest(document)
     graph = projection(document, payload_id)
@@ -211,7 +273,7 @@ def validate_release_shapes(document, shapes, profile="asserted", axioms=None):
     return {"payload_sha256": payload_id, "profile": profile,
             "axioms_sha256": text_digest(axioms) if axioms is not None else None,
             "reasoning_engine": version("owlrl") if profile != "asserted" else None,
-            **shacl_result(graph, shapes)}
+            **shacl_result(graph, shapes, document if report_contract == 2 else None)}
 
 
 def import_rdf(draft, source, syntax, observed_at):
@@ -253,6 +315,12 @@ def import_rdf(draft, source, syntax, observed_at):
                 continue
             require(not any(node["id"] == node_id for node in model["nodes"]),
                     "A staged resource already uses this identifier")
+            preferred = {}
+            for value in graph.objects(subject, SKOS.prefLabel):
+                if isinstance(value, rdf.Literal) and str(value).strip():
+                    preferred.setdefault((value.language or "").lower(), set()).add(str(value))
+            require(all(len(labels) == 1 for labels in preferred.values()),
+                    f"Conflicting SKOS preferred labels for {subject}")
             label = values(subject, SKOS.prefLabel, RDFS.label)
             definition = values(subject, SKOS.definition, RDFS.comment)
             mapping[subject, kind] = node_id
@@ -349,8 +417,8 @@ def aurora_review():
     report = semantic_review(model, model, base_axioms=common, draft_axioms=draft)
     candidate = projection(model, "comparison") + graph_from_text(draft, "turtle")
     return {"scenario": "synthetic-aurora-21", "review": report,
-            "asserted_shape_check": shacl_result(candidate, shapes),
-            "rdfs_shape_check": shacl_result(expand(candidate, "rdfs"), shapes),
+            "asserted_shape_check": shacl_result(candidate, shapes, model),
+            "rdfs_shape_check": shacl_result(expand(candidate, "rdfs"), shapes, model),
             "scope": "The alternate axioms demonstrate a hypothetical classification change. "
                      "The Aurora 21 application observations come from the separate policy pilot."}
 

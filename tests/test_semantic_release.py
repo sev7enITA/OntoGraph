@@ -169,6 +169,67 @@ class SemanticReleaseTests(RegistryFixture, unittest.TestCase):
             "<urn:seed:refers> rdfs:subPropertyOf <urn:seed:mentions> ."))
         self.assertTrue(direct["shacl"]["conforms"])
 
+    def test_shacl_scope_distinguishes_unchecked_nodes_and_keeps_old_reports_replayable(self):
+        from ontograph.semantic import validate_release_shapes
+
+        model = example()
+        valid = semantic_review(model, model, shapes=SHAPE)["shacl"]
+        self.assertEqual(valid["status"], "conforms")
+        self.assertEqual(valid["model_node_coverage"]["building"], "conforms")
+        self.assertEqual(valid["model_node_coverage"]["unit"], "not_evaluated")
+        invalid = semantic_review(model, model, shapes=SHAPE.replace("sh:minCount 1", "sh:minCount 2"))["shacl"]
+        self.assertEqual(invalid["model_node_coverage"]["building"], "violation")
+        unchecked = semantic_review(model, model, shapes=SHAPE.replace(
+            "sh:targetNode <urn:ontograph:aurora-21:node:building>",
+            "sh:targetClass <urn:asset:unknown-class>"))["shacl"]
+        self.assertEqual(unchecked["status"], "not_evaluated")
+        self.assertIsNone(unchecked["conforms"])
+        with self.assertRaisesRegex(Rejected, "Unknown SHACL predicate"):
+            semantic_review(model, model, shapes=SHAPE.replace("sh:minCount", "sh:mincount"))
+        old = validate_release_shapes(model, SHAPE, report_contract=1)
+        binding = {"source": SHAPE, "profile": "asserted", "axioms": None, "axioms_sha256": None,
+                   "report_sha256": digest(old), "shapes_sha256": old["shapes_sha256"],
+                   "engine": old["engine"], "conforms": True}
+        self.assertEqual(self.registry._check_shacl({"shacl": binding}, model), old)
+
+    def test_typed_field_change_requires_a_frozen_migration_note_for_shacl_release(self):
+        base = self.propose()
+        self.approve(base)
+        activation = self.registry.publish(self.tokens["publisher"], base, 0)
+        draft = example()
+        next(node for node in draft["nodes"] if node["id"] == "crm-property")["label"] = "CRM.property_v2"
+        result = self.registry.semantic_review(self.tokens["owner"], draft)["review"]["typed_fields"]
+        self.assertTrue(result["migration_required"])
+        self.assertEqual(result["physical_schema"], "not_evaluated")
+        self.assertEqual(result["changes"][0]["migration_reasons"], ["field_label_changed"])
+        with self.assertRaisesRegex(Rejected, "migration note"):
+            self.registry.propose(self.tokens["author"], draft, activation, ["owner"], 1,
+                                  "Update field mapping", semantic_shapes=SHAPE)
+        migration = {"version": "property-v2", "strategy": "reversible", "notes": "Retain the original field mapping."}
+        candidate = self.registry.propose(self.tokens["author"], draft, activation, ["owner"], 1,
+                                          "Update field mapping", semantic_shapes=SHAPE, semantic_migration=migration)
+        state = self.registry.semantic_status(self.tokens["owner"], candidate)
+        self.assertEqual(state["migration"], {"plan": migration, "typed_changes_sha256": digest(result)})
+
+    def test_active_consumer_metadata_binds_publication_validation_without_exposing_shapes(self):
+        candidate = self.propose(semantic_shapes=SHAPE)
+        self.approve(candidate)
+        self.registry.publish(self.tokens["publisher"], candidate, 0)
+        source = self.registry.consumer_context(self.tokens["crm"], candidate, set())
+        manifest = self.registry.export(self.tokens["auditor"], candidate)["manifest"]
+        self.assertEqual(source["semantic_validation"],
+                         {"status": "conforms", "profile": "asserted", "validator": manifest["shacl"]["engine"],
+                          "report_sha256": manifest["shacl"]["report_sha256"]})
+        self.assertEqual(source["consumer_behavior"], "unproven")
+
+    def test_conflicting_preferred_labels_fail_and_blank_node_order_is_stable(self):
+        conflicting = VOCABULARY + '<urn:asset:room> skos:prefLabel "Chamber" .'
+        with self.assertRaisesRegex(Rejected, "Conflicting SKOS"):
+            import_rdf(example(), conflicting, "turtle", "2026-11-25T13:00:00Z")
+        source = VOCABULARY + '<urn:asset:room> skos:note [ skos:prefLabel "Review note" ] .'
+        first = import_rdf(example(), source, "turtle", "2026-11-25T13:00:00Z")
+        self.assertEqual(first, import_rdf(example(), source, "turtle", "2026-11-25T13:00:00Z"))
+
     def test_rdf_import_is_deterministic_and_rejects_remote_context_and_unconfirmed_publish(self):
         model = example()
         first = import_rdf(model, VOCABULARY, "turtle", "2026-11-25T13:00:00Z")
@@ -211,6 +272,40 @@ class SemanticReleaseTests(RegistryFixture, unittest.TestCase):
                 self.assertTrue(json.load(response)["answer"])
 
 
+class RollbackEvidenceTests(RegistryFixture, unittest.TestCase):
+    def setUp(self):
+        self.setup_registry()
+
+    def test_rollback_execution_and_behavior_are_separate(self):
+        baseline = self.propose()
+        self.approve(baseline)
+        active = self.registry.publish(self.tokens["publisher"], baseline, 0)
+        self.registry.withdraw(self.tokens["supervisor"], active, "Restore the prior approved rule.")
+        for app in ("crm", "pms"):
+            self.registry.acknowledge(self.tokens[app], active, "withdraw", None)
+            self.registry.observe(self.tokens["observer"], active, app, "withdraw", "withdrawal",
+                                  None, "inactive", NOW, "urn:test:withdrawal", "a" * 64)
+        with self.assertRaisesRegex(Rejected, "historical release"):
+            self.registry.propose(self.tokens["author"], example(1), active, ["owner"], 1,
+                                  "Incorrect restore", restores_release=baseline)
+        candidate = self.registry.propose(self.tokens["author"], example(), active, ["owner"], 1,
+                                          "Restore baseline", restores_release=baseline)
+        self.approve(candidate)
+        restored = self.registry.publish(self.tokens["publisher"], candidate, active)
+        status = self.registry.status(self.tokens["auditor"])
+        self.assertEqual(status["rollback"], {"restored_from": baseline, "execution": "activated",
+                                               "consumer_behavior": "unproven"})
+        for app in ("crm", "pms"):
+            provider = self.registry.consumer_release(self.tokens[app])
+            delivered = provider["delivery_sha256"]
+            self.registry.acknowledge(self.tokens[app], restored, "activate", delivered)
+            for probe in example()["probes"]:
+                if probe["application"] == app:
+                    self.registry.observe(self.tokens["observer"], restored, app, "activate", probe["id"],
+                                          delivered, probe["expected"], NOW, "urn:test:rollback", "b" * 64)
+        self.assertEqual(self.registry.status(self.tokens["auditor"])["rollback"]["consumer_behavior"], "verified")
+
+
 @unittest.skipUnless(find_spec("mcp"), "requires MCP extra")
 class SemanticMCPTests(RegistryFixture, unittest.TestCase):
     def setUp(self):
@@ -238,6 +333,10 @@ class SemanticMCPTests(RegistryFixture, unittest.TestCase):
                 self.assertEqual({tool.name for tool in capabilities.tools},
                                  {"release_info", "consumer_rules", "sql_glossary"})
                 self.assertTrue(all(tool.annotations.readOnlyHint for tool in capabilities.tools))
+                info = (await session.call_tool("release_info", {})).structuredContent
+                self.assertEqual(info["semantic_validation"], {"status": "not_evaluated"})
+                self.assertEqual(info["consumer_behavior"], "unproven")
+                self.assertEqual(info["release"], release)
                 rules = await session.call_tool("consumer_rules", {})
                 self.assertFalse(rules.isError, rules.content)
                 self.assertEqual(rules.structuredContent["application"], "crm")

@@ -18,6 +18,16 @@ In Semantic Studio, choose **Semantic review**, then **Run Aurora 21**. The hypo
 
 The optional engines are installed with `uv run --extra rdf` or `pip install '.[rdf]'` in an isolated Python environment. The adapter targets local RDF graphs within input and closure bounds and implements RDFS and OWL 2 RL inference.
 
+## Review field changes and rollback evidence
+
+The comparison lists native fields independently of the RDF projection, including stable IDs, physical labels, concept mappings, rule fact roles and expected values. For a SHACL-governed candidate, a removed field, changed field label, removed mapping or rule fact, or changed rule value type requires a migration note with an ID, strategy and rationale. The candidate binds the note to the typed-change digest. The reference engine reports physical database schema as unevaluated.
+
+SHACL reports each native model node as conforming, in violation or outside the evaluated scope. A check with zero focus nodes has status `not_evaluated` and cannot satisfy a required gate. Existing releases retain their original report contract for replay.
+
+To restore a historical release, set its digest in **Historical release digest** when proposing the exact historical payload. Repeat any SHACL or CI requirements bound to that release. After the new activation, **Application evidence** shows rollback execution separately from observed consumer behavior. Fresh receipts and independent observations for the restored activation are required for verified behavior.
+
+[Gemini and Inkling review findings and regression evidence](SEMANTIC-REVIEW-FINDINGS.md)
+
 ## CLI and CI
 
 ```sh
@@ -26,7 +36,7 @@ uv run --extra rdf python -m ontograph rdf-draft draft.json vocabulary.ttl --for
 uv run --extra rdf python -m ontograph sparql release.json query.rq --release "$ONTOGRAPH_RELEASE"
 ```
 
-For a connected registry use `call registry.sqlite semantic-review` (input fields `draft`, optional `profile`, `shapes` and `draft_axioms`) and `call registry.sqlite semantic-status` (input field `release_id`). A proposal accepts `semantic_shapes`, `semantic_profile` and `semantic_axioms`. Keep the same RDF and SHACL dependency versions in the review and publication environments.
+For a connected registry use `call registry.sqlite semantic-review` (input fields `draft`, optional `profile`, `shapes` and `draft_axioms`) and `call registry.sqlite semantic-status` (input field `release_id`). A proposal accepts `semantic_shapes`, `semantic_profile`, `semantic_axioms`, optional `semantic_migration` with `version`, `strategy` and `notes`, and `restores_release` for an explicit rollback. Keep the same RDF and SHACL dependency versions in the review and publication environments.
 
 ## Read-only MCP
 
@@ -40,7 +50,7 @@ printf '%s\n' '{"principal":"crm","columns":["CRM.property"]}' | python -m ontog
 uv run --extra mcp python -m ontograph mcp registry.sqlite --release "$ONTOGRAPH_RELEASE" --column CRM.property
 ```
 
-The client can read release metadata, the rules delivered to its application, and glossary definitions whose full field mappings fall within the requested columns. Replacing or withdrawing the pinned activation causes subsequent calls to reject it. A response already delivered to a client is historical evidence.
+The client can read release metadata, the rules delivered to its application, and glossary definitions whose full field mappings fall within the requested columns. Replacing or withdrawing the pinned activation causes subsequent calls to reject it. Release metadata carries the payload and delivery digests, the published SHACL profile and report digest when present, and the observation status for that application. A response already delivered to a client is historical evidence.
 
 ## Optional independent certificate
 
