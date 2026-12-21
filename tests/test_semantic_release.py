@@ -12,7 +12,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from ontograph.aurora import NOW, example, prepare, run
-from ontograph.model import Rejected, digest
+from ontograph.model import Rejected, digest, jsonld
 from ontograph.semantic import aurora_review, graph_from_text, import_rdf, query_release, semantic_review
 from ontograph.store import Registry
 from test_studio import request, studio
@@ -72,6 +72,18 @@ class SemanticReleaseTests(RegistryFixture, unittest.TestCase):
         self.assertEqual(report["inferred"]["removed_count"], 0)
         self.assertEqual(report, semantic_review(model, model, base_axioms=base, draft_axioms=draft))
 
+    def test_removed_assertion_can_remain_entailed(self):
+        axioms = """
+        @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+        <urn:seed:A> rdfs:subClassOf <urn:seed:B> .
+        <urn:seed:instance> a <urn:seed:A> .
+        """
+        left = axioms + "<urn:seed:instance> a <urn:seed:B> ."
+        report = semantic_review(example(), example(), base_axioms=left, draft_axioms=axioms)
+        self.assertEqual(report["asserted"]["removed_count"], 1)
+        self.assertEqual(report["inferred"]["removed_count"], 0)
+        self.assertEqual(report["assertion_transitions"]["still_entailed_count"], 1)
+
     def test_owl_rl_entailment_beyond_rdfs(self):
         common = ("@prefix owl: <http://www.w3.org/2002/07/owl#> . "
                   "<urn:seed:instance> a <urn:seed:A> . ")
@@ -127,6 +139,24 @@ class SemanticReleaseTests(RegistryFixture, unittest.TestCase):
         self.assertFalse(after["conforms"])
         self.assertEqual((after["evaluated_targets"], after["result_count"]), (1, 1))
 
+    def test_shacl_blank_node_path_report_replays_and_preview_uses_closure(self):
+        shapes = """
+        @prefix sh: <http://www.w3.org/ns/shacl#> .
+        <urn:shape:path> a sh:NodeShape ; sh:targetNode <urn:seed:person> ;
+          sh:property [ sh:path [ sh:inversePath <urn:seed:mentions> ] ; sh:minCount 1 ] .
+        """
+        draft = example()
+        first = semantic_review(draft, draft, shapes=shapes)
+        self.assertFalse(first["shacl"]["conforms"])
+        self.assertEqual(first, semantic_review(draft, draft, shapes=shapes))
+        case = aurora_review()
+        self.assertFalse(case["rdfs_shape_check"]["conforms"])
+        direct = semantic_review(draft, draft, shapes=shapes, draft_axioms=(
+            "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . "
+            "<urn:seed:source> <urn:seed:refers> <urn:seed:person> . "
+            "<urn:seed:refers> rdfs:subPropertyOf <urn:seed:mentions> ."))
+        self.assertTrue(direct["shacl"]["conforms"])
+
     def test_rdf_import_is_deterministic_and_rejects_remote_context_and_unconfirmed_publish(self):
         model = example()
         first = import_rdf(model, VOCABULARY, "turtle", "2026-11-25T13:00:00Z")
@@ -136,6 +166,13 @@ class SemanticReleaseTests(RegistryFixture, unittest.TestCase):
         self.assertEqual(first["unmapped_triple_count"], 0)
         self.assertEqual(first["model"]["edges"][-1]["assessment"]["evidence"], first["evidence_id"])
         self.assertEqual(first["model"]["evidence"][-1]["status"], "insufficient")
+        node = next(row for row in first["model"]["nodes"] if row["label"] == "Room")
+        self.assertEqual(node["rdf_source"], {"evidence": first["evidence_id"], "iri": "urn:asset:room"})
+        portable = jsonld(first["model"], first["model"]["domain"], "preview")["@graph"]
+        exported = next(row for row in portable if row["@id"].endswith(node["id"]))
+        self.assertIn("prov:wasDerivedFrom", exported)
+        with self.assertRaisesRegex(Rejected, "Invalid JSON-LD"):
+            graph_from_text('{"@context":', "json-ld")
         with self.assertRaisesRegex(Rejected, "inline"):
             graph_from_text('{"@context":"https://example.invalid/context","@id":"urn:x"}', "json-ld")
         candidate = self.registry.propose(self.tokens["author"], first["model"], 0, ["owner"], 1, "RDF import")
@@ -174,9 +211,12 @@ class SemanticMCPTests(RegistryFixture, unittest.TestCase):
         release = self.propose()
         self.approve(release)
         activation = self.registry.publish(self.tokens["publisher"], release, 0)
+        with self.assertRaisesRegex(Rejected, "Role"):
+            self.registry.set_consumer_columns(self.tokens["crm"], "crm", ["PMS.unit"])
+        self.registry.set_consumer_columns(self.tokens["admin"], "crm", ["CRM.property"])
         params = StdioServerParameters(command=sys.executable,
                                        args=["-m", "ontograph", "mcp", str(self.path), "--release", release,
-                                             "--column", "CRM.property"],
+                                             "--column", "CRM.property", "--column", "PMS.unit"],
                                        env={**os.environ, "ONTOGRAPH_TOKEN": self.tokens["crm"]})
 
         async def exercise():
@@ -194,6 +234,10 @@ class SemanticMCPTests(RegistryFixture, unittest.TestCase):
                 self.assertEqual([item["term"] for item in scoped.structuredContent["terms"]], ["Building"])
                 blocked = await session.call_tool("sql_glossary", {"requested_columns": ["PMS.unit"]})
                 self.assertTrue(blocked.isError)
+                self.assertIn("registered consumer scope", str(blocked.content))
+                self.registry.set_consumer_columns(self.tokens["admin"], "crm", [])
+                denied_after_revoke = await session.call_tool("sql_glossary", {"requested_columns": ["CRM.property"]})
+                self.assertTrue(denied_after_revoke.isError)
                 self.registry.withdraw(self.tokens["supervisor"], activation, "Inspect withdrawal")
                 self.assertTrue((await session.call_tool("release_info", {})).isError)
 

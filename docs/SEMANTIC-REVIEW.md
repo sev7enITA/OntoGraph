@@ -11,10 +11,10 @@ In Semantic Studio, choose **Semantic review**, then **Run Aurora 21**. The hypo
 
 ## Review a change
 
-- **Compare with draft** uses the reference selected in Versions or, with a registry connected, a role token and the active release. RDFS or OWL 2 RL runs using RDFLib and OWL-RL on both sides. A report contains the profile, engine version, payload and optional axiom fingerprints, counts, affected IDs and declared probes. The first 200 additions and removals are shown in deterministic order. Blank-node identities are compared using RDFLib canonicalization. Changes to a blank-node component can relabel its other triples.
+- **Compare with draft** uses the reference selected in Versions or, with a registry connected, a role token and the active release. RDFS or OWL 2 RL runs using RDFLib and OWL-RL on both sides. A report contains the profile, engine version, payload and optional axiom fingerprints, counts, affected IDs and declared probes. The first 200 additions and removals are shown in deterministic order. The report lists removed assertions that remain entailed and previously entailed facts that are now explicit. Blank-node identities are compared using RDFLib canonicalization. Changes to a blank-node component can relabel its other triples.
 - **Stage RDF vocabulary** accepts local Turtle or JSON-LD with inline contexts. Select the observation time in UTC, inspect the mapping, then apply it to the draft. The supported mapping covers named SKOS concepts, named OWL/RDFS classes, labels, descriptions, broader and subclass links. The original source is attached as insufficient evidence pending confirmation. The preview lists unprojected triples. RDF alone cannot grant approval or define a consumer rule.
 - **Query a pinned release** takes an exported bundle and an independently retained release digest. Local SPARQL SELECT and ASK work on the verified bundle. SELECT output is capped at 200 rows. Federated queries and external datasets are disabled.
-- **Require SHACL for a candidate** in Registry & CI by pasting SHACL Core shapes, selecting a graph profile, and supplying any auxiliary Turtle axioms. The profile and inputs are frozen. Reviewers can replay the report before voting. Approval and publication require conformance. The comparison preview checks the asserted draft plus any supplied axioms. The registry gate uses the explicitly selected profile.
+- **Require SHACL for a candidate** in Registry & CI by pasting SHACL Core shapes, selecting a graph profile, and supplying any auxiliary Turtle axioms. The profile and inputs are frozen. Reviewers can replay the report before voting. Approval and publication require conformance. The comparison preview checks the closure under the selected comparison profile. The registry gate uses the separately pinned profile.
 
 The optional engines are installed with `uv run --extra rdf` or `pip install '.[rdf]'` in an isolated Python environment. The adapter targets local RDF graphs within input and closure bounds and implements RDFS and OWL 2 RL inference.
 
@@ -30,9 +30,13 @@ For a connected registry use `call registry.sqlite semantic-review` (input field
 
 ## Read-only MCP
 
-Configure your client for stdio using an application consumer credential via `ONTOGRAPH_TOKEN` and a trusted release digest. The operator sets the maximum glossary column scope with repeated `--column` arguments.
+Configure your client for stdio using an application consumer credential via `ONTOGRAPH_TOKEN` and a trusted release digest. A registry administrator grants columns to the exact principal. The server operator can narrow that grant with repeated `--column` arguments. The default glossary grant is empty.
 
 ```sh
+# With the registry admin credential in ONTOGRAPH_TOKEN:
+printf '%s\n' '{"principal":"crm","columns":["CRM.property"]}' | python -m ontograph call registry.sqlite set-consumer-columns
+
+# Run the server with the CRM consumer credential in ONTOGRAPH_TOKEN:
 uv run --extra mcp python -m ontograph mcp registry.sqlite --release "$ONTOGRAPH_RELEASE" --column CRM.property
 ```
 

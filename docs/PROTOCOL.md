@@ -69,11 +69,13 @@ For an activation, use probe IDs declared in the payload and report one of `allo
 
 ### Semantic review and SHACL evidence
 
-`semantic-review` reads one active baseline under a single registry snapshot and returns its activation and release ID alongside the candidate report. The optional RDF module reports asserted differences and differences in entailments under the same selected reasoning profile. Extra axioms are explicit inputs with separate content digests. The analysis identifies potential impact and the scoped probes worth rerunning.
+`semantic-review` reads one active baseline under a single registry snapshot and returns its activation and release ID alongside the candidate report. The optional RDF module reports asserted differences and differences in entailments under the same selected reasoning profile. Extra axioms are explicit inputs with separate content digests. The analysis identifies potential impact and the scoped probes worth rerunning. The stored import mapping uses an optional `rdf_source` on each staged node to bind its source IRI to the local evidence record. The JSON-LD projection carries both links.
 
 A proposal with `semantic_shapes` freezes its SHACL Turtle, profile (`asserted`, `rdfs` or `owl-rl`), optional `semantic_axioms`, shape and axiom digests, validator version, conformance and report digest in `manifest.shacl`. The shape graph must select at least one focus node. The tested RDF projection uses the payload digest as the release resource identifier. This avoids a circular dependency between the manifest digest and its report. `semantic-status` replays the check on that exact candidate. Conforming, matching validation is required to approve and to activate. A missing engine, a changed report or a nonconforming candidate fails the applicable check. The publication event records the bound report digest. The regular protocol continues to support releases with no SHACL requirement.
 
 [Run the semantic profile and MCP examples](SEMANTIC-REVIEW.md)
+
+The administrator-only `set-consumer-columns` operation binds glossary columns to an active consumer principal, records the grant in the audit log and replaces the previous grant. The MCP client can request columns within both that registry grant and the server's configured ceiling. Existing principals start with an empty glossary grant. Active release pinning and application-scoped rule delivery use the existing registry snapshot.
 
 ### Inputs and optional adapters
 

@@ -8,14 +8,15 @@ const copy = {
     shapes: "SHACL shapes (Turtle, optional)", baseAxioms: "Baseline axioms (Turtle)",
     draftAxioms: "Draft axioms (Turtle)", axioms: "Add axioms for this comparison",
     compare: "Compare with draft", example: "Run Aurora 21",
-    scope: "SHACL preview checks the asserted graph. Additional axioms apply to this comparison only.",
+    scope: "SHACL preview checks the closure under the selected profile. Additional axioms apply to this comparison only.",
     download: "Download review evidence", importTitle: "Stage RDF vocabulary", rdfFile: "Local RDF file",
     observed: "Source observation time (UTC)", stage: "Preview import", apply: "Apply to draft",
     unmapped: "Triples outside the vocabulary mapping", mapped: "Mapped terms",
     queryTitle: "Query a pinned release", bundle: "Release bundle JSON", pin: "Expected release digest",
     query: "SPARQL SELECT or ASK", execute: "Run query", affected: "Potentially affected applications",
     inferred: "Inferred", asserted: "Asserted", passed: "SHACL conforms", failed: "SHACL violations",
-    added: "Added", removed: "Removed", loading: "Running…", cleared: "Draft changed. Run a fresh comparison.",
+    added: "Added", removed: "Removed", still: "Removed assertions that remain entailed",
+    now: "Previously entailed facts now asserted", loading: "Running…", cleared: "Draft changed. Run a fresh comparison.",
     staleImport: "Draft changed. Preview the import again.", applied: "Vocabulary staged for human review."
   },
   zh: {
@@ -23,13 +24,14 @@ const copy = {
     token: "注册中心角色令牌", profile: "推理配置", shapes: "SHACL 约束（Turtle，可选）",
     baseAxioms: "基准公理（Turtle）", draftAxioms: "草稿公理（Turtle）", axioms: "为本次比较添加公理",
     compare: "与草稿比较", example: "运行 Aurora 21",
-    scope: "SHACL 预览验证显式声明的图。附加公理仅用于本次比较。",
+    scope: "SHACL 预览验证所选配置下的推理闭包。附加公理仅用于本次比较。",
     download: "下载审查证据", importTitle: "暂存 RDF 词汇", rdfFile: "本地 RDF 文件",
     observed: "来源观测时间（UTC）", stage: "预览导入", apply: "应用到草稿",
     unmapped: "词汇映射范围外的三元组", mapped: "已映射术语", queryTitle: "查询指定发布版本",
     bundle: "发布包 JSON", pin: "预期发布摘要", query: "SPARQL SELECT 或 ASK", execute: "运行查询",
     affected: "可能受影响的应用", inferred: "推理得出", asserted: "显式声明", passed: "符合 SHACL 约束",
-    failed: "违反 SHACL 约束", added: "新增", removed: "移除", loading: "运行中…",
+    failed: "违反 SHACL 约束", added: "新增", removed: "移除",
+    still: "移除声明后仍可推理得到的事实", now: "先前可推理、现已显式声明的事实", loading: "运行中…",
     cleared: "草稿已变更，请重新比较。", staleImport: "草稿已变更，请重新预览导入。",
     applied: "词汇已暂存，等待人工审查。"
   }
@@ -111,6 +113,15 @@ export function createSemantics(root, api) {
         section.append(element("summary", `${label} · +${delta.added_count} / −${delta.removed_count}`));
         if (delta.added.length) section.append(element("h4", t.added), element("pre", delta.added.join("\n")));
         if (delta.removed.length) section.append(element("h4", t.removed), element("pre", delta.removed.join("\n")));
+        reviewResult.append(section);
+      }
+      const transitions = review.assertion_transitions;
+      for (const [key, label] of [["still_entailed", t.still], ["now_asserted", t.now]]) {
+        if (!transitions?.[key + "_count"]) continue;
+        const section = element("details");
+        section.append(element("summary", `${label} · ${transitions[key + "_count"]}`),
+          element("pre", transitions[key].join("
+")));
         reviewResult.append(section);
       }
       reviewResult.append(element("p", `${t.affected}: ${review.affected_applications.join(", ") || "∅"}`));

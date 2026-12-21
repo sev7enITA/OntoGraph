@@ -378,6 +378,24 @@ class Registry:
                 "SHACL report differs from the frozen review; prepare a new candidate")
         return report
 
+    def set_consumer_columns(self, token, principal, columns):
+        """Set the registry-authorized glossary fields for an existing consumer credential."""
+        identifier(principal)
+        require(type(columns) is list and len(columns) <= 200
+                and all(isinstance(item, str) and 0 < len(item) <= 160 for item in columns),
+                "Expected a list of up to 200 scoped column labels")
+        columns = sorted(set(columns))
+        with self.transaction(write=True) as db:
+            actor = self._authenticate(db, token, {"admin"})
+            consumer = self._one(db, "SELECT role,active,application FROM principals WHERE id=?", principal)
+            require(consumer is not None and consumer["role"] == "consumer" and consumer["active"],
+                    "Active consumer principal not found")
+            db.execute("INSERT OR REPLACE INTO metadata VALUES (?, ?)",
+                       ("mcp-columns:" + principal, canonical(columns)))
+            self._event(db, actor["id"], "consumer.columns.set",
+                        {"principal": principal, "application": consumer["application"], "columns": columns})
+            return {"principal": principal, "application": consumer["application"], "columns": columns}
+
     def semantic_status(self, token, release_id):
         with self.transaction() as db:
             self._authenticate(db, token, ROLES - {"consumer"})
@@ -571,6 +589,9 @@ class Registry:
             result, model = self._consumer_state(db, actor)
             require(model is not None and result.get("release") == release,
                     "The pinned release is unavailable to this consumer")
+            entry = self._one(db, "SELECT value FROM metadata WHERE key=?", "mcp-columns:" + actor["id"])
+            authorized = set(json.loads(entry["value"])) if entry is not None else set()
+            require(set(allowed_columns) <= authorized, "Requested column is outside the registered consumer scope")
             return {**result, "terms": scoped_terms(model, allowed_columns)}
 
     def export(self, token, release_id):

@@ -23,6 +23,7 @@ OPERATIONS = {
     "export": "export", "events": "events",
     "export-policy": "export_policy", "record-ci": "record_ci", "ci-status": "ci_status",
     "semantic-status": "semantic_status", "semantic-review": "semantic_review",
+    "set-consumer-columns": "set_consumer_columns",
 }
 
 

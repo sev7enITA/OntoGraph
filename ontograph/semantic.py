@@ -39,7 +39,10 @@ def graph_from_text(source, syntax, *, max_bytes=MAX_RDF_BYTES):
             require(len(obj) == len(pairs), "Duplicate JSON-LD field")
             return obj
 
-        document = json.loads(source, object_pairs_hook=unique)
+        try:
+            document = json.loads(source, object_pairs_hook=unique)
+        except json.JSONDecodeError as error:
+            raise Rejected("Invalid JSON-LD input: " + error.msg) from error
         pending = [document]
         while pending:
             item = pending.pop()
@@ -113,7 +116,8 @@ def semantic_review(base, draft, profile="rdfs", shapes=None, base_axioms=None, 
     # Canonicalize asserted inputs once, then retain those term identities throughout closure.
     left, right = to_canonical_graph(before), to_canonical_graph(after)
     before_set, after_set = set(left), set(right)
-    left_closure, right_closure = set(expand(left, profile)), set(expand(right, profile))
+    right_expanded = expand(right, profile)
+    left_closure, right_closure = set(expand(left, profile)), set(right_expanded)
     added, removed = after_set - before_set, before_set - after_set
     inferred_added = right_closure - left_closure - after_set
     inferred_removed = left_closure - right_closure - before_set
@@ -129,6 +133,12 @@ def semantic_review(base, draft, profile="rdfs", shapes=None, base_axioms=None, 
         "base_axioms_sha256": text_digest(base_axioms) if base_axioms is not None else None,
         "draft_axioms_sha256": text_digest(draft_axioms) if draft_axioms is not None else None,
         "asserted": changes(added, removed), "inferred": changes(inferred_added, inferred_removed),
+        "assertion_transitions": {
+            "still_entailed_count": len(removed & right_closure),
+            "still_entailed": sorted(map(triple_text, removed & right_closure))[:MAX_ROWS],
+            "now_asserted_count": len(added & left_closure),
+            "now_asserted": sorted(map(triple_text, added & left_closure))[:MAX_ROWS],
+        },
         "semantic_seeds": seeds, "affected": affected,
         "affected_applications": sorted(node["id"] for node in draft["nodes"]
                                         if node["kind"] == "application" and node["id"] in affected),
@@ -136,7 +146,7 @@ def semantic_review(base, draft, profile="rdfs", shapes=None, base_axioms=None, 
                                   if probe["application"] in affected),
     }
     if shapes is not None:
-        report["shacl"] = shacl_result(after, shapes)
+        report["shacl"] = {"profile": profile, **shacl_result(right_expanded, shapes)}
     return {**report, "report_sha256": digest(report)}
 
 
@@ -174,6 +184,7 @@ def shacl_result(graph, shapes):
     except (ShapeLoadError, ReportableRuntimeError, RuntimeError) as error:
         raise Rejected("SHACL check could not complete: " + str(error)[:280]) from error
     require(not isinstance(results, ValidationFailure), "SHACL check could not complete")
+    results = to_canonical_graph(results)
     violations = sorted(({
         "focus": str(results.value(item, SH.focusNode) or ""),
         "path": str(results.value(item, SH.resultPath) or ""),
@@ -228,9 +239,9 @@ def import_rdf(draft, source, syntax, observed_at):
     mapping = {}
     consumed = set()
 
-    def labels(resource, *predicates):
-        return sorted({str(value) for predicate in predicates for value in graph.objects(resource, predicate)
-                       if isinstance(value, rdf.Literal) and str(value).strip()})
+    def values(resource, *predicates):
+        return [str(value) for predicate in predicates for value in sorted(graph.objects(resource, predicate))
+                if isinstance(value, rdf.Literal) and str(value).strip()]
 
     for rdf_type, kind in ((OWL.Class, "class"), (RDFS.Class, "class"), (SKOS.Concept, "concept")):
         for subject in sorted(graph.subjects(RDF.type, rdf_type)):
@@ -242,13 +253,14 @@ def import_rdf(draft, source, syntax, observed_at):
                 continue
             require(not any(node["id"] == node_id for node in model["nodes"]),
                     "A staged resource already uses this identifier")
-            label = labels(subject, SKOS.prefLabel, RDFS.label)
-            definition = labels(subject, SKOS.definition, RDFS.comment)
+            label = values(subject, SKOS.prefLabel, RDFS.label)
+            definition = values(subject, SKOS.definition, RDFS.comment)
             mapping[subject, kind] = node_id
-            aliases = sorted(set(labels(subject, SKOS.altLabel) + label[1:]))
+            aliases = sorted(set(values(subject, SKOS.altLabel) + label[1:]) - set(label[:1]))
             model["nodes"].append({"id": node_id, "kind": kind, "label": label[0] if label else str(subject),
                                    "definition": definition[0] if definition else "Pending source definition review.",
-                                   "owner": owner, "aliases": aliases})
+                                   "owner": owner, "aliases": aliases,
+                                   "rdf_source": {"evidence": evidence_id, "iri": str(subject)}})
     require(mapping, "RDF contains no named SKOS concepts or OWL/RDFS classes")
     require(len(mapping) <= 200, "RDF staging supports at most 200 named terms")
     for predicate, edge, kind in ((SKOS.broader, "broader", "concept"),
@@ -262,15 +274,21 @@ def import_rdf(draft, source, syntax, observed_at):
                                                       "rationale": "Imported from source; review before reliance."}})
                 consumed.add((subject, predicate, target))
     for subject, _ in mapping:
-        for predicate in (SKOS.prefLabel, RDFS.label, SKOS.definition, RDFS.comment, SKOS.altLabel):
-            values = [value for value in graph.objects(subject, predicate) if isinstance(value, rdf.Literal)]
-            # Keep multilingual alternatives and conflicting definitions visible in the unmapped report.
-            if len(values) == 1 and not values[0].language and not values[0].datatype:
-                consumed.add((subject, predicate, values[0]))
+        for predicate in (SKOS.prefLabel, RDFS.label, SKOS.altLabel):
+            consumed.update(triple for triple in graph.triples((subject, predicate, None))
+                            if isinstance(triple[2], rdf.Literal) and not triple[2].language
+                            and not triple[2].datatype and str(triple[2]).strip())
+        # Only the highest-priority definition was mapped. Keep any alternatives visible.
+        selected = next((triple for predicate in (SKOS.definition, RDFS.comment)
+                         for triple in sorted(graph.triples((subject, predicate, None)))
+                         if isinstance(triple[2], rdf.Literal) and str(triple[2]).strip()), None)
+        if selected and not selected[2].language and not selected[2].datatype:
+            consumed.add(selected)
+    entries = [{"iri": str(iri), "kind": kind, "id": node_id, "source_evidence": evidence_id}
+               for (iri, kind), node_id in sorted(mapping.items())]
     ignored = set(graph) - consumed
     return {"model": validate(model), "evidence_id": evidence_id, "source_sha256": source_id,
-            "mapping": [{"iri": str(iri), "kind": kind, "id": node_id}
-                        for (iri, kind), node_id in sorted(mapping.items())],
+            "mapping": entries,
             "unmapped_triple_count": len(ignored), "unmapped_triples": sorted(map(triple_text, ignored))[:MAX_ROWS]}
 
 

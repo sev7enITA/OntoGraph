@@ -220,6 +220,7 @@ function renameReferences(draft, group, old, next) {
       for (const assertion of edge.assertions || []) if (assertion.evidence === old) assertion.evidence = next;
     }
     draft.rules.forEach(rule => { if (rule.evidence === old) rule.evidence = next; });
+    draft.nodes.forEach(node => { if (node.rdf_source?.evidence === old) node.rdf_source.evidence = next; });
   } else if (group === "rules") {
     draft.probes.forEach(probe => { if (probe.rule === old) probe.rule = next; });
   }
