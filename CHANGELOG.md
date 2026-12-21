@@ -1,5 +1,20 @@
 # OnToGraPh changelog
 
+## 0.3.0 · Semantic release review
+
+OnToGraPh 0.2.0 helped teams prioritize application verification after a rule change. Version 0.3.0 adds evidence before approval and carries the relevant checks through activation and restoration.
+
+- **Compare a draft with the active release.** Semantic Studio and the CLI show asserted changes and consequences under the same RDFS or OWL 2 RL profile. They identify an assertion removed from the draft that remains entailed, potentially affected applications, and existing probes worth rerunning.
+- **Bind validation to approval.** Optional SHACL Core checks record conformance, violations and coverage per model node. A zero-target result cannot satisfy a required gate. The registry replays the frozen shapes, profile and report before approval and publication.
+- **Review structural field changes.** Compare stable field IDs, labels, mappings and rule facts. A SHACL-governed candidate with an incompatible change needs a migration note with an ID, strategy and rationale. Physical database changes require evidence from the affected system.
+- **Import and query RDF.** Stage local Turtle or JSON-LD terms with source links, inspect unmapped statements and run local SPARQL SELECT or ASK against a pinned release. Conflicting SKOS preferred labels in one language require correction before staging.
+- **Give agents scoped release context.** The optional read-only MCP server returns application rules and authorized glossary terms. It checks the current release, application delivery and registered column grant for each call. Release metadata includes the validation and observation states.
+- **Track rollback after activation.** A restore pins an exact earlier payload and repeats its required gates. Verification of restored consumer behavior comes from fresh receipts and independent observations. An optional adapter can also check an externally supplied Open Ontologies inference certificate against its explicit TSV inputs.
+
+The core still installs offline with Python 3.10+ and SQLite. Install the optional `rdf` or `mcp` extra for these respective workflows. Existing SHACL reports retain their original replay contract. Aurora 21 is a synthetic walkthrough of one asserted addition, five inferred additions and a SHACL violation that appears under RDFS closure.
+
+[Semantic review guide](docs/SEMANTIC-REVIEW.md) · [Reviewer findings and regression evidence](docs/SEMANTIC-REVIEW-FINDINGS.md) · [Web changelog and Aurora 21](https://openontograph.org/changelog/) · [Compare v0.2.0 with v0.3.0](https://github.com/sev7enITA/OntoGraph/compare/v0.2.0...v0.3.0)
+
 ## 0.2.0 · Verification priority
 
 Compare a five-check verification budget against criticality alone with `python -m ontograph verification-priority`. The WBS replay found two divergent readbacks in the prioritized list and zero in the criticality-only archive order. Both orders and their evidence are included in the offline package. [WBS replay](examples/wbs_pilot/README.md#verification-priority-replay)

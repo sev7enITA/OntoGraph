@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+     SPDX-License-Identifier: MIT -->
+<html lang="it">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OnToGraPh 0.3.0 · Revisione semantica delle release</title><meta name="description" content="Prima dell’approvazione puoi vedere che cosa cambia nel significato del modello. Dopo il rilascio puoi verificare quali applicazioni hanno applicato la regola e se un ripristino ha avuto effetto.">
+  <link rel="canonical" href="https://openontograph.org/changelog/it/">
+  <link rel="alternate" hreflang="en" href="https://openontograph.org/changelog/">
+<link rel="alternate" hreflang="it" href="https://openontograph.org/changelog/it/">
+<link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/changelog/">
+<link rel="alternate" hreflang="x-default" href="https://openontograph.org/changelog/">
+  <link rel="icon" href="/assets/icon.png">
+  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="stylesheet" href="/visual-studio/tour.css">
+  <link rel="stylesheet" href="/changelog/release.css">
+</head>
+<body><main class="tour release-notes">
+  <nav class="tour-nav"><a href="/"><img src="/assets/on-tograph-logo.png" alt="OnToGraPh"></a><div><a href="/changelog/" hreflang="en">English</a> · <a href="/zh/changelog/" hreflang="zh-Hans">简体中文</a></div></nav>
+  <header><h1>OnToGraPh 0.3.0 · Revisione semantica delle release</h1><p>Prima dell’approvazione puoi vedere che cosa cambia nel significato del modello. Dopo il rilascio puoi verificare quali applicazioni hanno applicato la regola e se un ripristino ha avuto effetto.</p>
+  <div class="tour-links"><a href="https://github.com/sev7enITA/OntoGraph/releases/tag/v0.3.0">Scarica OnToGraPh 0.3.0</a><a href="https://github.com/sev7enITA/OntoGraph/blob/main/docs/SEMANTIC-REVIEW.md">Leggi la guida di Studio</a></div></header>
+  <section class="start"><h2>Che cosa cambia rispetto alla 0.2.0</h2><p>La 0.2.0 aiuta a decidere quali applicazioni controllare per prime. La 0.3.0 aiuta anche a capire cosa è cambiato, quali evidenze servono per approvare e quali effetti sono stati osservati.</p>
+  <div class="release-features"><section><h3>Confronta la bozza con la release attiva</h3><p>Vedi le affermazioni aggiunte o rimosse e le conseguenze inferite con RDFS o OWL 2 RL. Il report segnala le affermazioni rimosse che restano inferibili e indica applicazioni e test da riesaminare.</p></section>
+<section><h3>Verifica prima di approvare</h3><p>SHACL distingue nodi conformi, violazioni e nodi fuori dal perimetro del controllo. Il registro ripete il controllo vincolato al candidato durante approvazione e attivazione.</p></section>
+<section><h3>Individua i cambi strutturali dei campi</h3><p>Confronta etichette, mappature e fatti delle regole. Una release soggetta a SHACL richiede una nota di migrazione versionata per i cambi strutturali. Lo schema fisico dei database richiede evidenze separate.</p></section>
+<section><h3>Importa un vocabolario in Studio</h3><p>Prepara una bozza da Turtle o JSON-LD con riferimenti alla fonte. Controlla cosa è stato mappato e interroga una release identificata tramite SPARQL locale.</p></section>
+<section><h3>Fornisci agli agenti il contesto autorizzato</h3><p>MCP in sola lettura fornisce regole applicative e termini autorizzati. Ogni richiesta ricontrolla la release e le autorizzazioni registrate per l’applicazione.</p></section>
+<section><h3>Verifica il ripristino</h3><p>Ripristina un contenuto già approvato e distingui l’attivazione dalle osservazioni sul comportamento delle applicazioni. Un adattatore opzionale verifica i certificati d’inferenza forniti da Open Ontologies.</p></section></div></section>
+  <section class="start" id="aurora-21"><h2>Prova il caso Aurora 21</h2><p>Una modifica sintetica aggiunge una tripla dichiarata e genera cinque nuove inferenze. Il grafo dichiarato è conforme, mentre la chiusura RDFS rivela una violazione SHACL su un’unità immobiliare. Osservazioni distinte riportano gli esiti di CRM e PMS.</p>
+  <div class="tour-links"><a href="/changelog/evidence/aurora-21.html">Apri il report Aurora 21 in inglese</a>
+  <a href="/changelog/evidence/aurora-21.json">Scarica il report JSON</a></div></section>
+  <section class="start"><h2>Esegui in locale</h2><p>Serve Python 3.10 o successivo. RDF e MCP sono componenti opzionali. Il motore di base usa Python e SQLite.</p>
+  <pre><code>uv run --extra rdf python -m ontograph demo --semantic
+uv run --extra rdf python -m ontograph studio</code></pre></section>
+  <section class="start"><h2>Release precedenti</h2><p>0.2.0 · Priorità di verifica per il WBS. 0.1.0 · Prima release firmata del motore offline e di Studio.</p>
+  <div class="tour-links"><a href="https://github.com/sev7enITA/OntoGraph/releases/tag/v0.2.0">v0.2.0</a>
+  <a href="https://github.com/sev7enITA/OntoGraph/releases/tag/v0.1.0">v0.1.0</a></div></section>
+</main></body></html>

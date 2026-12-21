@@ -68,6 +68,7 @@ warn_unused_ignores = true
 
 [tool.coverage.run]
 branch = true
+patch = ["subprocess"]
 source = ["ontograph"]
 relative_files = true
 

@@ -379,7 +379,7 @@ class StudioHandler(BaseHTTPRequestHandler):
 
                 self._json(review_request(payload))
             elif path == "/api/semantic-demo":
-                from .semantic import aurora_review
+                from .aurora import aurora_review
 
                 record(payload, (), "Aurora semantic demo")
                 self._json(aurora_review())

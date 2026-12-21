@@ -13,9 +13,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from ontograph.aurora import NOW, example, prepare, run
+from ontograph.aurora import NOW, aurora_review, example, prepare, run
 from ontograph.model import Rejected, digest, jsonld
-from ontograph.semantic import aurora_review, graph_from_text, import_rdf, query_release, semantic_review
+from ontograph.semantic import graph_from_text, import_rdf, query_release, semantic_review
 from ontograph.store import Registry
 from test_studio import request, studio
 
@@ -252,6 +252,63 @@ class SemanticReleaseTests(RegistryFixture, unittest.TestCase):
         self.approve(candidate)
         with self.assertRaisesRegex(Rejected, "evidence"):
             self.registry.publish(self.tokens["publisher"], candidate, 0)
+
+    def test_semantic_cli_and_http_entry_points(self):
+        from ontograph.__main__ import main
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            model = root / "draft.json"
+            model.write_text(json.dumps(example()))
+            rdf = root / "vocabulary.ttl"
+            rdf.write_text(VOCABULARY)
+            shapes = root / "check.ttl"
+            shapes.write_text(SHAPE)
+            release = self.propose()
+            bundle = self.registry.export(self.tokens["owner"], release)
+            bundle_path = root / "bundle.json"
+            bundle_path.write_text(json.dumps(bundle))
+            query = root / "query.rq"
+            query.write_text("SELECT ?s WHERE { ?s ?p ?o } LIMIT 1")
+            with patch("ontograph.__main__.display") as display:
+                self.assertEqual(main(["semantic-review", str(model), str(model), "--shapes", str(shapes)]), 0)
+                self.assertTrue(display.call_args.args[0]["shacl"]["conforms"])
+                self.assertEqual(main(["rdf-draft", str(model), str(rdf), "--format", "turtle",
+                                       "--observed-at", "2026-11-25T13:00:00Z"]), 0)
+                self.assertEqual(len(display.call_args.args[0]["mapping"]), 2)
+                self.assertEqual(main(["sparql", str(bundle_path), str(query), "--release", release]), 0)
+                self.assertEqual(len(display.call_args.args[0]["rows"]), 1)
+            with studio() as server:
+                with request(server, "/api/semantic-demo", {}) as response:
+                    self.assertFalse(json.load(response)["rdfs_shape_check"]["conforms"])
+                value = {"draft": example(), "source": VOCABULARY, "syntax": "turtle",
+                         "observed_at": "2026-11-25T13:00:00Z"}
+                with request(server, "/api/rdf-draft", value) as response:
+                    self.assertEqual(len(json.load(response)["mapping"]), 2)
+
+    def test_external_certificate_adapter_captures_success_and_refusal(self):
+        from subprocess import CompletedProcess, TimeoutExpired
+
+        from ontograph.__main__ import main
+        from ontograph.semantic import check_certificate
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            paths = [root / suffix for suffix in ("checker", "asserted.tsv", "derivations.tsv")]
+            for path in paths:
+                path.write_text("test")
+            accepted = {"ok": True, "theorem": "OOCert.certificate_sound", "asserted": 1, "derivations": 1}
+            with patch("subprocess.run", return_value=CompletedProcess([], 0, json.dumps(accepted), "")):
+                self.assertEqual(check_certificate(*paths)["derivations"], 1)
+                with patch("ontograph.__main__.display") as display:
+                    self.assertEqual(main(["check-ontology-certificate", *(str(path) for path in paths)]), 0)
+                    self.assertEqual(display.call_args.args[0]["theorem"], accepted["theorem"])
+            with patch("subprocess.run", return_value=CompletedProcess([], 1, "", "")):
+                with self.assertRaisesRegex(Rejected, "rejected"):
+                    check_certificate(*paths)
+            with patch("subprocess.run", side_effect=TimeoutExpired("checker", 30)):
+                with self.assertRaisesRegex(Rejected, "timed out"):
+                    check_certificate(*paths)
 
     def test_studio_routes_and_read_only_sparql(self):
         release = self.propose()

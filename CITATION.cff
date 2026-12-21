@@ -2,6 +2,7 @@ cff-version: 1.2.0
 message: "If you use OnToGraPh in your work, please cite the software and include the commit you evaluated."
 title: "OnToGraPh"
 type: software
+version: 0.3.0
 authors:
   - family-names: "Degni"
     given-names: "Fabrizio"

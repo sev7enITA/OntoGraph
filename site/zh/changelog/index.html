@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+     SPDX-License-Identifier: MIT -->
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OnToGraPh 0.3.0 · 语义发布审查</title><meta name="description" content="批准前查看草稿如何改变模型的含义。发布后，验证哪些应用实际执行了获批规则，以及恢复操作是否已生效。">
+  <link rel="canonical" href="https://openontograph.org/zh/changelog/">
+  <link rel="alternate" hreflang="en" href="https://openontograph.org/changelog/">
+<link rel="alternate" hreflang="it" href="https://openontograph.org/changelog/it/">
+<link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/changelog/">
+<link rel="alternate" hreflang="x-default" href="https://openontograph.org/changelog/">
+  <link rel="icon" href="/assets/icon.png">
+  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="stylesheet" href="/visual-studio/tour.css">
+  <link rel="stylesheet" href="/changelog/release.css">
+</head>
+<body><main class="tour release-notes">
+  <nav class="tour-nav"><a href="/zh/"><img src="/assets/on-tograph-logo.png" alt="OnToGraPh"></a><div><a href="/changelog/" hreflang="en">English</a> · <a href="/changelog/it/" hreflang="it">Italiano</a></div></nav>
+  <header><h1>OnToGraPh 0.3.0 · 语义发布审查</h1><p>批准前查看草稿如何改变模型的含义。发布后，验证哪些应用实际执行了获批规则，以及恢复操作是否已生效。</p>
+  <div class="tour-links"><a href="https://github.com/sev7enITA/OntoGraph/releases/tag/v0.3.0">下载 OnToGraPh 0.3.0</a><a href="https://github.com/sev7enITA/OntoGraph/blob/main/docs/SEMANTIC-REVIEW.zh-Hans.md">阅读 Studio 指南</a></div></header>
+  <section class="start"><h2>与 0.2.0 相比的变化</h2><p>0.2.0 帮助团队安排应用验证的优先顺序。0.3.0 增加批准前的变更分析，以及判断应用是否执行新规则所需的证据。</p>
+  <div class="release-features"><section><h3>比较草稿与当前发布</h3><p>查看 RDF 三元组增删及 RDFS 或 OWL 2 RL 推理结果。报告标明仍可推理得到的已移除断言、可能受影响的应用与待复测用例。</p></section>
+<section><h3>批准前检查规则</h3><p>SHACL 区分符合、违规和未评估的节点。注册中心在批准与激活时复算绑定到候选版本的检查。</p></section>
+<section><h3>识别原生字段的结构变化</h3><p>比较标签、映射和规则事实。受 SHACL 约束的发布需要为结构变更提交版本化迁移说明。物理数据库变更需要独立证据。</p></section>
+<section><h3>在 Studio 导入词汇</h3><p>从本地 Turtle 或 JSON-LD 建立带来源链接的草稿，查看未映射的语句并通过本地 SPARQL 查询固定版本。</p></section>
+<section><h3>仅提供授权的代理上下文</h3><p>通过只读 MCP 读取应用获批规则和授权术语。每次调用都会核对当前发布及该应用的授权。</p></section>
+<section><h3>验证回滚</h3><p>恢复已获批的历史内容，并分别记录激活及应用行为的验证结果。可选适配器可检查 Open Ontologies 提供的独立推理证书。</p></section></div></section>
+  <section class="start" id="aurora-21"><h2>试用 Aurora 21 示例</h2><p>在合成案例中，新增一个显式三元组产生五项新推理。显式图通过检查，而 RDFS 闭包揭示物业单元上的 SHACL 违规。独立观测记录 CRM 和 PMS 的实际判定。</p>
+  <div class="tour-links"><a href="/zh/changelog/evidence/aurora-21.html">打开 Aurora 21 证据报告</a>
+  <a href="/changelog/evidence/aurora-21.json">下载 JSON 证据</a></div></section>
+  <section class="start"><h2>在本地运行</h2><p>需要 Python 3.10 或更高版本。RDF 和 MCP 为可选组件。基础引擎使用 Python 和 SQLite。</p>
+  <pre><code>uv run --extra rdf python -m ontograph demo --semantic
+uv run --extra rdf python -m ontograph studio</code></pre></section>
+  <section class="start"><h2>早期版本</h2><p>0.2.0 · WBS 验证优先级。0.1.0 · 首个签名发布的离线引擎和 Studio。</p>
+  <div class="tour-links"><a href="https://github.com/sev7enITA/OntoGraph/releases/tag/v0.2.0">v0.2.0</a>
+  <a href="https://github.com/sev7enITA/OntoGraph/releases/tag/v0.1.0">v0.1.0</a></div></section>
+</main></body></html>

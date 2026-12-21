@@ -2,7 +2,7 @@
 
 **Verify whether applications and AI agents apply the approved version of a business rule.** In Aurora 21, two simulated applications report the same release. One still uses the previous rule.
 
-[Try Aurora 21 in your browser](https://openontograph.org/demo/) · [Run the local semantic review](docs/SEMANTIC-REVIEW.md) · [简体中文](docs/SEMANTIC-REVIEW.zh-Hans.md)
+[Try Aurora 21 in your browser](https://openontograph.org/changelog/#aurora-21) · [What changed in 0.3.0](CHANGELOG.md#030--semantic-release-review) · [Run the local semantic review](docs/SEMANTIC-REVIEW.md) · [简体中文](docs/SEMANTIC-REVIEW.zh-Hans.md)
 
 ```sh
 python3 -m ontograph demo

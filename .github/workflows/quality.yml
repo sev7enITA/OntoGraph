@@ -32,9 +32,9 @@ jobs:
           enable-cache: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           cache-dependency-glob: uv.lock
           cache-suffix: quality-py313
-      - name: Install locked developer tools
+      - name: Install locked developer and semantic review tools
         run: |
-          uv sync --locked --only-group quality --python "$(command -v python)"
+          uv sync --locked --no-default-groups --group quality --extra rdf --extra mcp --python "$(command -v python)"
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - name: Check Python, PHP, JavaScript and content contracts
         run: |
@@ -71,8 +71,10 @@ jobs:
         run: |
           mkdir -p out/coverage
           coverage run -m tools.run_quality_suite
-          coverage run --append -m ontograph validate examples/aurora-21.json
-          coverage run --append -m ontograph demo --report out/demo.json --html out/demo.html
+          coverage run -m ontograph validate examples/aurora-21.json
+          coverage run -m ontograph demo --report out/demo.json --html out/demo.html
+          coverage run -m ontograph demo --semantic --report out/semantic-demo.json --html out/semantic-demo.html
+          coverage combine
           coverage json -o out/coverage/coverage.json
           coverage xml -o out/coverage/coverage.xml
           coverage html -d out/coverage/html

@@ -120,7 +120,7 @@ def main(argv=None):
     try:
         if args.command == "demo":
             if args.semantic:
-                from .semantic import aurora_review
+                from .aurora import aurora_review
 
                 report = run()
                 report["semantic_review"] = aurora_review()

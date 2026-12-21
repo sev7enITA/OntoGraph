@@ -148,3 +148,26 @@ def run():
 def summary(report):
     return {phase: {row["application"]: row["state"] for row in report[phase]["applications"]}
             for phase in ("baseline", "drift", "unreachable", "withdrawn", "restored")}
+
+
+def aurora_review():
+    from .semantic import expand, graph_from_text, projection, semantic_review, shacl_result
+
+    model = example()
+    model["edges"].append({"source": "dossier-check", "predicate": "dependsOn", "target": "building-record"})
+    common = ("@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n"
+              "<urn:ontograph:aurora-21:node:pms-unit> <urn:aurora-21:synthetic:hasDossier> "
+              "<urn:aurora-21:synthetic:dossier-17> .\n")
+    draft = common + ("<urn:aurora-21:synthetic:hasDossier> rdfs:domain "
+                      "<urn:ontograph:aurora-21:node:building-record> .")
+    shapes = ("@prefix sh: <http://www.w3.org/ns/shacl#> .\n"
+              "<urn:aurora-21:synthetic:unit-shape> a sh:NodeShape ; "
+              "sh:targetNode <urn:ontograph:aurora-21:node:pms-unit> ; "
+              "sh:not [ sh:class <urn:ontograph:aurora-21:node:building-record> ] .")
+    report = semantic_review(model, model, base_axioms=common, draft_axioms=draft)
+    candidate = projection(model, "comparison") + graph_from_text(draft, "turtle")
+    return {"scenario": "synthetic-aurora-21", "review": report,
+            "asserted_shape_check": shacl_result(candidate, shapes, model),
+            "rdfs_shape_check": shacl_result(expand(candidate, "rdfs"), shapes, model),
+            "scope": "The alternate axioms demonstrate a hypothetical classification change. "
+                     "The Aurora 21 application observations come from the separate policy pilot."}
