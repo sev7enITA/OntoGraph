@@ -1,0 +1,68 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+     SPDX-License-Identifier: MIT -->
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verify an OnToGraPh release</title>
+  <meta name="description" content="OnToGraPh rotated its OpenPGP signing key starting with version 0.3.1. Versions 0.2.0 and 0.1.0 each keep their original signatures and public key. Use the fingerprint for the version you downloaded.">
+  <link rel="canonical" href="https://openontograph.org/release-verification/">
+  <link rel="alternate" hreflang="en" href="https://openontograph.org/release-verification/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/release-verification/">
+  <link rel="alternate" hreflang="x-default" href="https://openontograph.org/release-verification/">
+  <link rel="icon" href="/assets/icon.png">
+  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="stylesheet" href="/visual-studio/tour.css">
+  <link rel="stylesheet" href="/changelog/release.css">
+</head>
+<body><main class="tour release-notes">
+  <nav class="tour-nav"><a href="/"><img src="/assets/on-tograph-logo.png" alt="OnToGraPh"></a>
+    <div><a href="/changelog/">Product changelog</a> · <a href="/zh/release-verification/" hreflang="zh-Hans">简体中文</a></div>
+  </nav>
+<header><h1>Verify an OnToGraPh release</h1>
+<p>OnToGraPh rotated its OpenPGP signing key starting with version 0.3.1. Versions 0.2.0 and 0.1.0 each keep their original signatures and public key. Use the fingerprint for the version you downloaded.</p>
+</header>
+<section class="start"><h2>Public keys and downloads by version</h2>
+<dl class="release-key-list">
+<dt><strong>0.3.1</strong></dt><dd>Public key <a href="https://github.com/sev7enITA/OntoGraph/raw/refs/tags/v0.3.1/docs/keys/ontograph-release-signing-v0.3.1.asc">ontograph-release-signing-v0.3.1.asc</a> · <a href="https://github.com/sev7enITA/OntoGraph/releases/tag/v0.3.1">GitHub</a> · <a href="https://sourceforge.net/projects/openontograph/files/python-engine/v0.3.1/">SourceForge</a><br>OpenPGP fingerprint <code>5F71FFE4554DBFDD7CFA2409012D01354B146A20</code></dd>
+<dt><strong>0.2.0</strong></dt><dd>Public key <a href="https://github.com/sev7enITA/OntoGraph/raw/refs/tags/v0.3.1/docs/keys/ontograph-release-signing-v0.2.0.asc">ontograph-release-signing-v0.2.0.asc</a> · <a href="https://github.com/sev7enITA/OntoGraph/releases/tag/v0.2.0">GitHub</a> · <a href="https://sourceforge.net/projects/openontograph/files/python-engine/v0.2.0/">SourceForge</a><br>OpenPGP fingerprint <code>142CF69763FA1CFD88BEA0690DA25B010521BC53</code></dd>
+<dt><strong>0.1.0</strong></dt><dd>Public key <a href="https://github.com/sev7enITA/OntoGraph/raw/refs/tags/v0.3.1/docs/keys/ontograph-release-signing.asc">ontograph-release-signing.asc</a> · <a href="https://github.com/sev7enITA/OntoGraph/releases/tag/v0.1.0">GitHub</a> · <a href="https://sourceforge.net/projects/openontograph/files/python-engine/v0.1.0/">SourceForge</a><br>OpenPGP fingerprint <code>3850837B8584990755E62763F99F4EF6B52CFB72</code></dd>
+</dl>
+</section>
+<section class="start"><h2>1. Check and import the public key</h2>
+<p>Download the public key from the version list and save it alongside the downloaded files. Run these commands in a shell with GnuPG. For an older release, change both <code>version</code> and <code>key_file</code> to match its row and use a fresh temporary keyring.</p>
+<pre><code>version=0.3.1
+key_file=ontograph-release-signing-v0.3.1.asc
+verify_home=$(mktemp -d /tmp/ontograph-verify.XXXXXX)
+gpg --no-options --homedir &quot;$verify_home&quot; --batch --with-fingerprint \
+  --import-options show-only --dry-run --import &quot;$key_file&quot;</code></pre>
+<p>Compare the complete primary fingerprint shown by GnuPG with the corresponding fingerprint above. Confirm the file contains only that public key before importing it.</p>
+<pre><code>gpg --no-options --homedir &quot;$verify_home&quot; --batch --import &quot;$key_file&quot;</code></pre>
+</section>
+<section class="start"><h2>2. Verify the ZIP before extracting it</h2>
+<p>Download the ZIP and its matching <code>.zip.asc</code> file from either channel. If you downloaded the standalone package files from GitHub, go to step 3 in their directory.</p>
+<pre><code>gpg --no-options --homedir &quot;$verify_home&quot; --batch --verify \
+  &quot;OnToGraPh-engine-v${version}.zip.asc&quot; &quot;OnToGraPh-engine-v${version}.zip&quot; &amp;&amp;
+unzip &quot;OnToGraPh-engine-v${version}.zip&quot; -d &quot;ontograph-kit-$version&quot; &amp;&amp;
+cd &quot;ontograph-kit-$version&quot;</code></pre>
+</section>
+<section class="start"><h2>3. Verify the manifest and both packages</h2>
+<p>In the extracted ZIP or the directory containing the standalone assets, verify the signatures for the manifest, the wheel and the source archive. Then check both files against the signed SHA-256 manifest.</p>
+<pre><code>gpg --no-options --homedir &quot;$verify_home&quot; --batch --verify SHA256SUMS.asc SHA256SUMS &amp;&amp;
+gpg --no-options --homedir &quot;$verify_home&quot; --batch --verify \
+  &quot;ontograph-${version}-py3-none-any.whl.asc&quot; &quot;ontograph-${version}-py3-none-any.whl&quot; &amp;&amp;
+gpg --no-options --homedir &quot;$verify_home&quot; --batch --verify \
+  &quot;ontograph-${version}.tar.gz.asc&quot; &quot;ontograph-${version}.tar.gz&quot; &amp;&amp;
+shasum -a 256 -c SHA256SUMS</code></pre>
+<p>On systems with sha256sum, you can use <code>sha256sum -c SHA256SUMS</code> in place of the last command.</p>
+<p>Stop if a signature check fails or a checksum differs. Wait for all checks to pass before installing a package.</p>
+</section>
+<section class="start"><h2>4. Verify the Git tag</h2>
+<p>Use the same temporary keyring to check the signed version tag. This requires Git.</p>
+<pre><code>git clone --depth 1 --branch &quot;v$version&quot; https://github.com/sev7enITA/OntoGraph.git &quot;ontograph-tag-$version&quot; &amp;&amp;
+GNUPGHOME=&quot;$verify_home&quot; git -C &quot;ontograph-tag-$version&quot; \
+  -c gpg.format=openpgp -c gpg.program=gpg verify-tag &quot;v$version&quot;</code></pre>
+<p><a href="https://github.com/sev7enITA/OntoGraph/blob/v0.3.1/docs/RELEASE-VERIFICATION.md">Canonical repository guide</a></p>
+<p><a href="https://github.com/sev7enITA/OntoGraph/wiki/Release-Verification">GitHub Wiki</a></p>
+</section>
+</main></body></html>
