@@ -237,9 +237,17 @@ jobs:
               RELEASE_FINGERPRINT=3850837B8584990755E62763F99F4EF6B52CFB72
               RELEASE_KEY=docs/keys/ontograph-release-signing.asc
               ;;
-            *)
+            v0.2.0)
               RELEASE_FINGERPRINT=142CF69763FA1CFD88BEA0690DA25B010521BC53
               RELEASE_KEY=docs/keys/ontograph-release-signing-v0.2.0.asc
+              ;;
+            v0.3.1)
+              RELEASE_FINGERPRINT=5F71FFE4554DBFDD7CFA2409012D01354B146A20
+              RELEASE_KEY=docs/keys/ontograph-release-signing-v0.3.1.asc
+              ;;
+            *)
+              echo "No OpenPGP signing key pinned for $GITHUB_REF_NAME" >&2
+              exit 1
               ;;
           esac
           test "$(git for-each-ref --format='%(objecttype) %(*objecttype) %(*objectname)' "$GITHUB_REF")" = "tag commit $GITHUB_SHA"

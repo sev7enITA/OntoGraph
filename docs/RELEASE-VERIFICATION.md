@@ -4,18 +4,19 @@ The release includes a wheel, a source archive, detached OpenPGP signatures for 
 
 ## Verify the signing identity
 
-Get the public key for the package version from the canonical repository. The 0.2.0 release starts a new signing key. The 0.1.0 artifacts retain their original signatures and public key.
+Get the public key for the package version from the canonical repository. Each listed release uses the public key in its row. The signing key changed for 0.3.1 after the previous key became unavailable for new signatures. The original signed tags, artifacts and public keys for 0.1.0 and 0.2.0 continue to verify independently.
 
 | Package version | Public key | Full OpenPGP fingerprint |
 | --- | --- | --- |
 | 0.1.0 | [Original release key](keys/ontograph-release-signing.asc) | `3850837B8584990755E62763F99F4EF6B52CFB72` |
-| 0.2.0 and subsequent releases until the next documented rotation | [Current release key](keys/ontograph-release-signing-v0.2.0.asc) | `142CF69763FA1CFD88BEA0690DA25B010521BC53` |
+| 0.2.0 | [Release key for 0.2.0](keys/ontograph-release-signing-v0.2.0.asc) | `142CF69763FA1CFD88BEA0690DA25B010521BC53` |
+| 0.3.1 | [Release key for 0.3.1](keys/ontograph-release-signing-v0.3.1.asc) | `5F71FFE4554DBFDD7CFA2409012D01354B146A20` |
 
-The commands use 0.3.0 filenames. For older packages, set the version and choose the matching public key from the table. Check the full fingerprint in an isolated verification directory before importing the key.
+The commands use 0.3.1 filenames. For another listed release, set its version and choose the corresponding public key from the table. Check the full fingerprint in an isolated verification directory before importing the key.
 
 ```sh
-version=0.3.0
-key_file=ontograph-release-signing-v0.2.0.asc
+version=0.3.1
+key_file=ontograph-release-signing-v0.3.1.asc
 verify_home=$(mktemp -d)
 chmod 700 "$verify_home"
 gpg --homedir "$verify_home" --batch --with-colons \
