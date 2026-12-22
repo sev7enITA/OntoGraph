@@ -18,3 +18,11 @@
 #case-checklist [role=status]:empty { display: none; }
 #case-checklist select, #case-checklist textarea { width: min(100%, 40rem); }
 #case-checklist textarea:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+
+#source-pilots { display: flex; flex-wrap: wrap; column-gap: 1rem; margin-block: 1rem; }
+#source-review { border-inline-start: 3px solid var(--mint); }
+#source-review .source-controls { min-inline-size: 0; border: 0; padding: 0; }
+#source-review button { margin: .25rem .4rem .25rem 0; }
+#source-review .source-values { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: .75rem; }
+#source-review pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+#source-status:empty { display: none; }

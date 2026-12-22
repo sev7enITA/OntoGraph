@@ -506,6 +506,12 @@ class Registry:
             head, _, base = self._active_source_baseline(db)
             return {"release": head["candidate"], "activation": head["seq"], "review": source_report(base, observed)}
 
+    def source_baseline(self, token):
+        with self.transaction() as db:
+            self._authenticate(db, token, SOURCE_REVIEW_ROLES)
+            _, _, payload = self._active_source_baseline(db)
+            return payload
+
     def source_stage(self, token, observed, source, expected_activation, amends=None):
         from .source_review import source_report
 
@@ -530,7 +536,7 @@ class Registry:
                 self._event(db, actor["id"], "source.staged", {**identity, "proposal": proposal, "draft": observed})
             return proposal
 
-    def source_list(self, token):
+    def source_list(self, token, include_candidate_reviews=False):
         with self.transaction() as db:
             actor = self._authenticate(db, token, SOURCE_REVIEW_ROLES)
             head = self._head(db)
@@ -541,8 +547,17 @@ class Registry:
                 entry = json.loads(row["summary"])
                 decision = self._source_decision(db, entry["proposal"])
                 active = head is not None and head["withdrawn_at"] is None and head["seq"] == entry["activation"]
-                items.append({**entry, "author": row["actor"], "created_at": row["at"],
-                              "decision": decision, "current": active})
+                item = {**entry, "author": row["actor"], "created_at": row["at"],
+                        "decision": decision, "current": active}
+                if include_candidate_reviews and decision and decision["status"] == "promoted":
+                    candidate = decision["candidate"]
+                    _, manifest, _ = self._candidate(db, candidate)
+                    votes = db.execute("""SELECT reviewer,choice FROM reviews WHERE candidate=? AND seq IN
+                        (SELECT MAX(seq) FROM reviews WHERE candidate=? GROUP BY reviewer)""",
+                                       (candidate, candidate)).fetchall()
+                    item["candidate_review"] = {"reviewers": manifest["reviewers"], "quorum": manifest["quorum"],
+                                                "votes": {vote["reviewer"]: vote["choice"] for vote in votes}}
+                items.append(item)
             return {"role": actor["role"], "items": items}
 
     def source_draft(self, token, proposal):
@@ -578,6 +593,15 @@ class Registry:
                             semantic_shapes=gate.get("source"), semantic_profile=gate.get("profile", "asserted"),
                             semantic_axioms=gate.get("axioms"), semantic_migration=migration,
                             source_proposal=proposal)
+
+    def source_candidate_review(self, token, proposal, choice, reason):
+        nonempty(reason, "review rationale")
+        require(len(reason) <= 2000, "Review rationale is too long")
+        with self.transaction() as db:
+            self._authenticate(db, token, {"reviewer"})
+            decision = self._source_decision(db, proposal)
+            require(decision and decision["status"] == "promoted", "Source proposal has no release candidate")
+        self.review(token, decision["candidate"], choice, reason)
 
     def withdraw(self, token, expected_head, reason):
         nonempty(reason, "withdrawal rationale")
