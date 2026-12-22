@@ -27,7 +27,7 @@
       <div class="research-intro">
         <h1>研究与证据</h1>
         <p>了解版本化定义如何影响文本转 SQL，以及应用落实规则后实际发生了哪些变化。</p>
-        <nav class="research-nav" aria-label="本页目录"><a href="/zh/research/paired-sql-agents/">SQL 智能体配对研究</a><a href="#sql">基准测试</a><a href="#method">评估方法</a><a href="#rank-preview">排行榜</a><a href="#papers">出版物</a></nav>
+        <nav class="research-nav" aria-label="本页目录"><a href="/zh/research/dataagentbench/">DataAgentBench 结果</a><a href="/zh/research/paired-sql-agents/">SQL 智能体配对研究</a><a href="#sql">基准测试</a><a href="#method">评估方法</a><a href="#rank-preview">排行榜</a><a href="#papers">出版物</a></nav>
       </div>
       <figure class="main-chart" aria-labelledby="mini-dev-title">
         <p class="study-meta">本地基准测试 · 500 道题</p>
@@ -65,6 +65,10 @@
       </figure>
     </div>
 
+    <section id="dataagentbench-results" aria-labelledby="dataagentbench-results-title">
+      <h2 id="dataagentbench-results-title"><a href="/zh/research/dataagentbench/">DataAgentBench 结果</a></h2>
+      <p><strong>Qwen4-35B-A3B</strong> 的宏平均 Pass@1 从无目录的 <strong>24.39%</strong> 升至使用目录的 <strong>27.12%</strong>。Qwen2.5 7B 的早期对照结果为 3.33% 和 0.56%。两轮共 1,080 次试验，均可查阅答案与轨迹。两项提交正在等待审核。</p>
+    </section>
     <section id="paired-sql-agents"><h2><a href="/zh/research/paired-sql-agents/">BIRD-Interact SQL 智能体对照研究</a></h2><p>BIRD-Interact 是基准测试，Claude Opus 5.5 是本研究的模型参照。在同一组 12 道题中，Opus 答对 5 题，Kimi 与 DeepSeek Pro 各答对 3 题，Flash 答对 2 题，GLM 答对 1 题。Qwen 27B 只有两道已评分题。所有本地组均使用 Haiku 4.5 模拟用户。</p></section>
     <section id="sql" aria-labelledby="sql-title">
       <h2 id="sql-title">文本转 SQL 结果</h2>
@@ -145,6 +149,19 @@
       </ol>
     </section>
 
+    <section id="bird-rerun-2026-12-21" aria-labelledby="bird-rerun-2026-12-21-title">
+      <h2 id="bird-rerun-2026-12-21-title">OnToGraPh 0.3.0 的 BIRD-Interact Full Query 完整复跑</h2>
+      <p>2026 年 12 月 21 日，我们在 a-Interact 模式和 Stress 预算下，对 Full Query 的 410 道题全部重新运行。两次评测均通过百度 FP8 使用 DeepSeek V4 Pro 0813，并通过 Anthropic 使用 Claude Haiku 4.5 模拟用户。此次复跑使用提交 <code>5f668c46f4ae</code> 对应的 OnToGraPh 0.3.0 源码，并沿用相同的已核验题集、字段目录和 v2 提示词设置。服务中断后，评测从已保存的结果继续运行。</p>
+      <div class="rank-container" role="region" aria-label="同一组 410 道题的配对比较" tabindex="0">
+        <table class="rank-table"><caption>同一组 410 道题的配对比较</caption><thead><tr><th scope="col">指标</th><th scope="col">12 月 5 日评测</th><th scope="col">12 月 21 日复跑</th></tr></thead>
+          <tbody><tr><th scope="row">第一阶段</th><td>82/410 (20.00%)</td><td>85/410 (20.73%)</td></tr><tr><th scope="row">首次 SQL 提交</th><td>57/410</td><td>55/410</td></tr><tr><th scope="row">第二阶段</th><td>58/410</td><td>54/410</td></tr><tr><th scope="row">每题用时中位数</th><td>260.6 秒</td><td>250.2 秒</td></tr></tbody>
+        </table>
+      </div>
+      <p>第一阶段净增加 3 道正确题（+0.73 个百分点）。逐题比较发现，23 道题由错变对，20 道题由对变错。此次复跑的首次 SQL 提交和第二阶段通过数有所下降。</p>
+      <p>我们核对了 410 个已评分会话中的 3,285 次工具操作和 2,883 条模型服务计费记录。所有已记录尝试的推理费用为 38.04 美元，其中已评分会话的费用为 33.47 美元。</p>
+      <p>这是作者自行完成的评测，正在等待 BIRD 确认验证模式、数据库设置分组和正式排行榜资格。</p>
+      <p><a href="/research/deepseek-recovery/rerun-2026-12-21.json">结果和评测协议摘要（JSON）</a> · <a href="https://github.com/sev7enITA/OntoGraph/tree/5f668c46f4aee0d19cc0cf2c2194097fcdba8aba">评测使用的源码版本</a> · <a href="https://github.com/bird-bench/BIRD-Interact/issues/21">BIRD 议题 #21</a></p>
+    </section>
     <section id="latest-full-query"><h2 id="deepseek-recovery">DeepSeek V4 Pro：拒绝后的修订</h2><p>改进后的 OnToGraPh 使用 DeepSeek V4 Pro 和 Haiku 4.5，在 410 道题的全新会话中第一阶段答对 82/410（20.00%），首次提交答对 57 题，第二阶段答对 58/410。目标为 66 题，相差 +16 题。</p><p>与 Raw DB 视图的 25 个公开条目比较，实测结果排在第 6/26 位。原第九名为 GPT-5（15.61%）。NVIDIA 使用 Opus 5.5 同时担任两个角色，第一阶段答对 172/410。正式分组与名次由 BIRD 确认。</p><p>此前 Qwen 答对但 DeepSeek 未答对的 24 题中，5 题没有提交 SQL；其余 19 题的首个答案中，5 题列数不同、2 题观察到的结果长度不同、12 题数值或顺序不同。离线重放显示，有 3 题仅将首次提交改为十进制输出即可通过，且原始预算足以支付检查和再次提交。</p><p>首次提交被拒绝后，适配器可付费检查输出类型或查看查询结果，并保留再次提交所需的预算。若生成因长度限制中断，该会话下一次调用的上限从 3,000 提高到 6,000 个 token。</p><p>24 道已分析的题中恢复 11 题，其余 386 题答对 71 题。此前领先 Qwen 的 28 题中保住 17 题。与前一次 DeepSeek 评测相比有 35 题由错变对、17 题由对变错。此前项目评测用过全部 410 道题。独立数据库重放了全部 1112 次提交，结论完全一致。推理费用回执合计 7.8006 美元。 在最先完成审计的 94 题中，24 题答对；70 题中，32 题的值不同，21 题列数不同，12 题不同的行数不符，2 题仅顺序不同，1 题 SQL 执行失败，2 题未提交。共复查 194 次被拒提交。 完整评测中，有 5 题的参考 SQL 在官方规范化前可运行，规范化后出现语法错误。全部 410 题均计入原始评分。</p><p><a href="/research/deepseek-recovery/regressions.csv">24 题诊断</a> · <a href="/research/deepseek-recovery/episodes.csv">410 道题逐题结果</a> · <a href="/research/deepseek-recovery/results.json">结果与费用</a> · <a href="/research/deepseek-recovery/validation-source.zip">验证源码</a> · <a href="/research/ontograph-text-to-sql.pdf?v=referee-20261205">论文 PDF</a> · <a href="/research/deepseek-recovery/paper-source.zip">LaTeX 源码</a> · <a href="/research/deepseek-recovery/checkpoint94.csv">94 题错误分析</a></p><p>这项评测衡量整个 SQL 智能体的表现。OnToGraPh 中可复用的部分按应用获准访问的数据库列，从指定版本提取相应定义。 <a href="https://github.com/sev7enITA/OntoGraph/blob/bird-interact-recovery-2026-12-05-r1/docs/BIRD-VALIDATION.md">评审指南与带标签的源代码（英文）</a>.</p></section>
     <section id="methodology"><h2>从模型对比到适配器修改</h2><p>排除开发时检查的 24 道退步题后，其余 386 道此前已评估的题目中，第一阶段成功数由 64 变为 71。配对差异为 +1.81 个百分点，按数据库聚类的描述性 95% 区间为 −1.88 至 +5.93。 <a href="/research/methodology/paired-sensitivity.json">敏感性分析（JSON）</a> · <a href="https://github.com/sev7enITA/OntoGraph/blob/main/docs/BIRD-FINAL-AUDIT.md">最终方法审查（英文）</a></p>
 <figure><h3>五个智能体在相同十二道题上的表现</h3><a href="/research/methodology/model-screen.png"><img loading="lazy" src="/research/methodology/model-screen.png" alt="五个智能体在相同十二道题上的表现" style="width:100%;height:auto"></a><figcaption>深色部分表示首次提交成功。Qwen 只完成两题，另行报告。</figcaption></figure>

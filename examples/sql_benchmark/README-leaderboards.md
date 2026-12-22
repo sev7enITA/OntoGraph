@@ -1,8 +1,20 @@
-# BEAVER and BIRD-Interact evaluation adapters
+# Benchmark evaluation and leaderboard evidence
 
 English · [简体中文](README-leaderboards.zh-Hans.md)
 
 OnToGraPh is the versioned schema and ontology context layer. Specify the SQL generator and its exact serving configuration separately when reporting results. The local Mini-Dev results belong to a different experiment.
+
+## DataAgentBench
+
+The Qwen4-35B-A3B run scored 27.12% macro Pass@1 (83/270) with the versioned catalog and 24.39% (79/270) without it. All 270 catalog lookups were verified in the traces. The separate Qwen2.5 7B study scored 0.56% with the catalog and 3.33% without it. Both submissions await leaderboard review.
+
+[Full report and traces](https://openontograph.org/research/dataagentbench/) · [Qwen4 PR #183](https://github.com/ucbepic/DataAgentBench/pull/183) · [Qwen2.5 PR #182](https://github.com/ucbepic/DataAgentBench/pull/182)
+
+From the repository root, recompute the pass counts, macro Pass@1, paired outcomes and lookup coverage from the 540 matched pairs. Each arm has 270 trials per experiment. The report links to the submitted answers and traces.
+
+```sh
+python -m examples.sql_benchmark.dataagentbench
+```
 
 ## BIRD-Interact Full Query, a-Interact
 

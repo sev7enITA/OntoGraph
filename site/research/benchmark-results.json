@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-05",
+  "updated": "2026-12-22",
   "type": "local research",
   "versioned_definition_pilot": {
     "dataset": "30 authored synthetic questions",
@@ -1591,5 +1591,64 @@
       "precision_tolerance_only": 1,
       "drop_limit_pass": 0
     }
+  },
+  "dataagentbench": {
+    "type": "author-evaluated, submitted for official review",
+    "results": "/research/dataagentbench/results.json",
+    "paired_outcomes": "/research/dataagentbench/paired-outcomes.csv",
+    "scope": {
+      "datasets": 12,
+      "questions": 54,
+      "repetitions_per_arm": 5,
+      "trials_per_arm": 270,
+      "total_completed_trials": 1080
+    },
+    "experiments": [
+      {
+        "id": "qwen25-7b",
+        "model": "Qwen2.5 7B",
+        "pull_request": "https://github.com/ucbepic/DataAgentBench/pull/182",
+        "publication_status": "open_submission_awaiting_benchmark_review",
+        "verified_runtime_catalog_lookups": 0,
+        "scores": {
+          "baseline": {
+            "passed": 6,
+            "trials": 270,
+            "macro_pass_at_1": 0.03333333333333333
+          },
+          "catalog": {
+            "passed": 1,
+            "trials": 270,
+            "macro_pass_at_1": 0.005555555555555556
+          }
+        }
+      },
+      {
+        "id": "qwen4-35b-a3b",
+        "model": "Qwen4-35B-A3B",
+        "pull_request": "https://github.com/ucbepic/DataAgentBench/pull/183",
+        "publication_status": "open_submission_awaiting_benchmark_review",
+        "verified_runtime_catalog_lookups": 270,
+        "scores": {
+          "baseline": {
+            "passed": 79,
+            "trials": 270,
+            "macro_pass_at_1": 0.24387973137973137
+          },
+          "catalog": {
+            "passed": 83,
+            "trials": 270,
+            "macro_pass_at_1": 0.27116910866910865
+          }
+        }
+      }
+    ]
+  },
+  "bird_interact_full_query_rerun_2026_12_21": {
+    "results": "/research/deepseek-recovery/rerun-2026-12-21.json",
+    "evaluation_status": "author_rerun_pending_bird_review",
+    "tasks": 410,
+    "phase1_correct": 85,
+    "prior_phase1_correct": 82
   }
 }
