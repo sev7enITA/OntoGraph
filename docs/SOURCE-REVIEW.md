@@ -6,6 +6,10 @@ Use an active registry release as the baseline for an observed OnToGraPh workboo
 - **Stage a proposal.** An author records the source reference and exact observed draft. An amendment creates another saved proposal and points to the original. A reviewer can reject a draft with a rationale. An author can create an ordinary release candidate with named reviewers and a quorum. Active SHACL and CI requirements carry forward. A typed change under a SHACL gate may need versioned migration notes.
 - **Review changed evidence.** Studio shows the earlier and observed evidence, linked rule and node IDs, and any decision whose assertion basis is stale. An observation-time-only change is labelled separately. The review report identifies differences in the supplied source model. It does not retrieve the source or test application behavior.
 
+## Authenticated Studio
+
+Sign in with an enrolled Studio account and open **Source review** in [Aurora 21](https://openontograph.org/OntoGraph/decisions/?lang=en&workspace=source-aurora-21#source-review) or [Personal Library](https://openontograph.org/OntoGraph/decisions/?lang=en&workspace=journey-personal-library#source-review). Viewers can compare sources and read proposals. Editors can stage changes, amend proposals and create candidates. Assigned reviewers can approve or object. Activation follows the existing publisher workflow.
+
 ## Synthetic pilots
 
 **Aurora 21.** A building definition gains the requirement for a separately identified inspection dossier. The Studio comparison points to the due-diligence process and both participating applications. A correction is recorded as a second proposal and promoted to a candidate. The published baseline remains active during these steps.

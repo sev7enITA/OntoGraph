@@ -5,6 +5,9 @@
 - Compare an observed OnToGraPh workbook or release JSON with the active registry release.
 - Record and amend source proposals in the registry ledger, then promote them through the existing candidate and approval process.
 - Identify evidence changes and stale assertion resolutions even when a concept definition stays the same.
+- Use **Source review** in authenticated Studio on the Aurora 21 and Personal Library pilots. Enrolled viewers compare sources and read proposals. Editors record amendments and create candidates. Assigned reviewers approve or object, and the active release stays in place during review.
+
+The signed engine release is pending.
 
 [Studio guide](docs/SOURCE-REVIEW.md) · [简体中文](docs/SOURCE-REVIEW.zh-Hans.md) · [Synthetic pilots](https://openontograph.org/source-review/)
 
