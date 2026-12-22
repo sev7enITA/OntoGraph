@@ -3,12 +3,13 @@
 import {assertionForm} from './assertions.js';
 import {renderCaseReview} from './case-review.js';
 import {mountChecklist} from './checklist.js';
+import {createSourceReview} from './source-review.js';
 const $=id=>document.getElementById(id);
 const page=new URL(location.href);
 const zh=page.searchParams.get('lang')==='zh-Hans', t=(en,cn)=>zh?cn:en;
 const workspace=page.searchParams.get('workspace')||'wbs';
 const personal=/^case-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(workspace);
-let model, boot, revision, refreshChecklist, dirty=false, formAction, serial=0, writer=false;
+let model, boot, revision, refreshChecklist, sourceReview, dirty=false, formAction, serial=0, writer=false;
 document.documentElement.lang=zh?'zh-Hans':'en';
 document.title=t('Relationship evidence · OnToGraPh Studio','关系证据 · OnToGraPh 工作台');
 const labels={
@@ -34,7 +35,7 @@ const apiPaths = new Map([
   ['bootstrap', './api/bootstrap'], ['validate', './api/validate'], ['basis', './api/basis'],
   ['impact', './api/impact'], ['save', './api/save'], ['prepare', './api/prepare'],
   ['checklist', './api/checklist'], ['checklist-run', './api/checklist-run'],
-  ['checklist-save', './api/checklist-save']
+  ['checklist-save', './api/checklist-save'], ['source-review', './api/source-review']
 ]);
 async function api(op,body){
   const path = apiPaths.get(op);
@@ -57,7 +58,39 @@ function controls(){
   $('save').disabled=!dirty || !boot.editable || writer;
   $('version').textContent=t('Saved revision ','已保存修订 ')+revision+(dirty?t(' · Unsaved changes',' · 有未保存更改'):'');
 }
+
+function mountSourceReview(config){
+  if(!config?.workspaces.length)return;
+  const nav=$('source-pilots');
+  nav.setAttribute('aria-label',t('Source review pilots','来源审查试点'));
+  nav.append(elem('strong',t('Source review pilots','来源审查试点')));
+  for(const key of config.workspaces){
+    const url=new URL(page);url.searchParams.set('workspace',key);url.hash='source-review';
+    const label=key==='source-aurora-21'?t('Aurora 21','曙光 21'):t('Personal Library','个人图书馆');
+    const link=elem('a',label);link.href=url;nav.append(link);
+  }
+  nav.hidden=false;
+  if(!config.role)return;
+  const registry=(action,args={})=>api('source-review',{action,arguments:args});
+  sourceReview=createSourceReview($('source-panel'),{
+    locale:zh?'zh':'en',role:config.role,hasRegistry:()=>true,registry,maxFileSize:3_500_000,
+    getDraft:()=>model,
+    importWorkbook:async file=>{
+      const workbook=await new Promise((resolve,reject)=>{
+        const reader=new FileReader();
+        reader.onload=()=>resolve(reader.result.split(',')[1]);
+        reader.onerror=()=>reject(reader.error);
+        reader.readAsDataURL(file);
+      });
+      return registry('import_workbook',{workbook});
+    },
+    apply:draft=>{model=draft;dirty=true;refreshModel();}
+  });
+  $('source-review').hidden=false;
+  if(location.hash==='#source-review')$('source-review').scrollIntoView();
+}
 function refreshModel(){
+  sourceReview?.invalidate();
   const prevOrigin=$('origin').value, prevEdge=$('edge').value;
   $('effective').value=model.effective_at;
   $('scope').textContent=model.domain+' · '+model.scope;
@@ -186,6 +219,7 @@ api('bootstrap').then(async data=>{
   model=draft.model;revision=draft.revision;$('controls').hidden=false;
   $('asof').hidden=!boot.editable;$('import').disabled=!boot.editable;$('import-label').hidden=!boot.editable;
   refreshModel();
+  mountSourceReview(boot.source_review);
   refreshChecklist=mountChecklist({workspace,t,api,editable:boot.editable,inspectOrigin:id=>{
     if(!model.nodes.some(node=>node.id===id)){
       notice(t('This origin is missing in the current draft.','当前草稿缺少此起点。'));

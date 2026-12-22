@@ -32,3 +32,20 @@ The check runner evaluates the saved draft against the starter's fixed inputs an
 Deploy `case-review.js` beside `decisions.js`. Publish the case generator and the two Hidden Risks pages on the same origin as Studio. The browser carries the proposed release across sign-in using a per-tab key and an opaque `case-<UUIDv4>` workspace ID. The URL carries only the ID and locale. The authenticated workspace validates the release and uses the ordinary account-scoped, revision-checked draft save. A saved revision takes precedence when reopening the workspace. Generation uses bilingual rules and candidate terms from the brief. It marks the brief as insufficient evidence pending review.
 
 See [hosted assurance and recovery](../../docs/HOSTED-ASSURANCE.md) for staging acceptance, retention and restore checks.
+
+## Source review pilots
+
+The **Source review pilots** navigation appears for enrolled Studio accounts. Aurora 21 uses `source-aurora-21` and Personal Library uses `journey-personal-library`. Open the named case and select **Source review**. Compare an observed OnToGraPh workbook (up to 3.5 MB), release JSON or the Studio draft with the committed pilot baseline. Keep the approved baseline and the account's private draft separate. A source change or an evidence-only update can be staged as an amendment or promoted to a release candidate after selecting independent reviewers. The web workspace records candidate approvals and objections. Activation still requires the separate publisher workflow.
+
+Each pilot has a separate registry and a private account allowlist under `.ontograph/source-pilots/`, outside the document root. The worker intersects membership with the active portal role on every request. An enrolled viewer can read and compare, an enrolled editor can stage and promote, and an enrolled reviewer can reject a proposal or vote on an assigned candidate. A portal admin must also be enrolled with one explicit pilot role. The browser uses its existing Studio session and CSRF token. Registry tokens remain in the private worker configuration.
+
+Install `source_pilots.py`, `provision_source_pilot.py`, the updated worker and gateway adapter, and the engine directory containing `ontograph/web/source-review.js`. Preserve existing `decision-drafts.sqlite` and case models. In a private staging directory using a clean synthetic seed and approved test account IDs, run the provisioner once per pilot:
+
+```sh
+PYTHONPATH=. python3 deploy/hosted-decisions/provision_source_pilot.py PRIVATE_DIRECTORY source-aurora-21 \
+  examples/aurora-21.json < APPROVED_ACCOUNT_BINDINGS.json
+```
+
+The input maps verified portal user IDs to distinct records with `principal` and `role` fields. Valid pilot roles are `author`, `reviewer` and `auditor`. Use `site/guide/personal-library.json` for the Personal Library seed. Provisioning prepares a synthetic baseline using separate seed principals. Keep the private config and registry together during activation and backups. Never reinitialize an existing pilot to change membership. Remove an account binding to revoke hosted access and use the registry's normal principal revocation procedure where applicable.
+
+Before activation, test anonymous access, a missing CSRF token, a denied write for each read-only or reviewer account, an unenrolled account, and a proposal ID from another pilot. Confirm that the assigned reviewer can record a decision and that the approved baseline has the same digest after candidate review. Keep the PHP adapter and worker version together for rollback.

@@ -41,6 +41,14 @@ const messages = {
   migrationNotes: ["Versioned migration notes", "版本化迁移说明"],
   done: ["Candidate created. Use Registry & CI to review and publish it.", "已创建候选版本。请在注册中心与 CI 中审查和发布。"],
   noEvidence: ["No evidence changes.", "没有证据变更。"],
+  inspect: ["Compare proposal with active baseline", "将提案与当前基准比较"],
+  approve: ["Approve candidate", "批准候选版本"],
+  object: ["Object to candidate", "反对候选版本"],
+  approved: ["Approved", "已批准"],
+  objected: ["Objected", "已反对"],
+  voteSaved: ["Candidate review saved.", "候选版本审查已保存。"],
+  fileLimit: ["The file exceeds the upload limit.", "文件超过上传大小限制。"],
+  hostedDone: ["Candidate created for the assigned reviewers.", "已为指定审查员创建候选版本。"],
 };
 
 const copy = {en: {}, zh: {}};
@@ -62,7 +70,7 @@ function field(title, control) {
 }
 
 export function createSourceReview(root, api) {
-  let language = "en", preview = null, amendment = null, queue = null, busy = false;
+  let language = api.locale || "en", preview = null, amendment = null, queue = null, busy = false;
   const selector = element("select");
   for (const [value, text] of [["en", "English"], ["zh", "简体中文"]]) selector.add(new Option(text, value));
   selector.setAttribute("aria-label", "Source review language / 语言");
@@ -76,7 +84,8 @@ export function createSourceReview(root, api) {
   const list = element("div", "", {id: "source-proposals"});
   const controls = element("fieldset", "", {className: "source-controls"});
   const heading = document.getElementById("sources-title");
-  const registry = async (action, args = {}) => {
+  const registry = (action, args = {}) => api.registry ? api.registry(action, args) : localRegistry(action, args);
+  const localRegistry = async (action, args) => {
     if (!token.value.trim()) throw new Error(copy[language].token);
     return (await api.call("./api/registry", {action, arguments: args}, {
       headers: {Authorization: "Bearer " + token.value.trim()},
@@ -144,7 +153,8 @@ export function createSourceReview(root, api) {
       differences.append(element("h4", `${entry.path.join(" / ")} · ${entry.op}`), values(entry.before, entry.after, t));
     }
     if (report.diff.total > report.diff.items.length) differences.append(element("p", t.more));
-    result.append(evidence, differences, button(t.stage, async () => {
+    result.append(evidence, differences);
+    if (!api.registry || api.role === "author") result.append(button(t.stage, async () => {
       const id = await registry("source_stage", {observed: preview.observed, source: source.value.trim(),
         expected_activation: preview.data.activation, amends: amendment});
       amendment = null;
@@ -182,7 +192,7 @@ export function createSourceReview(root, api) {
           }));
         }
         if (queue.role === "author" && item.current) {
-          const reviewers = element("input", "", {type: "text"});
+          const reviewers = element("input", "", {type: "text", value: queue.reviewers?.join(", ") || ""});
           const quorum = element("input", "", {type: "number", min: "1", max: "20", value: "1"});
           const migration = element("input", "", {type: "text"});
           const notes = element("textarea", "", {rows: 2});
@@ -202,11 +212,38 @@ export function createSourceReview(root, api) {
             };
             const id = await registry("source_promote", args);
             await refresh();
-            status.textContent = `${t.done} ${id}`;
+            status.textContent = `${api.registry ? t.hostedDone : t.done} ${id}`;
           }));
         }
       }
+      if (api.registry) {
+        section.append(button(t.inspect, async () => {
+          amendment = null;
+          await compare(await registry("source_draft", {proposal: item.proposal}));
+        }));
+        if (item.candidate_review) candidateReview(section, item, t);
+      }
       list.append(section);
+    }
+  }
+
+  function candidateReview(section, item, t) {
+    const {reviewers, quorum, votes} = item.candidate_review;
+    section.append(element("p", `${t.quorum} · ${quorum}`));
+    for (const reviewer of reviewers) {
+      const state = {approve: t.approved, object: t.objected}[votes[reviewer]];
+      section.append(element("p", state ? `${reviewer} · ${state}` : reviewer));
+    }
+    if (queue.role === "reviewer" && item.current && reviewers.includes(queue.principal)) {
+      const reason = element("textarea", "", {rows: 2, maxLength: 2000});
+      section.append(field(t.reason, reason));
+      for (const [choice, label] of [["approve", t.approve], ["object", t.object]]) {
+        section.append(button(label, async () => {
+          await registry("source_candidate_review", {proposal: item.proposal, choice, reason: reason.value.trim()});
+          await refresh();
+          status.textContent = t.voteSaved;
+        }));
+      }
     }
   }
 
@@ -225,14 +262,15 @@ export function createSourceReview(root, api) {
       content.replaceChildren(element("p", t.setup));
       return;
     }
-    controls.replaceChildren(field(t.token, token), field(t.reference, source), field(t.file, upload),
+    controls.replaceChildren(...(api.registry ? [] : [field(t.token, token)]),
+      ...(!api.registry || api.role === "author" ? [field(t.reference, source)] : []), field(t.file, upload),
       button(t.compare, async () => {
         const selected = upload.files[0];
         if (!selected) { upload.focus(); throw new Error(t.file); }
-        if (selected.size > 8_000_000) throw new Error("The file exceeds the 8 MB limit.");
+        if (selected.size > (api.maxFileSize || 8_000_000)) throw new Error(t.fileLimit);
         if (!source.value.trim()) source.value = selected.name;
         const observed = /\.xlsx$/i.test(selected.name)
-          ? (await api.call("./api/import-workbook", selected, {type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})).model
+          ? await importWorkbook(selected)
           : JSON.parse(await selected.text());
         await compare(observed);
       }, "source-compare"), button(t.compareDraft, () => compare(api.getDraft()), "source-compare-draft"),
@@ -242,6 +280,11 @@ export function createSourceReview(root, api) {
     renderList();
   }
 
+  async function importWorkbook(file) {
+    if (api.importWorkbook) return api.importWorkbook(file);
+    return (await api.call("./api/import-workbook", file, {type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})).model;
+  }
+
   selector.addEventListener("change", () => { language = selector.value; render(); });
   token.addEventListener("input", () => {
     preview = queue = amendment = null;
@@ -249,7 +292,7 @@ export function createSourceReview(root, api) {
     renderPreview();
     renderList();
   });
-  root.replaceChildren(selector, content);
+  root.replaceChildren(...(api.registry ? [] : [selector]), content);
   render();
   return {invalidate() { preview = null; renderPreview(); }};
 }

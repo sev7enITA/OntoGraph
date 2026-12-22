@@ -40,7 +40,7 @@ if (!is_array($user) || empty($user['id'])) {
     if ($api) decisionError(401,'Sign in to Studio.');
     $locale = ($_GET['lang'] ?? '') === 'zh-Hans' ? 'zh-Hans' : 'en';
     $query = $locale === 'zh-Hans' ? ['lang' => $locale] : [];
-    if ($route === '' && ($case !== null || studioPersonalCase($workspace))) {
+    if ($route === '' && ($case !== null || $workspace === 'source-aurora-21' || studioPersonalCase($workspace))) {
         $query = ['lang' => $locale, 'journey' => $case ?? $workspace];
     }
     header('Location: /OntoGraph/login'.($query ? '?'.http_build_query($query) : ''),true,303);
@@ -52,7 +52,9 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-sr
 if (!$api) {
     if (!in_array($method,['GET','HEAD'],true)) decisionError(405,'Unsupported method.');
     $files = [''=>['index.html','text/html'],'decisions.js'=>['decisions.js','text/javascript'],
-              'case-review.js'=>['case-review.js','text/javascript'],'checklist.js'=>['checklist.js','text/javascript'],'assertions.js'=>['ontograph/web/assertions.js','text/javascript'],'style.css'=>['style.css','text/css']];
+              'case-review.js'=>['case-review.js','text/javascript'],'checklist.js'=>['checklist.js','text/javascript'],
+              'source-review.js'=>['ontograph/web/source-review.js','text/javascript'],
+              'assertions.js'=>['ontograph/web/assertions.js','text/javascript'],'style.css'=>['style.css','text/css']];
     if (!isset($files[$route])) decisionError(404,'Unknown resource.');
     [$file,$mime] = $files[$route];
     header('Content-Type: '.$mime.'; charset=utf-8');
@@ -60,7 +62,7 @@ if (!$api) {
     exit;
 }
 $operation = substr($route,4);
-if (!in_array($operation,['bootstrap','prepare','save','basis','impact','validate','checklist','checklist-save','checklist-run'],true)) decisionError(404,'Unknown operation.');
+if (!in_array($operation,['bootstrap','prepare','save','basis','impact','validate','checklist','checklist-save','checklist-run','source-review'],true)) decisionError(404,'Unknown operation.');
 $editable = decisionCanEdit($user);
 $payload = [];
 if (in_array($operation, ['bootstrap', 'checklist'], true)) {
@@ -79,7 +81,8 @@ if (in_array($operation, ['bootstrap', 'checklist'], true)) {
 $input = tmpfile();
 $output = tmpfile();
 if (!$input || !$output) decisionError(503,'Temporary storage unavailable.');
-fwrite($input,json_encode(['operation'=>$operation,'user'=>(string)$user['id'],'workspace'=>$workspace,'payload'=>$payload],JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION));
+fwrite($input,json_encode(['operation'=>$operation,'user'=>(string)$user['id'],'role'=>$user['role'] ?? '',
+                         'workspace'=>$workspace,'payload'=>$payload],JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION));
 rewind($input);
 $proc = proc_open(['/opt/alt/python311/bin/python3.11','-I',__DIR__.'/service.py'],
                   [0=>$input,1=>$output,2=>['file','/dev/null','a']], $pipes);

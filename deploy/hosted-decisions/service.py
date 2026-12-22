@@ -16,9 +16,12 @@ sys.path.insert(0, str(ROOT))
 from ontograph.model import Rejected, canonical, require, validate, weighted_impact
 from ontograph.studio import basis_for_request, parse_json
 import checklist
+import source_pilots
 
 
-def handle(operation, user, workspace, payload, database, seed, case_dir=None):
+def handle(operation, user, workspace, payload, database, seed, case_dir=None, portal_role="", source_dir=None):
+    if operation == "source-review":
+        return source_pilots.handle(source_dir, user, portal_role, workspace, payload)
     if operation == "basis":
         return basis_for_request(payload)
     if operation == "impact":
@@ -46,6 +49,10 @@ def handle(operation, user, workspace, payload, database, seed, case_dir=None):
                 db.execute("INSERT OR IGNORE INTO drafts VALUES(?,?,1,?)", (user, workspace, starter))
             row = db.execute("SELECT revision,model FROM drafts WHERE user_id=? AND workspace=?",
                              (user, workspace)).fetchone()
+            if not row and operation == "bootstrap" and workspace == "source-aurora-21" and source_dir:
+                pilot = source_pilots.baseline(source_dir, user, portal_role, workspace)
+                if pilot is not None:
+                    return {"revision": 0, "model": pilot}
             return {"revision": row[0], "model": json.loads(row[1])} if row else {
                 "revision": 0, "model": validate(json.loads((case or seed).read_text())), "starter": case is not None}
         revision = payload["revision"]
@@ -72,9 +79,15 @@ if __name__ == "__main__":
     resource.setrlimit(resource.RLIMIT_AS, (384 * 1024**2, 384 * 1024**2))
     try:
         request = parse_json(sys.stdin.buffer.read(5 * 1024**2 + 1))
-        output = handle(request["operation"], request["user"], request["workspace"], request["payload"],
-                        ROOT.parent / "decision-drafts.sqlite", ROOT / "finance-close.json", ROOT / "case-models")
+        operation, user, workspace, role = (request[key] for key in ("operation", "user", "workspace", "role"))
+        source_dir = ROOT.parent / "source-pilots"
+        output = handle(operation, user, workspace, request["payload"], ROOT.parent / "decision-drafts.sqlite",
+                        ROOT / "finance-close.json", ROOT / "case-models", role, source_dir)
+        if operation == "bootstrap":
+            output["source_review"] = source_pilots.bootstrap(source_dir, user, role, workspace)
         response = [200, output]
+    except source_pilots.Forbidden as exc:
+        response = [403, {"error": str(exc)}]
     except Conflict as exc:
         response = [409, {"error": str(exc)}]
     except (Rejected, ValueError, TypeError, KeyError, OverflowError, RecursionError) as exc:

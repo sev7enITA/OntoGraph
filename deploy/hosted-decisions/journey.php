@@ -17,7 +17,7 @@ function studioJourneyCase(string $workspace): ?string {
 
 function studioJourneyLoginResponse(string $html, mixed $case, mixed $locale): string {
     if (!is_string($case)) return $html;
-    if (studioPersonalCase($case)) {
+    if ($case === 'source-aurora-21' || studioPersonalCase($case)) {
         $workspace = $case;
     } elseif (studioJourneyCase('journey-' . $case) !== null) {
         $workspace = 'journey-' . $case;
