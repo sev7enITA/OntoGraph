@@ -154,6 +154,12 @@ class HostedSourcePilots(unittest.TestCase):
             library = json.loads((ROOT / "site/guide/personal-library.json").read_text())
             first = provision(root, aurora_key, aurora, users)
             second = provision(root, library_key, library, {"33": users["33"]})
+            operator_file = root / ".registry-operators" / (aurora_key + ".json")
+            self.assertEqual(operator_file.stat().st_mode & 0o777, 0o600)
+            from ontograph.store import Registry
+            office_token = json.loads(operator_file.read_text())["token"]
+            registry = Registry(root / (aurora_key + ".sqlite"))
+            registry.add_principal(office_token, "future-reviewer", "reviewer")
 
             def request(user, role, action, workspace=aurora_key, **arguments):
                 return service.handle("source-review", user, workspace, {"action": action, "arguments": arguments},

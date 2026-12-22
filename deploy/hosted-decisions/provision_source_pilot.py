@@ -13,6 +13,13 @@ from ontograph.store import Registry
 from source_pilots import PILOTS
 
 
+def store_private_json(path, data):
+    with NamedTemporaryFile(mode="w", dir=path.parent) as output:
+        json.dump(data, output)
+        output.flush()
+        os.link(output.name, path)
+
+
 def provision(directory, workspace, model, accounts):
     require(workspace in PILOTS, "Unknown source review pilot")
     validate(model)
@@ -33,6 +40,9 @@ def provision(directory, workspace, model, accounts):
     database.chmod(0o600)
     registry = Registry(database)
     admin = registry.initialize(model["domain"], "seed-admin")
+    custody = directory / ".registry-operators"
+    custody.mkdir(mode=0o700, exist_ok=True)
+    store_private_json(custody / (workspace + ".json"), {"token": admin})
     seed = {role: registry.add_principal(admin, "seed-" + role, role) for role in ("author", "reviewer", "publisher")}
     candidate = registry.propose(seed["author"], model, 0, ["seed-reviewer"], 1, "Synthetic pilot baseline")
     registry.review(seed["reviewer"], candidate, "approve", "Synthetic pilot approval")
@@ -42,10 +52,7 @@ def provision(directory, workspace, model, accounts):
     for role in ("author", "publisher"):
         registry.disable_principal(admin, "seed-" + role)
     # The seed approval must retain its active reviewer. Its secret is discarded.
-    with NamedTemporaryFile(mode="w", dir=directory) as output:
-        json.dump(members, output)
-        output.flush()
-        os.link(output.name, config)
+    store_private_json(config, members)
     return {"workspace": workspace, "activation": activation, "release": candidate}
 
 
