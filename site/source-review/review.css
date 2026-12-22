@@ -8,3 +8,9 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.source-review .role-captures {
+  display: grid;
+  gap: clamp(1.5rem, 3.5vw, 2.75rem);
+  max-width: 62rem;
+}
