@@ -1,8 +1,16 @@
-# BEAVER 和 BIRD-Interact 评估适配器
+# 基准评测与榜单
 
 [English](README-leaderboards.md) · 简体中文
 
 OnToGraPh 提供版本化的数据库模式和本体上下文。报告结果时，应另行注明 SQL 生成模型和实际推理配置。Mini-Dev 本地对照实验使用独立的评估协议。
+
+## DataAgentBench
+
+Qwen4-35B-A3B 使用版本化目录时的宏平均 Pass@1 为 27.12%（83/270），未使用目录时为 24.39%（79/270）。全部 270 次目录查询均已核验。Qwen2.5 7B 的早期结果分别为 0.56% 和 3.33%。两项提交均等待榜单审核。
+
+[完整双语报告](https://openontograph.org/zh/research/dataagentbench/) · [Qwen4 PR #183](https://github.com/ucbepic/DataAgentBench/pull/183) · [Qwen2.5 PR #182](https://github.com/ucbepic/DataAgentBench/pull/182)
+
+从版本库根目录运行 `python -m examples.sql_benchmark.dataagentbench`，可根据 540 组配对判定重新计算通过数、宏平均 Pass@1 和目录查询次数。每项实验的两个配置各有 270 次试验。原始答案和轨迹由报告提供，榜单团队负责审核。
 
 对 BIRD-Interact Full Query a-Interact，使用固定版本的公开 PostgreSQL 模式与列说明生成发布包。适配器在官方 ADK 中替换 `get_all_column_meanings` 的返回内容，沿用官方交互工具和预算。正式评估覆盖原始 410 道 Query 题。参考 SQL 和测试用例仅交给官方评估器与用户模拟器。
 

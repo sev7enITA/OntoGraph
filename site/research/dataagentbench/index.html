@@ -1,0 +1,67 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+     SPDX-License-Identifier: MIT -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101419">
+  <title>DataAgentBench results | OnToGraPh</title>
+  <meta name="description" content="Two matched DataAgentBench studies of OnToGraPh with Qwen2.5 7B and Qwen4-35B-A3B, including results, traces and leaderboard status.">
+  <link rel="canonical" href="https://openontograph.org/research/dataagentbench/">
+  <link rel="alternate" hreflang="en" href="https://openontograph.org/research/dataagentbench/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/research/dataagentbench/">
+  <link rel="alternate" hreflang="x-default" href="https://openontograph.org/research/dataagentbench/">
+  <link rel="icon" type="image/png" href="/assets/icon.png">
+  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="stylesheet" href="/assets/research.css?v=6">
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="research-head"><div class="wrap">
+    <a href="/"><img src="/assets/on-tograph-logo.png" alt="OnToGraPh" width="126" height="30"></a>
+    <nav><a href="/research/dataagentbench/" lang="en" hreflang="en" aria-current="page">English</a><a href="/zh/research/dataagentbench/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></nav>
+  </div></header>
+  <main class="wrap research-main" id="content">
+    <p><a href="/research/">Research and evidence</a></p>
+    <h1>DataAgentBench results</h1>
+    <p>Two paired runs compared the same model with and without the OnToGraPh catalog. Each run covered 54 questions across 12 datasets, with five repetitions per configuration. Together they account for 1,080 evaluated trials.</p>
+    <nav class="research-nav" aria-label="On this page"><a href="#scores">Scores</a><a href="#comparison">Leaderboard comparison</a><a href="#evidence">Answers and traces</a></nav>
+    <section id="scores">
+      <h2>Score by model</h2>
+      <div class="rank-container" role="region" aria-label="Author-run results using the DataAgentBench validators" tabindex="0"><table class="rank-table"><caption>Author-run results using the DataAgentBench validators</caption><thead><tr><th scope="col">Model</th><th scope="col">Without catalog</th><th scope="col">With catalog</th><th scope="col">Difference</th><th scope="col">Submission</th></tr></thead><tbody>
+<tr><th scope="row">Qwen2.5 7B</th><td>3.33% <small>6/270 passed</small></td><td>0.56% <small>1/270 passed</small></td><td>-2.78 pp</td><td><a href="https://github.com/ucbepic/DataAgentBench/pull/182">PR #182 · under review</a></td></tr>
+<tr><th scope="row">Qwen4-35B-A3B</th><td>24.39% <small>79/270 passed</small></td><td>27.12% <small>83/270 passed</small></td><td>+2.73 pp</td><td><a href="https://github.com/ucbepic/DataAgentBench/pull/183">PR #183 · under review</a></td></tr>
+</tbody></table></div>
+      <p>Macro Pass@1 averages each dataset’s per-question pass rate, giving each dataset equal weight. The counts show how many trials passed the benchmark validator.</p>
+      <div class="rank-container" role="region" aria-label="Paired outcomes across 270 trials per model" tabindex="0"><table class="rank-table"><caption>Paired outcomes across 270 trials per model</caption><thead><tr><th scope="col">Model</th><th scope="col">Catalog only</th><th scope="col">Baseline only</th><th scope="col">Both passed</th><th scope="col">Both failed</th><th scope="col">Verified lookups</th></tr></thead><tbody>
+<tr><th scope="row">Qwen2.5 7B</th><td>0</td><td>5</td><td>1</td><td>264</td><td>0</td></tr>
+<tr><th scope="row">Qwen4-35B-A3B</th><td>17</td><td>13</td><td>66</td><td>174</td><td>270</td></tr>
+</tbody></table></div>
+      <p>In the Qwen2.5 run, the catalog arm received initial excerpts and made zero additional catalog calls. Its SQL tools rejected 777 JSON-style inputs, compared with 313 in the baseline. This was the largest observed execution failure in that run.</p>
+      <p>In the Qwen4 run, both arms used the same model and tool budget. SQL and MongoDB had separate actions. The catalog arm chose its own lookup terms during schema inspection. All 270 lookups returned versioned definitions that the model received in its next request. The catalog arm took a median 321 seconds per trial, compared with 304 seconds for the baseline.</p>
+    </section>
+    <section id="comparison">
+      <h2>Where Qwen4 sits against published results</h2>
+      <p>On 22 December 2026, inserting both author-run configurations alongside the 66 published entries would place the catalog arm 65th of 68 and the baseline 66th of 68. These are estimated positions. The submitted results await review.</p>
+      <div class="rank-container" role="region" aria-label="Closest published peers around the Qwen4 catalog result" tabindex="0"><table class="rank-table"><caption>Closest published peers around the Qwen4 catalog result</caption><thead><tr><th scope="col">Published entry</th><th scope="col">Macro Pass@1</th><th scope="col">Gap vs. 27.12% (pp)</th></tr></thead><tbody>
+<tr><th scope="row">Kimi-K2 ReAct</th><td>29.25%</td><td>+2.13</td></tr>
+<tr><th scope="row">GPT-5.2 ReAct</th><td>29.91%</td><td>+2.79</td></tr>
+<tr><th scope="row">Oracle Forge (Team Cohere) + Gemini 2.0 Flash</th><td>16.71%</td><td>-10.41</td></tr>
+<tr><th scope="row">Gemini-2.5-Flash ReAct</th><td>10.49%</td><td>-16.63</td></tr>
+</tbody></table></div>
+      <p>Published agents can use different models, tools and hints. The two Qwen4 arms share the same setup and isolate the catalog comparison. <a href="https://ucbepic.github.io/DataAgentBench/">Official leaderboard</a></p>
+    </section>
+    <section id="evidence">
+      <h2>Answers, traces and results</h2>
+      <p><a href="/research/dataagentbench/results.json">Results and protocol (JSON)</a> · <a href="/research/dataagentbench/paired-outcomes.csv">540 matched pairs (CSV)</a> · <a href="https://github.com/sev7enITA/OntoGraph/blob/main/examples/sql_benchmark/README-leaderboards.md#dataagentbench">Offline verification</a></p>
+      <ul><li>Qwen2.5 7B · baseline · <a href="https://raw.githubusercontent.com/sev7enITA/DataAgentBench/fa137a7f3b1ecfb2a25652d8e246a29e7799a7c2/leaderboard_submissions/ontograph_qwen25_7b_baseline.json">270 answers (JSON)</a> · <a href="https://raw.githubusercontent.com/sev7enITA/DataAgentBench/fa137a7f3b1ecfb2a25652d8e246a29e7799a7c2/leaderboard_submissions/ontograph_qwen25_7b_baseline_traces.tar.gz">270 traces (TAR.GZ)</a></li><li>Qwen2.5 7B · catalog · <a href="https://raw.githubusercontent.com/sev7enITA/DataAgentBench/fa137a7f3b1ecfb2a25652d8e246a29e7799a7c2/leaderboard_submissions/ontograph_qwen25_7b_catalog.json">270 answers (JSON)</a> · <a href="https://raw.githubusercontent.com/sev7enITA/DataAgentBench/fa137a7f3b1ecfb2a25652d8e246a29e7799a7c2/leaderboard_submissions/ontograph_qwen25_7b_catalog_traces.tar.gz">270 traces (TAR.GZ)</a></li><li>Qwen4-35B-A3B · baseline · <a href="https://raw.githubusercontent.com/sev7enITA/DataAgentBench/7463ed9dfa5f29a54699a2ba9c39d19fa4d416dc/leaderboard_submissions/ontograph_qwen4_35b_a3b_baseline.json">270 answers (JSON)</a> · <a href="https://raw.githubusercontent.com/sev7enITA/DataAgentBench/7463ed9dfa5f29a54699a2ba9c39d19fa4d416dc/leaderboard_submissions/ontograph_qwen4_35b_a3b_baseline_traces.tar.gz">270 traces (TAR.GZ)</a></li><li>Qwen4-35B-A3B · catalog · <a href="https://raw.githubusercontent.com/sev7enITA/DataAgentBench/7463ed9dfa5f29a54699a2ba9c39d19fa4d416dc/leaderboard_submissions/ontograph_qwen4_35b_a3b_catalog.json">270 answers (JSON)</a> · <a href="https://raw.githubusercontent.com/sev7enITA/DataAgentBench/7463ed9dfa5f29a54699a2ba9c39d19fa4d416dc/leaderboard_submissions/ontograph_qwen4_35b_a3b_catalog_traces.tar.gz">270 traces (TAR.GZ)</a></li></ul>
+    </section>
+    <section id="bird-interact">
+      <h2>Related result on BIRD-Interact</h2>
+      <p>In the separately evaluated BIRD-Interact Full Query run, Phase 1 rose from 82/410 to 85/410 (20.73%). Phase 2 moved from 58/410 to 54/410. The author-run result is awaiting BIRD review.</p>
+      <p><a href="/research/deepseek-recovery/rerun-2026-12-21.json">BIRD rerun results (JSON)</a> · <a href="https://doi.org/10.5281/zenodo.25502499">Reproducibility record</a> · <a href="https://github.com/bird-bench/BIRD-Interact/issues/21">BIRD review thread</a></p>
+    </section>
+  </main>
+</body>
+</html>

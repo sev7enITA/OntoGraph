@@ -1,0 +1,46 @@
+{
+  "date": "2026-12-21",
+  "benchmark": "BIRD-Interact Full Query",
+  "mode": "a-Interact",
+  "budget": "Stress",
+  "tasks": 410,
+  "evaluation_status": "author_rerun_pending_bird_review",
+  "actor": {
+    "model": "deepseek/deepseek-v4-pro-0813",
+    "openrouter_route": "baidu/fp8"
+  },
+  "simulator": {
+    "model": "anthropic/claude-haiku-4.5",
+    "openrouter_route": "anthropic"
+  },
+  "prompt_version": "v2",
+  "verified_input_sha256": "fac8272198032fecebefd9d22202c9cf7db80b8d08fa83d944acd8daed0eddcd",
+  "catalog_sha256": "fd23d3d6941d9c6f2559f704d25bd23ea1cbc7c27b7d1e960da4554b1103ca8f",
+  "baseline": {
+    "date": "2026-12-05",
+    "phase1": 82,
+    "first_sql": 57,
+    "phase2": 58,
+    "median_episode_seconds": 260.607
+  },
+  "rerun": {
+    "ontograph_version": "0.3.0",
+    "source_commit": "5f668c46f4aee0d19cc0cf2c2194097fcdba8aba",
+    "phase1": 85,
+    "first_sql": 55,
+    "phase2": 54,
+    "median_episode_seconds": 250.204,
+    "verified_tool_actions": 3285,
+    "matched_provider_receipts": 2883,
+    "final_episode_cost_usd": "33.471919955072",
+    "all_recorded_attempts_cost_usd": "38.036976627072"
+  },
+  "paired_phase1": {
+    "both_passed": 62,
+    "gains": 23,
+    "losses": 20,
+    "both_failed": 305
+  },
+  "phase1_delta_percentage_points": 0.7317,
+  "database_setup_issue": "https://github.com/bird-bench/BIRD-Interact/issues/21"
+}

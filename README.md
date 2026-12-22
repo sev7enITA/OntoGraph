@@ -200,7 +200,9 @@ Open the exported `aurora.html` to inspect the observations. The verification wo
 
 Run the same model on 30 synthetic warehouse questions with schema alone, the current OnToGraPh glossary or a historical release. The evaluator compares results across three read-only SQLite snapshots and records gains and regressions per question. [SQLite glossary pilot](examples/sql_benchmark/README.md) · [简体中文](examples/sql_benchmark/README.zh-Hans.md)
 
-In our internal BIRD-Interact Full Query evaluation, the OnToGraPh adapter with DeepSeek V4 Pro and a Haiku 4.5 user simulator solved 82 of 410 Phase 1 tasks. The frozen source, per-task outcomes, comparison snapshot and manuscript are available for independent evaluation. [Reviewer guide](docs/BIRD-VALIDATION.md) · [Research results](https://openontograph.org/research/#deepseek-recovery)
+In the BIRD-Interact Full Query rerun, the OnToGraPh adapter with DeepSeek V4 Pro and a Haiku 4.5 user simulator solved 85 of 410 Phase 1 tasks, compared with 82 of 410 in the earlier evaluation. The frozen source, per-task outcomes, comparison snapshot and manuscript are available for independent evaluation. [Reviewer guide](docs/BIRD-VALIDATION.md) · [Research results](https://openontograph.org/research/#deepseek-recovery)
+
+On DataAgentBench, Qwen4-35B-A3B scored **27.12% macro Pass@1 with the catalog** and **24.39% without it**. Both configurations used the same model and tool budget. The separate Qwen2.5 7B comparison, all 1,080 traces, and submission status are linked in the [benchmark report](https://openontograph.org/research/dataagentbench/). The [offline verifier](examples/sql_benchmark/README-leaderboards.md#dataagentbench) recomputes the published aggregates from the paired verdicts.
 
 ## What the pilot demonstrated
 
