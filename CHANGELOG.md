@@ -12,7 +12,7 @@ Authenticated Studio screenshots by pilot and role
 - [Aurora 21](https://openontograph.org/source-review/#aurora-online) · [Viewer](https://openontograph.org/source-review/images/online/aurora-viewer.webp) · [Editor](https://openontograph.org/source-review/images/online/aurora-editor.webp) · [Assigned reviewer](https://openontograph.org/source-review/images/online/aurora-reviewer.webp)
 - [Personal Library](https://openontograph.org/source-review/#library-online) · [Viewer](https://openontograph.org/source-review/images/online/library-viewer.webp) · [Editor](https://openontograph.org/source-review/images/online/library-editor.webp) · [Assigned reviewer](https://openontograph.org/source-review/images/online/library-reviewer.webp)
 
-The signed engine release is pending.
+Version 0.3.1 starts a new OpenPGP release key. Use the version-specific public key and fingerprint in the [release verification guide](docs/RELEASE-VERIFICATION.md).
 
 [Studio guide](docs/SOURCE-REVIEW.md) · [简体中文](docs/SOURCE-REVIEW.zh-Hans.md) · [Synthetic pilots](https://openontograph.org/source-review/)
 
