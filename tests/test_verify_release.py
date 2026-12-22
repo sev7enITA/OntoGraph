@@ -15,23 +15,21 @@ class PublishedReleaseTests(unittest.TestCase):
     def test_badge_uses_the_annotated_tag_object(self):
         tag_sha = "a" * 40
         commit_sha = "b" * 40
-        with (
-            patch.object(
-                verify_release,
-                "github_api",
-                side_effect=[
-                    {"ref": "refs/tags/v0.3.1", "object": {"type": "tag", "sha": tag_sha}},
-                    {
-                        "tag": "v0.3.1",
-                        "sha": tag_sha,
-                        "object": {"type": "commit", "sha": commit_sha},
-                        "verification": {"verified": True, "reason": "valid"},
-                    },
-                ],
-            ) as api,
-            patch("builtins.print"),
-        ):
-            self.assertEqual(verify_release.github_verified_tag("v0.3.1"), (tag_sha, commit_sha))
+        verification = {"verified": True, "reason": "valid"}
+        with patch.object(
+            verify_release,
+            "github_api",
+            side_effect=[
+                {"ref": "refs/tags/v0.3.1", "object": {"type": "tag", "sha": tag_sha}},
+                {
+                    "tag": "v0.3.1",
+                    "sha": tag_sha,
+                    "object": {"type": "commit", "sha": commit_sha},
+                    "verification": verification,
+                },
+            ],
+        ) as api:
+            self.assertEqual(verify_release.github_tag("v0.3.1"), (tag_sha, commit_sha, verification))
         self.assertEqual(
             [call.args[0] for call in api.call_args_list],
             [
@@ -41,24 +39,10 @@ class PublishedReleaseTests(unittest.TestCase):
         )
 
     def test_badge_rejects_bad_email(self):
-        tag_sha = "a" * 40
-        with (
-            patch.object(
-                verify_release,
-                "github_api",
-                side_effect=[
-                    {"ref": "refs/tags/v0.3.1", "object": {"type": "tag", "sha": tag_sha}},
-                    {
-                        "tag": "v0.3.1",
-                        "sha": tag_sha,
-                        "object": {"type": "commit", "sha": "b" * 40},
-                        "verification": {"verified": False, "reason": "bad_email"},
-                    },
-                ],
-            ),
-            self.assertRaisesRegex(verify_release.VerificationError, "bad_email"),
-        ):
-            verify_release.github_verified_tag("v0.3.1")
+        with self.assertRaisesRegex(verify_release.VerificationError, "bad_email"):
+            verify_release.verify_github_badge(
+                "v0.3.1", "a" * 40, {"verified": False, "reason": "bad_email"}
+            )
 
     def test_badge_rejects_lightweight_tag(self):
         with (
@@ -72,7 +56,7 @@ class PublishedReleaseTests(unittest.TestCase):
             ) as api,
             self.assertRaisesRegex(verify_release.VerificationError, "annotated tag"),
         ):
-            verify_release.github_verified_tag("v0.3.1")
+            verify_release.github_tag("v0.3.1")
         api.assert_called_once_with("git/ref/tags/v0.3.1")
 
     def test_signature_rejects_a_different_signer(self):

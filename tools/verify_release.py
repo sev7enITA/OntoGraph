@@ -99,7 +99,7 @@ def github_api(endpoint):
         return json.load(response)
 
 
-def github_verified_tag(tag):
+def github_tag(tag):
     reference = github_api(f"git/ref/tags/{tag}")
     obj = reference["object"]
     if reference["ref"] != f"refs/tags/{tag}" or obj["type"] != "tag":
@@ -114,13 +114,15 @@ def github_verified_tag(tag):
         or annotated_tag["object"]["type"] != "commit"
     ):
         raise VerificationError(f"GitHub returned an unexpected tag object for {tag}")
-    verification = annotated_tag["verification"]
+    return sha, annotated_tag["object"]["sha"], annotated_tag["verification"]
+
+
+def verify_github_badge(tag, sha, verification):
     if verification["verified"] is not True or verification["reason"] != "valid":
         raise VerificationError(
             f"GitHub tag {tag} is missing the Verified status ({verification['reason']})"
         )
     print(f"GitHub tag {tag}: Verified ({sha})", flush=True)
-    return sha, annotated_tag["object"]["sha"]
 
 
 def download(url, destination):
@@ -188,8 +190,9 @@ def verify_kit(directory, archive, members, packages, key, fingerprint, gpg):
     unpacked.mkdir()
     with ZipFile(directory / archive) as kit:
         entries = kit.namelist()
-        if len(entries) != len(members) or set(entries) != set(members):
-            raise VerificationError(f"{archive} has missing, duplicate or unexpected entries")
+        # Older kits can also include a README. Extract only the expected components.
+        if len(entries) != len(set(entries)) or not set(members).issubset(entries):
+            raise VerificationError(f"{archive} has missing or duplicate entries")
         for name in members:
             with kit.open(name) as source, (unpacked / name).open("wb") as target:
                 shutil.copyfileobj(source, target)
@@ -209,7 +212,7 @@ def verify_published_release(tag, directory, key, fingerprint, home, gpg):
     archive = f"OnToGraPh-engine-{tag}.zip"
     mirror_files = (archive, archive + ".asc")
 
-    tag_sha, commit = github_verified_tag(tag)
+    tag_sha, commit, verification = github_tag(tag)
     release = github_api(f"releases/tags/{tag}")
     if release["tag_name"] != tag or release["draft"] or not release["published_at"]:
         raise VerificationError(f"GitHub release {tag} must be published")
@@ -229,7 +232,7 @@ def verify_published_release(tag, directory, key, fingerprint, home, gpg):
     )
     fetched, _ = run("git", "-C", str(repo), "rev-parse", "--verify", ref)
     if fetched.strip() != tag_sha:
-        raise VerificationError(f"Fetched tag {tag} differs from the GitHub Verified tag")
+        raise VerificationError(f"Fetched tag {tag} differs from the GitHub tag object")
     verify_tag(repo, tag, commit, home, fingerprint)
 
     github_kit = directory / "github"
@@ -260,6 +263,7 @@ def verify_published_release(tag, directory, key, fingerprint, home, gpg):
     print(
         "GitHub and SourceForge: signed ZIP and detached signature are byte-for-byte identical", flush=True
     )
+    verify_github_badge(tag, tag_sha, verification)
 
 
 def main():
