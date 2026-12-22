@@ -2,6 +2,22 @@
 
 The release includes a wheel, a source archive, detached OpenPGP signatures for both files, and a signed SHA-256 manifest. The same signed files are carried in the SourceForge distribution archive. GitHub Actions also provides provenance tying each package to the tested `main` commit.
 
+## Check the live GitHub and SourceForge distributions
+
+Run the read-only verifier from the canonical repository checkout. It requires Python 3.10 or later, Git, GnuPG and curl.
+
+```sh
+python3 -m tools.verify_release published v0.3.1
+```
+
+The verifier requires GitHub to mark the annotated tag itself as `Verified` and independently checks its OpenPGP signature against the pinned fingerprint. It downloads the two public kits, verifies the ZIP and package signatures and both SHA-256 checksums, and compares the ZIP and its detached signature byte for byte. It exits with an error if any check fails.
+
+The [Verify published kits workflow](https://github.com/sev7enITA/OntoGraph/actions/workflows/verify-published-kits.yml) runs when a GitHub engine release is published. To check a release again, use **Run workflow** on `main` and enter its exact tag. Before tagging a new version, add its public key and fingerprint to the allowlist in [the verifier](../tools/verify_release.py).
+
+### 自动验证已发布的软件包
+
+在官方仓库的检出目录中执行上述命令，需要 Python 3.10 或更高版本、Git、GnuPG 和 curl。脚本检查 GitHub 的已验证标签状态，使用预设公钥核验标签和软件包的 OpenPGP 签名，并对照签名清单检查 SHA-256 校验和。GitHub 与 SourceForge 的 ZIP 文件及其分离签名须逐字节一致。发布引擎版本时会自动运行此检查，也可在 GitHub Actions 中输入标签重新运行。
+
 ## Verify the signing identity
 
 Get the public key for the package version from the canonical repository. Each listed release uses the public key in its row. The signing key changed for 0.3.1 after the previous key became unavailable for new signatures. The original signed tags, artifacts and public keys for 0.1.0 and 0.2.0 continue to verify independently.
