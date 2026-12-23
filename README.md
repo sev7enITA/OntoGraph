@@ -202,7 +202,9 @@ Run the same model on 30 synthetic warehouse questions with schema alone, the cu
 
 In the BIRD-Interact Full Query rerun, the OnToGraPh adapter with DeepSeek V4 Pro and a Haiku 4.5 user simulator solved 85 of 410 Phase 1 tasks, compared with 82 of 410 in the earlier evaluation. The frozen source, per-task outcomes, comparison snapshot and manuscript are available for independent evaluation. [Reviewer guide](docs/BIRD-VALIDATION.md) · [Research results](https://openontograph.org/research/#deepseek-recovery)
 
-On DataAgentBench, Qwen4-35B-A3B scored **27.12% macro Pass@1 with the catalog** and **24.39% without it**. Both configurations used the same model and tool budget. The separate Qwen2.5 7B comparison, all 1,080 traces, and submission status are linked in the [benchmark report](https://openontograph.org/research/dataagentbench/). The [offline verifier](examples/sql_benchmark/README-leaderboards.md#dataagentbench) recomputes the published aggregates from the paired verdicts.
+DataAgentBench published four official OnToGraPh results. In the 23 December 2026 snapshot of 75 entries, Qwen4-35B-A3B ranked **70th at 27.12%** macro Pass@1 with the catalog and **71st at 24.39%** without it. Qwen2.5 7B ranked **74th at 3.33%** without the catalog and **75th at 0.56%** with it. The [benchmark report](https://openontograph.org/research/dataagentbench/) links all 1,080 traces and the [offline verifier](examples/sql_benchmark/README-leaderboards.md#dataagentbench).
+
+[Official leaderboard](https://ucbepic.github.io/DataAgentBench/) · [Qwen4 maintainer confirmation](https://github.com/ucbepic/DataAgentBench/pull/183#issuecomment-7980487384) · [Qwen2.5 maintainer confirmation](https://github.com/ucbepic/DataAgentBench/pull/182#issuecomment-7980296555)
 
 ## What the pilot demonstrated
 

@@ -28,29 +28,31 @@
     <p>两轮配对测试分别比较了同一模型使用和不使用 OnToGraPh 目录时的表现。每轮覆盖 12 个数据集的 54 道题，每种配置重复五次，共评测 1,080 次。</p>
     <nav class="research-nav" aria-label="本页目录"><a href="#scores">分数</a><a href="#comparison">榜单对照</a><a href="#evidence">答案与轨迹</a></nav>
     <section id="scores">
-      <h2>各模型的评测分数</h2>
-      <div class="rank-container" role="region" aria-label="作者使用 DataAgentBench 官方验证器所得结果" tabindex="0"><table class="rank-table"><caption>作者使用 DataAgentBench 官方验证器所得结果</caption><thead><tr><th scope="col">模型</th><th scope="col">无目录</th><th scope="col">使用目录</th><th scope="col">差值</th><th scope="col">提交状态</th></tr></thead><tbody>
-<tr><th scope="row">Qwen2.5 7B</th><td>3.33% <small>6/270 通过</small></td><td>0.56% <small>1/270 通过</small></td><td>-2.78 个百分点</td><td><a href="https://github.com/ucbepic/DataAgentBench/pull/182">PR #182 · 等待审核</a></td></tr>
-<tr><th scope="row">Qwen4-35B-A3B</th><td>24.39% <small>79/270 通过</small></td><td>27.12% <small>83/270 通过</small></td><td>+2.73 个百分点</td><td><a href="https://github.com/ucbepic/DataAgentBench/pull/183">PR #183 · 等待审核</a></td></tr>
+      <h2>官方分数与名次</h2>
+      <div class="rank-container" role="region" aria-label="DataAgentBench 官方榜单结果" tabindex="0"><table class="rank-table"><caption>DataAgentBench 官方榜单结果</caption><thead><tr><th scope="col">模型</th><th scope="col">无目录</th><th scope="col">使用目录</th><th scope="col">差值</th><th scope="col">发布确认</th></tr></thead><tbody>
+<tr><th scope="row">Qwen2.5 7B</th><td>3.33% <small>第 74 名 · 6/270 通过</small></td><td>0.56% <small>第 75 名 · 1/270 通过</small></td><td>-2.78 个百分点</td><td><a href="https://github.com/ucbepic/DataAgentBench/pull/182#issuecomment-7980296555">维护者确认</a></td></tr>
+<tr><th scope="row">Qwen4-35B-A3B</th><td>24.39% <small>第 71 名 · 79/270 通过</small></td><td>27.12% <small>第 70 名 · 83/270 通过</small></td><td>+2.73 个百分点</td><td><a href="https://github.com/ucbepic/DataAgentBench/pull/183#issuecomment-7980487384">维护者确认</a></td></tr>
 </tbody></table></div>
       <p>宏平均 Pass@1 先计算每个数据集内的逐题通过率，再对各数据集等权平均。计数表示通过验证器的试验次数。</p>
+      <p>名次来自 2026 年 12 月 23 日的榜单快照，共 75 条结果。 <a href="https://ucbepic.github.io/DataAgentBench/">官方榜单</a> · <a href="https://ucbepic.github.io/DataAgentBench/data/leaderboards.json">官方榜单数据</a></p>
       <div class="rank-container" role="region" aria-label="每个模型的 270 组配对结果" tabindex="0"><table class="rank-table"><caption>每个模型的 270 组配对结果</caption><thead><tr><th scope="col">模型</th><th scope="col">仅目录通过</th><th scope="col">仅基线通过</th><th scope="col">两者通过</th><th scope="col">两者失败</th><th scope="col">已核验的目录查询</th></tr></thead><tbody>
 <tr><th scope="row">Qwen2.5 7B</th><td>0</td><td>5</td><td>1</td><td>264</td><td>0</td></tr>
 <tr><th scope="row">Qwen4-35B-A3B</th><td>17</td><td>13</td><td>66</td><td>174</td><td>270</td></tr>
 </tbody></table></div>
       <p>在 Qwen2.5 测试中，目录组收到初始摘录，未继续调用目录。SQL 工具拒绝了该组 777 次 JSON 格式的输入，基线组为 313 次。这是该轮中最常见的执行失败。</p>
-      <p>在 Qwen4 测试中，两组使用相同模型和工具次数预算。SQL 与 MongoDB 使用各自的操作。目录组在检查数据库结构时自行选择检索词。全部 270 次查询均返回了带版本的定义，并送入模型的下一次请求。目录组试验耗时中位数为 321 秒，基线组为 304 秒。</p>
+      <p>在 Qwen4 测试中，两组使用相同模型和工具次数预算。SQL 与 MongoDB 使用各自的操作。目录组的首个操作必须查询目录，检索词由模型选择。全部 270 次查询均返回了带版本的定义，并送入模型的下一次请求。目录组试验耗时中位数为 321 秒，基线组为 304 秒。</p>
     </section>
     <section id="comparison">
-      <h2>Qwen4 与榜单公开结果的对照</h2>
-      <p>按 2026 年 12 月 22 日的 66 条公开结果估算，将两种配置同时纳入后，目录组为第 65 名，基线组为第 66 名，共 68 条。此为估算名次，两项提交均在等待审核。</p>
-      <div class="rank-container" role="region" aria-label="与 Qwen4 目录组最接近的公开参照" tabindex="0"><table class="rank-table"><caption>与 Qwen4 目录组最接近的公开参照</caption><thead><tr><th scope="col">公开条目</th><th scope="col">Macro Pass@1</th><th scope="col">较 27.12% 的差值（百分点）</th></tr></thead><tbody>
-<tr><th scope="row">Kimi-K2 ReAct</th><td>29.25%</td><td>+2.13</td></tr>
-<tr><th scope="row">GPT-5.2 ReAct</th><td>29.91%</td><td>+2.79</td></tr>
-<tr><th scope="row">Oracle Forge (Team Cohere) + Gemini 2.0 Flash</th><td>16.71%</td><td>-10.41</td></tr>
-<tr><th scope="row">Gemini-2.5-Flash ReAct</th><td>10.49%</td><td>-16.63</td></tr>
+      <h2>Qwen4 在官方榜单中的相邻条目</h2>
+      <div class="rank-container" role="region" aria-label="Qwen4 在官方榜单中的相邻条目" tabindex="0"><table class="rank-table"><caption>Qwen4 在官方榜单中的相邻条目</caption><thead><tr><th scope="col">名次</th><th scope="col">条目</th><th scope="col">宏平均 Pass@1</th><th scope="col">较 Qwen4 目录组的差值（百分点）</th></tr></thead><tbody>
+<tr><td>68</td><th scope="row">GPT-5.2 ReAct</th><td>29.91%</td><td>+2.79</td></tr>
+<tr><td>69</td><th scope="row">Kimi-K2 ReAct</th><td>29.25%</td><td>+2.13</td></tr>
+<tr><td>70</td><th scope="row"><strong>OnToGraPh with catalog (Qwen4-35B-A3B)</strong></th><td>27.12%</td><td>0.00</td></tr>
+<tr><td>71</td><th scope="row"><strong>OnToGraPh baseline (Qwen4-35B-A3B)</strong></th><td>24.39%</td><td>-2.73</td></tr>
+<tr><td>72</td><th scope="row">Oracle Forge (Team Cohere) + Gemini 2.0 Flash</th><td>16.71%</td><td>-10.41</td></tr>
+<tr><td>73</td><th scope="row">Gemini-2.5-Flash ReAct</th><td>10.49%</td><td>-16.63</td></tr>
 </tbody></table></div>
-      <p>榜单上的智能体可能使用不同模型、工具和提示。两组 Qwen4 使用相同设置，可直接比较目录的影响。 <a href="https://ucbepic.github.io/DataAgentBench/">官方榜单</a></p>
+      <p>榜单上的智能体可能使用不同模型、工具和提示。两组 Qwen4 使用相同模型和操作预算。</p>
     </section>
     <section id="evidence">
       <h2>答案、轨迹与结果</h2>

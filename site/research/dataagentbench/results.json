@@ -16,7 +16,7 @@
       "model": "Qwen2.5 7B",
       "pull_request": "https://github.com/ucbepic/DataAgentBench/pull/182",
       "submission_commit": "fa137a7f3b1ecfb2a25652d8e246a29e7799a7c2",
-      "publication_status": "open_submission_awaiting_benchmark_review",
+      "publication_status": "published_on_official_leaderboard",
       "configuration": {
         "benchmark_revision": "bf0751f801daf90ccf8bcc2b7910313a5e66e4f6",
         "catalog_engine": "5f668c46f4aee0d19cc0cf2c2194097fcdba8aba",
@@ -111,7 +111,9 @@
           "traces": {
             "url": "https://raw.githubusercontent.com/sev7enITA/DataAgentBench/fa137a7f3b1ecfb2a25652d8e246a29e7799a7c2/leaderboard_submissions/ontograph_qwen25_7b_baseline_traces.tar.gz",
             "sha256": "f317d8ba7f6f9c6b910d5e6b4f2a4891875cd41d2810e55f3073ae79627fb235"
-          }
+          },
+          "official_rank": 74,
+          "official_macro_pass_at_1": 0.0333
         },
         "catalog": {
           "passed": 1,
@@ -125,7 +127,9 @@
           "traces": {
             "url": "https://raw.githubusercontent.com/sev7enITA/DataAgentBench/fa137a7f3b1ecfb2a25652d8e246a29e7799a7c2/leaderboard_submissions/ontograph_qwen25_7b_catalog_traces.tar.gz",
             "sha256": "b0e5446c3282042a145eba076fcb6d8d9b675b43d52ea8af82588bcc4c1d989a"
-          }
+          },
+          "official_rank": 75,
+          "official_macro_pass_at_1": 0.0056
         }
       },
       "verified_runtime_catalog_lookups": 0,
@@ -134,14 +138,15 @@
         "baseline_only": 5,
         "both_passed": 1,
         "both_failed": 264
-      }
+      },
+      "maintainer_confirmation": "https://github.com/ucbepic/DataAgentBench/pull/182#issuecomment-7980296555"
     },
     {
       "id": "qwen4-35b-a3b",
       "model": "Qwen4-35B-A3B",
       "pull_request": "https://github.com/ucbepic/DataAgentBench/pull/183",
       "submission_commit": "7463ed9dfa5f29a54699a2ba9c39d19fa4d416dc",
-      "publication_status": "open_submission_awaiting_benchmark_review",
+      "publication_status": "published_on_official_leaderboard",
       "configuration": {
         "benchmark_revision": "bf0751f801daf90ccf8bcc2b7910313a5e66e4f6",
         "catalog_engine": "5f668c46f4aee0d19cc0cf2c2194097fcdba8aba",
@@ -250,7 +255,9 @@
           "traces": {
             "url": "https://raw.githubusercontent.com/sev7enITA/DataAgentBench/7463ed9dfa5f29a54699a2ba9c39d19fa4d416dc/leaderboard_submissions/ontograph_qwen4_35b_a3b_baseline_traces.tar.gz",
             "sha256": "58e618e059996aba0d567a8b0ae265e7ff92e88ffef06b5c7a4d2f9b19b9b040"
-          }
+          },
+          "official_rank": 71,
+          "official_macro_pass_at_1": 0.2439
         },
         "catalog": {
           "passed": 83,
@@ -269,7 +276,9 @@
           "traces": {
             "url": "https://raw.githubusercontent.com/sev7enITA/DataAgentBench/7463ed9dfa5f29a54699a2ba9c39d19fa4d416dc/leaderboard_submissions/ontograph_qwen4_35b_a3b_catalog_traces.tar.gz",
             "sha256": "70f943e5bd4590d3f34bdbd060ecd83d9e5a8fef5af5b63fb50b5ce1839718af"
-          }
+          },
+          "official_rank": 70,
+          "official_macro_pass_at_1": 0.2712
         }
       },
       "verified_runtime_catalog_lookups": 270,
@@ -278,196 +287,10 @@
         "baseline_only": 13,
         "both_passed": 66,
         "both_failed": 174
-      }
+      },
+      "maintainer_confirmation": "https://github.com/ucbepic/DataAgentBench/pull/183#issuecomment-7980487384"
     }
   ],
-  "qwen4_leaderboard_comparison": {
-    "kind": "estimated placements against a published snapshot; scores are local",
-    "official_data": "https://ucbepic.github.io/DataAgentBench/data/leaderboards.json",
-    "retrieved_at": "2026-12-22T16:43:09.643961+00:00",
-    "official_data_updated_at": "2026-12-08",
-    "published_ontograph_entries": [],
-    "rankings": {
-      "baseline": {
-        "macro_pass_at_1": 0.24387973137973137,
-        "all_published_entries": {
-          "estimated_rank": 65,
-          "compared_entries": 66,
-          "above": [
-            {
-              "agent": "GPT-5.2 ReAct",
-              "published_rank": 63,
-              "macro_pass_at_1": 0.2991,
-              "percentage_point_gap": 5.52,
-              "prompt_group": "general-purpose",
-              "pr_url": null
-            },
-            {
-              "agent": "Kimi-K2 ReAct",
-              "published_rank": 64,
-              "macro_pass_at_1": 0.2925,
-              "percentage_point_gap": 4.86,
-              "prompt_group": "general-purpose",
-              "pr_url": null
-            }
-          ],
-          "below": [
-            {
-              "agent": "Oracle Forge (Team Cohere) + Gemini 2.0 Flash",
-              "published_rank": 65,
-              "macro_pass_at_1": 0.1671,
-              "percentage_point_gap": -7.68,
-              "prompt_group": "general-purpose",
-              "pr_url": "https://github.com/ucbepic/DataAgentBench/pull/38"
-            },
-            {
-              "agent": "Gemini-2.5-Flash ReAct",
-              "published_rank": 66,
-              "macro_pass_at_1": 0.1049,
-              "percentage_point_gap": -13.9,
-              "prompt_group": "general-purpose",
-              "pr_url": null
-            }
-          ],
-          "tied": [],
-          "joint_estimated_rank": 66,
-          "joint_total_entries": 68
-        },
-        "default_general_purpose_view": {
-          "estimated_rank": 36,
-          "compared_entries": 37,
-          "above": [
-            {
-              "agent": "GPT-5.2 ReAct",
-              "published_rank": 63,
-              "macro_pass_at_1": 0.2991,
-              "percentage_point_gap": 5.52,
-              "prompt_group": "general-purpose",
-              "pr_url": null
-            },
-            {
-              "agent": "Kimi-K2 ReAct",
-              "published_rank": 64,
-              "macro_pass_at_1": 0.2925,
-              "percentage_point_gap": 4.86,
-              "prompt_group": "general-purpose",
-              "pr_url": null
-            }
-          ],
-          "below": [
-            {
-              "agent": "Oracle Forge (Team Cohere) + Gemini 2.0 Flash",
-              "published_rank": 65,
-              "macro_pass_at_1": 0.1671,
-              "percentage_point_gap": -7.68,
-              "prompt_group": "general-purpose",
-              "pr_url": "https://github.com/ucbepic/DataAgentBench/pull/38"
-            },
-            {
-              "agent": "Gemini-2.5-Flash ReAct",
-              "published_rank": 66,
-              "macro_pass_at_1": 0.1049,
-              "percentage_point_gap": -13.9,
-              "prompt_group": "general-purpose",
-              "pr_url": null
-            }
-          ],
-          "tied": [],
-          "joint_estimated_rank": 37,
-          "joint_total_entries": 39
-        }
-      },
-      "catalog": {
-        "macro_pass_at_1": 0.2711691086691087,
-        "all_published_entries": {
-          "estimated_rank": 65,
-          "compared_entries": 66,
-          "above": [
-            {
-              "agent": "GPT-5.2 ReAct",
-              "published_rank": 63,
-              "macro_pass_at_1": 0.2991,
-              "percentage_point_gap": 2.79,
-              "prompt_group": "general-purpose",
-              "pr_url": null
-            },
-            {
-              "agent": "Kimi-K2 ReAct",
-              "published_rank": 64,
-              "macro_pass_at_1": 0.2925,
-              "percentage_point_gap": 2.13,
-              "prompt_group": "general-purpose",
-              "pr_url": null
-            }
-          ],
-          "below": [
-            {
-              "agent": "Oracle Forge (Team Cohere) + Gemini 2.0 Flash",
-              "published_rank": 65,
-              "macro_pass_at_1": 0.1671,
-              "percentage_point_gap": -10.41,
-              "prompt_group": "general-purpose",
-              "pr_url": "https://github.com/ucbepic/DataAgentBench/pull/38"
-            },
-            {
-              "agent": "Gemini-2.5-Flash ReAct",
-              "published_rank": 66,
-              "macro_pass_at_1": 0.1049,
-              "percentage_point_gap": -16.63,
-              "prompt_group": "general-purpose",
-              "pr_url": null
-            }
-          ],
-          "tied": [],
-          "joint_estimated_rank": 65,
-          "joint_total_entries": 68
-        },
-        "default_general_purpose_view": {
-          "estimated_rank": 36,
-          "compared_entries": 37,
-          "above": [
-            {
-              "agent": "GPT-5.2 ReAct",
-              "published_rank": 63,
-              "macro_pass_at_1": 0.2991,
-              "percentage_point_gap": 2.79,
-              "prompt_group": "general-purpose",
-              "pr_url": null
-            },
-            {
-              "agent": "Kimi-K2 ReAct",
-              "published_rank": 64,
-              "macro_pass_at_1": 0.2925,
-              "percentage_point_gap": 2.13,
-              "prompt_group": "general-purpose",
-              "pr_url": null
-            }
-          ],
-          "below": [
-            {
-              "agent": "Oracle Forge (Team Cohere) + Gemini 2.0 Flash",
-              "published_rank": 65,
-              "macro_pass_at_1": 0.1671,
-              "percentage_point_gap": -10.41,
-              "prompt_group": "general-purpose",
-              "pr_url": "https://github.com/ucbepic/DataAgentBench/pull/38"
-            },
-            {
-              "agent": "Gemini-2.5-Flash ReAct",
-              "published_rank": 66,
-              "macro_pass_at_1": 0.1049,
-              "percentage_point_gap": -16.63,
-              "prompt_group": "general-purpose",
-              "pr_url": null
-            }
-          ],
-          "tied": [],
-          "joint_estimated_rank": 36,
-          "joint_total_entries": 39
-        }
-      }
-    }
-  },
   "bird_interact_context": {
     "phase_1_tasks": 410,
     "prior_correct": 82,
@@ -475,5 +298,11 @@
     "status": "author_rerun_pending_bird_review",
     "issue": "https://github.com/bird-bench/BIRD-Interact/issues/21",
     "doi": "https://doi.org/10.5281/zenodo.25502499"
+  },
+  "official_leaderboard": {
+    "url": "https://ucbepic.github.io/DataAgentBench/",
+    "data_url": "https://ucbepic.github.io/DataAgentBench/data/leaderboards.json",
+    "snapshot_date": "2026-12-23",
+    "total_entries": 75
   }
 }

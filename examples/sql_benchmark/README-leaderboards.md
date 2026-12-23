@@ -6,9 +6,16 @@ OnToGraPh is the versioned schema and ontology context layer. Specify the SQL ge
 
 ## DataAgentBench
 
-The Qwen4-35B-A3B run scored 27.12% macro Pass@1 (83/270) with the versioned catalog and 24.39% (79/270) without it. All 270 catalog lookups were verified in the traces. The separate Qwen2.5 7B study scored 0.56% with the catalog and 3.33% without it. Both submissions await leaderboard review.
+Official positions below use the 23 December 2026 overall leaderboard snapshot of 75 entries.
 
-[Full report and traces](https://openontograph.org/research/dataagentbench/) · [Qwen4 PR #183](https://github.com/ucbepic/DataAgentBench/pull/183) · [Qwen2.5 PR #182](https://github.com/ucbepic/DataAgentBench/pull/182)
+| Model | Configuration | Overall rank | Macro Pass@1 | Passing trials |
+| --- | --- | ---: | ---: | ---: |
+| Qwen4-35B-A3B | With catalog | 70 | 27.12% | 83/270 |
+| Qwen4-35B-A3B | Without catalog | 71 | 24.39% | 79/270 |
+| Qwen2.5 7B | Without catalog | 74 | 3.33% | 6/270 |
+| Qwen2.5 7B | With catalog | 75 | 0.56% | 1/270 |
+
+[Full report and traces](https://openontograph.org/research/dataagentbench/) · [Official leaderboard](https://ucbepic.github.io/DataAgentBench/) · [Qwen4 maintainer confirmation](https://github.com/ucbepic/DataAgentBench/pull/183#issuecomment-7980487384) · [Qwen2.5 maintainer confirmation](https://github.com/ucbepic/DataAgentBench/pull/182#issuecomment-7980296555)
 
 From the repository root, recompute the pass counts, macro Pass@1, paired outcomes and lookup coverage from the 540 matched pairs. Each arm has 270 trials per experiment. The report links to the submitted answers and traces.
 
