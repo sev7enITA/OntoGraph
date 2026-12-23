@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-22",
+  "updated": "2026-12-23",
   "type": "local research",
   "versioned_definition_pilot": {
     "dataset": "30 authored synthetic questions",
@@ -1593,7 +1593,7 @@
     }
   },
   "dataagentbench": {
-    "type": "author-evaluated, submitted for official review",
+    "type": "official DataAgentBench leaderboard results with reproducibility evidence",
     "results": "/research/dataagentbench/results.json",
     "paired_outcomes": "/research/dataagentbench/paired-outcomes.csv",
     "scope": {
@@ -1608,41 +1608,57 @@
         "id": "qwen25-7b",
         "model": "Qwen2.5 7B",
         "pull_request": "https://github.com/ucbepic/DataAgentBench/pull/182",
-        "publication_status": "open_submission_awaiting_benchmark_review",
+        "publication_status": "published_on_official_leaderboard",
         "verified_runtime_catalog_lookups": 0,
         "scores": {
           "baseline": {
             "passed": 6,
             "trials": 270,
-            "macro_pass_at_1": 0.03333333333333333
+            "macro_pass_at_1": 0.03333333333333333,
+            "official_rank": 74,
+            "official_macro_pass_at_1": 0.0333
           },
           "catalog": {
             "passed": 1,
             "trials": 270,
-            "macro_pass_at_1": 0.005555555555555556
+            "macro_pass_at_1": 0.005555555555555556,
+            "official_rank": 75,
+            "official_macro_pass_at_1": 0.0056
           }
-        }
+        },
+        "maintainer_confirmation": "https://github.com/ucbepic/DataAgentBench/pull/182#issuecomment-7980296555"
       },
       {
         "id": "qwen4-35b-a3b",
         "model": "Qwen4-35B-A3B",
         "pull_request": "https://github.com/ucbepic/DataAgentBench/pull/183",
-        "publication_status": "open_submission_awaiting_benchmark_review",
+        "publication_status": "published_on_official_leaderboard",
         "verified_runtime_catalog_lookups": 270,
         "scores": {
           "baseline": {
             "passed": 79,
             "trials": 270,
-            "macro_pass_at_1": 0.24387973137973137
+            "macro_pass_at_1": 0.24387973137973137,
+            "official_rank": 71,
+            "official_macro_pass_at_1": 0.2439
           },
           "catalog": {
             "passed": 83,
             "trials": 270,
-            "macro_pass_at_1": 0.27116910866910865
+            "macro_pass_at_1": 0.27116910866910865,
+            "official_rank": 70,
+            "official_macro_pass_at_1": 0.2712
           }
-        }
+        },
+        "maintainer_confirmation": "https://github.com/ucbepic/DataAgentBench/pull/183#issuecomment-7980487384"
       }
-    ]
+    ],
+    "official_leaderboard": {
+      "url": "https://ucbepic.github.io/DataAgentBench/",
+      "data_url": "https://ucbepic.github.io/DataAgentBench/data/leaderboards.json",
+      "snapshot_date": "2026-12-23",
+      "total_entries": 75
+    }
   },
   "bird_interact_full_query_rerun_2026_12_21": {
     "results": "/research/deepseek-recovery/rerun-2026-12-21.json",
