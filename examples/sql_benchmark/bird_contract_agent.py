@@ -31,6 +31,9 @@ REVISION_CLAUSES = ("SELECT", "JOIN", "WHERE", "GROUP BY", "HAVING", "ORDER BY",
 TARGETED_REJECTION_REVIEW = (
     "The latest submitted SQL ran and was rejected. Use the sample for result shape or stored values. "
     "Use the request, an existing answer or an applicable definition for the intended requirement. "
+    "First construct the complete correction, including coordinated edits across clauses when needed. "
+    "Check that joins, filters and aggregates together preserve the required rows, including groups "
+    "with zero qualifying matches when requested. Then document one concrete edit from that correction. "
     "Keep the usual action JSON and add a revision key for this review. For a supported SUBMIT, return "
     '{"source":"short exact quote from the request, clarification or applicable definition",'
     '"clause":"SQL clause", "before":"literal SQL from the rejected query",'
