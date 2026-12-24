@@ -185,6 +185,72 @@ def _quote_found(quote, sources):
     return bool(quote and any(quote in source for source in sources if isinstance(source, str)))
 
 
+def _unquote(value):
+    return _strip_wrappers(value, (('"', '"'), ("'", "'"), ("“", "”"), ("‘", "’"), ("`", "`")))
+
+
+def _top_level_edits(rejected, selected):
+    for clause in ("JOIN", "WHERE", "GROUP BY", "HAVING", "ORDER BY", "SELECT", "LIMIT"):
+        key = _CLAUSE_ARGS[clause]
+        before, after = ((rejected.expressions, selected.expressions) if clause == "SELECT" else
+                         (rejected.args.get(key), selected.args.get(key)))
+        if before == after:
+            continue
+        if clause == "SELECT":
+            if len(before) != len(after):
+                continue
+            for left, right in zip(before, after):
+                left, right = left.unalias(), right.unalias()
+                if left != right:
+                    yield clause, left, right
+        elif clause == "JOIN":
+            if len(before or ()) <= 1 and len(after or ()) <= 1:
+                yield clause, before[0] if before else None, after[0] if after else None
+        else:
+            yield clause, before, after
+
+
+def _matches_declared_fragment(node, text, clause):
+    try:
+        fragment = _fragment(text, clause)
+    except SqlglotError:
+        return False
+    if node is None or fragment is None:
+        return False
+    if fragment[0] == "expression":
+        return any(part == fragment[1] for part in node.walk())
+    return fragment[1].get(_CLAUSE_ARGS[clause]) == node
+
+
+def describe_selected_revision(rejected_sql, selected_sql, measure, evidence_sources):
+    """Record one verifiable edit from the chosen SQL, without revising the action."""
+    claim = _CLAIM.fullmatch(measure.strip())
+    if not claim:
+        return None
+    quote, claimed_old, claimed_new = claim.groups()
+    quote = _unquote(quote)
+    if not _quote_found(quote, evidence_sources):
+        return None
+    try:
+        rejected, selected = _parse(rejected_sql), _parse(selected_sql)
+        if not isinstance(rejected, exp.Select) or not isinstance(selected, exp.Select):
+            return None
+        edits = []
+        for clause, before, after in _top_level_edits(rejected, selected):
+            revision = {"source": quote, "clause": clause,
+                        "before": before.sql(dialect=_DIALECT) if before else None,
+                        "after": after.sql(dialect=_DIALECT) if after else None}
+            result = _structured_claim(rejected, selected, revision, (quote,))
+            if result.status == "aligned":
+                # Prefer the edit that also agrees with the model's original fragments.
+                affinity = int(_matches_declared_fragment(before, claimed_old, clause)) + int(
+                    _matches_declared_fragment(after, claimed_new, clause))
+                edits.append((affinity, revision))
+        return max(edits, key=lambda item: item[0])[1] if edits else None
+    except (SqlglotError, RecursionError):
+        return None
+
+
 def _structured_claim(rejected, proposed, claim, sources):
     if claim is None:
         return RevisionAudit("skip", "revision_declined")
@@ -226,7 +292,7 @@ def audit_revision(rejected_sql, raw_action, evidence_sources=()):
             return _structured_claim(rejected, proposed, action["revision"], evidence_sources)
         if claim:
             quote, old, new = claim.groups()
-            quote = _strip_wrappers(quote, (('"', '"'), ("'", "'"), ("“", "”"), ("‘", "’"), ("`", "`")))
+            quote = _unquote(quote)
             quote_found = _quote_found(quote, evidence_sources)
             return _compare_claim(rejected, proposed, _fragment(old), _fragment(new), quote_found)
 

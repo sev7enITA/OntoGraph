@@ -31,21 +31,11 @@ REVISION_CLAUSES = ("SELECT", "JOIN", "WHERE", "GROUP BY", "HAVING", "ORDER BY",
 TARGETED_REJECTION_REVIEW = (
     "The latest submitted SQL ran and was rejected. Use the sample for result shape or stored values. "
     "Use the request, an existing answer or an applicable definition for the intended requirement. "
-    "First construct the complete correction, including coordinated edits across clauses when needed. "
-    "Check that joins, filters and aggregates together preserve the required rows, including groups "
-    "with zero qualifying matches when requested. Then document one concrete edit from that correction. "
-    "Keep the usual action JSON and add a revision key for this review. For a supported SUBMIT, return "
-    '{"source":"short exact quote from the request, clarification or applicable definition",'
-    '"clause":"SQL clause", "before":"literal SQL from the rejected query",'
-    '"after":"literal SQL from the new query"} as revision. '
-    f"Clause must be one of {', '.join(REVISION_CLAUSES)}. "
-    "Use one changed fragment in that clause, copied from the respective SQL, with no prose or formatting. "
-    "For SELECT, use the changed expression without the SELECT keyword. "
-    "Use null for before or after only to show a whole clause added or removed; include its keyword "
-    "on the other side. Submit the full revised SQL in value, preserve unrelated requirements and use "
-    "measure for its usual purpose. Use revision:null for ASK, PROBE or when no exact quote and change are "
-    "supported. Ask or probe only if allowed and the answer would change the query. Otherwise submit "
-    "the best supported SQL."
+    "If that evidence supports one material correction, put a short check in measure, even for a lookup: "
+    "Evidence: a short exact quote | Old: the expression in the rejected SQL | Change: its replacement. "
+    "Submit that change in value and preserve unrelated clauses. If the evidence leaves the change uncertain, "
+    "put uncertain in measure. Ask about intent or probe a data fact only if allowed and the answer would change "
+    "the query. Otherwise use the best supported submission. Keep the usual action JSON."
 )
 
 
@@ -132,13 +122,14 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 if budget >= TOOL_COSTS[price]+TOOL_COSTS["submit_sql"]:
                     actions.append(name)
         prompt_history = history
+        targeted_review = False
         if review_index is not None:
             # Keep the review next to the rejection evidence during a format retry.
             prompt_history = history.copy()
             if review_index < len(history) and "rejected_query_output_sample" in history[review_index]:
                 evidence = history[review_index]
-                revision = (TARGETED_REJECTION_REVIEW if _successful_rejection_sample(
-                    evidence["rejected_query_output_sample"]) else FIRST_REJECTION_REVIEW)
+                targeted_review = _successful_rejection_sample(evidence["rejected_query_output_sample"])
+                revision = TARGETED_REJECTION_REVIEW if targeted_review else FIRST_REJECTION_REVIEW
                 prompt_history[review_index] = {**evidence, "revision": revision}
             else:
                 prompt_history.insert(review_index, {"revision": FIRST_REJECTION_REVIEW})
@@ -182,6 +173,16 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             history.append({"explored":sql,"observed":observed[:2400]})
             continue
         tried.add(sql)
+        if targeted_review:
+            measure = json.loads(raw).get("measure")
+            if isinstance(measure, str) and measure.lstrip().lower().startswith("evidence:"):
+                from .bird_revision_audit import describe_selected_revision
+
+                rejected = next(item["submitted"] for item in reversed(history) if "submitted" in item)
+                sources = [question, *clarifications, *(term["formula"] for term in visible), *other.values()]
+                description = describe_selected_revision(rejected, sql, measure, sources)
+                if description is not None:
+                    state["first_p1_revision"] = description
         result=await tool("submit_sql",{"sql":sql})
         history.append({"submitted":sql,"verdict_and_followup":result})
         if (recover_rejections and phase == 1 and phase not in inspected and

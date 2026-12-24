@@ -127,3 +127,28 @@ class RevisionAuditTests(unittest.TestCase):
         self.assertEqual((result.status, result.location), ("aligned", "order.expressions[0]"))
         action["value"] = "SELECT id FROM a ORDER BY id ASC NULLS FIRST"
         self.assertEqual(audit_revision(old, json.dumps(action), ("smallest first",)).status, "abstain")
+
+    def test_selected_sql_supplies_canonical_fragments_when_claim_is_prose(self):
+        from examples.sql_benchmark.bird_revision_audit import audit_revision, describe_selected_revision
+
+        rejected = "SELECT COUNT(*) FROM tickets"
+        selected = "SELECT COUNT(*) FROM tickets WHERE channel='web'"
+        measure = "Evidence: 'web tickets' | Old: no channel filter | Change: only count web tickets"
+        sources = ("Count web tickets",)
+        revision = describe_selected_revision(rejected, selected, measure, sources)
+        self.assertEqual(revision, {"source": "web tickets", "clause": "WHERE",
+                                    "before": None, "after": "WHERE channel = 'web'"})
+        action = {"action": "SUBMIT", "value": selected, "revision": revision}
+        self.assertEqual(audit_revision(rejected, json.dumps(action), sources).status, "aligned")
+        self.assertIsNone(describe_selected_revision(rejected, selected, measure, ("All tickets",)))
+        self.assertIsNone(describe_selected_revision(rejected, rejected, measure, sources))
+
+    def test_selected_sql_prefers_the_edit_the_model_claimed(self):
+        from examples.sql_benchmark.bird_revision_audit import describe_selected_revision
+
+        rejected = "SELECT SUM(gross) AS net FROM sales WHERE active"
+        selected = "SELECT SUM(gross - refunds) AS net FROM sales WHERE active AND year = 2025"
+        measure = "Evidence: net revenue | Old: SUM(gross) | Change: SUM(gross - refunds)"
+        result = describe_selected_revision(rejected, selected, measure, ("net revenue",))
+        self.assertEqual(result, {"source": "net revenue", "clause": "SELECT", "before": "SUM(gross)",
+                                  "after": "SUM(gross - refunds)"})

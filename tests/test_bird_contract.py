@@ -87,6 +87,7 @@ class FirstRejectionReviewTests(unittest.TestCase):
             ("sample", generic, (None, sample), None, True, 18),
             ("sample with empty generation", generic, (None, sample), None, True, 18),
             ("sample table", generic, (None, rows), None, True, 18),
+            ("sample table with metadata", generic, (None, rows), None, True, 18),
             ("sample table with empty generation", generic, (None, rows), None, True, 18),
             ("empty result", generic, (None, empty_result), None, True, 18),
             ("failed sample", generic, (None, broken_sample), None, True, 18),
@@ -123,7 +124,10 @@ class FirstRejectionReviewTests(unittest.TestCase):
                     prompts.append(json.loads(prompt.split("\n", 1)[1]))
                     if name.endswith("with empty generation") and len(prompts) == 2:
                         return ""
-                    return json.dumps({"action": "SUBMIT", "value": f"SELECT {len(prompts)}"})
+                    response = {"action": "SUBMIT", "value": f"SELECT {len(prompts)}"}
+                    if name.endswith("with metadata") and len(prompts) == 2:
+                        response["measure"] = 'Evidence: "total" | Old: 1 | Change: 2'
+                    return json.dumps(response)
 
                 with (patch.dict(sys.modules, {"system_agent": SimpleNamespace(),
                                                "system_agent.callbacks": SimpleNamespace(TOOL_COSTS=costs)}),
@@ -132,6 +136,11 @@ class FirstRejectionReviewTests(unittest.TestCase):
                       as inspect):
                     asyncio.run(contract.run_recovery_contract(state, record, tool, complete))
                 self.assertEqual(inspect.await_count, int(first != passed))
+                if name.endswith("with metadata"):
+                    self.assertEqual(state.get("first_p1_revision"),
+                                     {"source": "total", "clause": "SELECT", "before": "1", "after": "2"})
+                else:
+                    self.assertNotIn("first_p1_revision", state)
                 reviews = {contract.FIRST_REJECTION_REVIEW, contract.TARGETED_REJECTION_REVIEW}
                 reviewed = [(i, item["revision"]) for i, prompt in enumerate(prompts)
                             for item in prompt["history"] if item.get("revision") in reviews]

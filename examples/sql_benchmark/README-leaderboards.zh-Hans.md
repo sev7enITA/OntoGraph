@@ -38,4 +38,4 @@ OnToGraPh 提供版本化的数据库模式和本体上下文。报告结果时�
 
 将 `bird_contract_agent` 中的 `run_recovery_contract` 作为会话运行器传给 `build_service`，即可在第一阶段 SQL 首次被拒绝后进行一次付费检查。适配器会保留再次提交所需的预算，并尊重明确要求的浮点类型。使用 DeepSeek V4 Pro 与 Haiku 4.5 复现实验时，请使用[完整恢复评测](https://openontograph.org/research/#deepseek-recovery)中提供的冻结验证包。默认生成上限为 3,000 个 token，只有前一次响应因长度限制中断时，该会话下一次调用才提高到 6,000 个 token。
 
-开发版本的控制器在第一阶段首次收到通用拒绝、并能识别同一 SQL 的结果样本时，会要求模型提供辅助性的 `revision` 对象。其中记录原文引述 `source`、SQL 子句 `clause` 和修改前后的原始片段 `before`、`after`。一侧为空表示新增或移除整个子句。需要澄清、检查或证据不足时，可以返回 `revision: null`。动作和完整 SQL 继续按现有契约处理。离线语法树审计检查引述和声明的修改位置，查询正确性另行评估。
+开发版本的控制器在第一阶段首次收到通用拒绝后，可在会话状态中记录 `first_p1_revision`。控制器将原文引述 `source` 与实际修改的 SQL 子句 `clause` 关联，并记录规范化的修改前后片段 `before`、`after`。一侧为空表示新增或移除整个子句。记录基于通过常规检查后选定的 SQL。提示、动作和提交的 SQL 继续遵循现有契约。审计无法验证引述或修改时省略记录。查询正确性另行评估。
