@@ -74,6 +74,67 @@ class ContractActionTests(unittest.TestCase):
 
 
 class FirstRejectionReviewTests(unittest.TestCase):
+    def test_out_of_scope_ask_keeps_funds_for_clarifying_after_rejection(self):
+        costs = dict(get_schema=1, get_all_column_meanings=1, get_all_knowledge_definitions=1,
+                     submit_sql=3, execute_sql=1, ask_user=2)
+        record = {"column_meanings_sha256": digest({}), "physical_columns": {},
+                  "glossary": {"release": "test", "terms": []}}
+        for start_budget, reply, expected_probes, expected_actions, remaining in (
+            (14, contract.OUT_OF_SCOPE_REPLY, ["SELECT 1"], ["SUBMIT", "ASK"], 0),
+            (13, contract.OUT_OF_SCOPE_REPLY, [], ["SUBMIT", "ASK"], 0),
+            (12, contract.OUT_OF_SCOPE_REPLY, ["type probe"], ["SUBMIT"], 0),
+            (17, contract.OUT_OF_SCOPE_REPLY, ["type probe", "SELECT 1"], ["SUBMIT", "ASK"], 2),
+            (14, "Include the active accounts only.", ["type probe", "SELECT 1"], ["SUBMIT", "PROBE"], 1),
+        ):
+            with self.subTest(budget=start_budget, reply=reply):
+                state = dict(initial_budget=start_budget, budget_remaining=start_budget, current_phase=1,
+                             user_query="Count qualifying accounts", task_done=False)
+                submitted, probes, asks, prompts = [], [], [], []
+
+                async def tool(action, args):
+                    state["budget_remaining"] -= costs[action]
+                    self.assertGreaterEqual(state["budget_remaining"], 0)
+                    if action == "ask_user":
+                        asks.append(args["question"])
+                        return reply if len(asks) == 1 else "Include the active accounts only."
+                    if action == "execute_sql":
+                        probes.append(args["sql"])
+                        return "count\n-----\n1"
+                    if action == "submit_sql":
+                        submitted.append(args["sql"])
+                        if len(submitted) == 1:
+                            return contract.GENERIC_PHASE_ONE_REJECTION
+                        state["task_done"] = True
+                        return "Phase 1 correct!"
+                    return {"get_schema": "", "get_all_column_meanings": "{}",
+                            "get_all_knowledge_definitions": "[]"}[action]
+
+                async def complete(_system, prompt):
+                    prompts.append(json.loads(prompt.split("\n", 1)[1]))
+                    if not asks:
+                        return json.dumps({"action": "ASK", "value": "Which category counts?"})
+                    if not submitted:
+                        return json.dumps({"action": "SUBMIT", "value": "SELECT 1"})
+                    if len(asks) == 1 and "ASK" in prompts[-1]["allowed_actions"]:
+                        return json.dumps({"action": "ASK", "value": "What defines a qualifying account?"})
+                    return json.dumps({"action": "SUBMIT", "value": "SELECT 2"})
+
+                with (patch.dict(sys.modules, {"system_agent": SimpleNamespace(),
+                                               "system_agent.callbacks": SimpleNamespace(TOOL_COSTS=costs)}),
+                      patch.object(contract, "physical_identifiers", side_effect=lambda sql, _: sql),
+                      patch.object(contract, "prepare_projection", return_value=(None, "type probe")),
+                      patch.object(contract, "after_observation", side_effect=lambda sql, _: sql)):
+                    asyncio.run(contract.run_recovery_contract(state, record, tool, complete))
+
+                protected = "ASK" in expected_actions
+                self.assertEqual(prompts[2]["allowed_actions"], expected_actions)
+                self.assertEqual(probes, expected_probes)
+                self.assertEqual(submitted, ["SELECT 1", "SELECT 2"])
+                self.assertEqual(len(asks), 2 if protected else 1)
+                self.assertEqual(state["budget_remaining"], remaining)
+                self.assertEqual(any(contract.UNANSWERED_CLARIFICATION_REVIEW in item.get("revision", "")
+                                     for item in prompts[2]["history"]), protected)
+
     @unittest.skipUnless(importlib.util.find_spec("sqlglot"), "requires the benchmark SQL parser")
     def test_submit_only_one_retry_after_paired_selection(self):
         from examples.sql_benchmark.bird_join_cardinality import AggregateGrain, AggregateRepair, JoinAudit, Witness
@@ -178,12 +239,14 @@ class FirstRejectionReviewTests(unittest.TestCase):
         numeric = "SELECT CAST(1 AS numeric)"
         sample = {"rejected_query_output_sample": "total\n1", "revision": "Old reminder"}
         rows = {**sample, "rejected_query_output_sample": "total\n-----\n1"}
+        flat_rows = {**sample, "rejected_query_output_sample": "total | label ------------- 1 | ready..."}
         empty_result = {**sample, "rejected_query_output_sample": "Query executed, empty result set."}
         broken_sample = {**sample, "rejected_query_output_sample": "SQL Error: invalid input"}
         cases = (
             ("sample", generic, (None, sample), None, True, 18),
             ("sample with empty generation", generic, (None, sample), None, True, 18),
             ("sample table", generic, (None, rows), None, True, 18),
+            ("sample table flattened", generic, (None, flat_rows), None, True, 18),
             ("sample table with fanout", generic, (None, rows), None, True, 18),
             ("sample table with aggregate plan", generic, (None, rows), None, True, 18),
             ("sample table with metadata", generic, (None, rows), None, True, 18),
