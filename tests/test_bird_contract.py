@@ -71,14 +71,21 @@ class FirstRejectionReviewTests(unittest.TestCase):
         passed = "Phase 1 correct! Moving to Phase 2."
         numeric = "SELECT CAST(1 AS numeric)"
         sample = {"rejected_query_output_sample": "total\n1", "revision": "Old reminder"}
+        rows = {**sample, "rejected_query_output_sample": "total\n-----\n1"}
+        empty_result = {**sample, "rejected_query_output_sample": "Query executed, empty result set."}
+        broken_sample = {**sample, "rejected_query_output_sample": "SQL Error: invalid input"}
         cases = (
             ("sample", generic, (None, sample), None, True, 18),
             ("sample with empty generation", generic, (None, sample), None, True, 18),
+            ("sample table", generic, (None, rows), None, True, 18),
+            ("sample table with empty generation", generic, (None, rows), None, True, 18),
+            ("empty result", generic, (None, empty_result), None, True, 18),
+            ("failed sample", generic, (None, broken_sample), None, True, 18),
             ("only one submission remains", generic, (None, {}), None, True, 9),
             ("numeric repair rejected", generic, (numeric, {}), generic, True, 18),
             ("numeric repair passed", generic, (numeric, {}), passed, False, 18),
             ("numeric repair execution error", generic, (numeric, {}), technical, False, 18),
-            ("execution error", technical, (None, sample), None, False, 18),
+            ("execution error", technical, (None, rows), None, False, 18),
             ("first submission passed", passed, (None, {}), None, False, 18),
         )
         costs = dict(get_schema=1, get_all_column_meanings=1, get_all_knowledge_definitions=1,
@@ -105,7 +112,7 @@ class FirstRejectionReviewTests(unittest.TestCase):
 
                 async def complete(system, prompt):
                     prompts.append(json.loads(prompt.split("\n", 1)[1]))
-                    if name == "sample with empty generation" and len(prompts) == 2:
+                    if name.endswith("with empty generation") and len(prompts) == 2:
                         return ""
                     return json.dumps({"action": "SUBMIT", "value": f"SELECT {len(prompts)}"})
 
@@ -116,14 +123,16 @@ class FirstRejectionReviewTests(unittest.TestCase):
                       as inspect):
                     asyncio.run(contract.run_recovery_contract(state, record, tool, complete))
                 self.assertEqual(inspect.await_count, int(first != passed))
-                reviewed = [i for i, prompt in enumerate(prompts) if any(
-                    item.get("revision") == contract.FIRST_REJECTION_REVIEW for item in prompt["history"]
-                )]
-                expected_reviews = [1] if expected else []
-                if name == "sample with empty generation":
-                    expected_reviews.append(2)
+                reviews = {contract.FIRST_REJECTION_REVIEW, contract.TARGETED_REJECTION_REVIEW}
+                reviewed = [(i, item["revision"]) for i, prompt in enumerate(prompts)
+                            for item in prompt["history"] if item.get("revision") in reviews]
+                expected_revision = (contract.TARGETED_REJECTION_REVIEW if name.startswith("sample table")
+                                     or name == "empty result" else contract.FIRST_REJECTION_REVIEW)
+                expected_reviews = [(1, expected_revision)] if expected else []
+                if name.endswith("with empty generation"):
+                    expected_reviews.append((2, expected_revision))
                     self.assertIn("format", prompts[2]["history"][-1])
-                    self.assertIn(sample, prompts[3]["history"])
+                    self.assertIn(inspection[1], prompts[3]["history"])
                 self.assertEqual(reviewed, expected_reviews)
                 self.assertEqual(prompts[0]["history"], [])
                 if budget == 9:
@@ -131,3 +140,7 @@ class FirstRejectionReviewTests(unittest.TestCase):
                 if name == "sample":
                     self.assertEqual(prompts[1]["history"][-1]["rejected_query_output_sample"], "total\n1")
                     self.assertIn(sample, prompts[2]["history"])
+                if name == "sample table":
+                    self.assertEqual(prompts[1]["history"][-1]["rejected_query_output_sample"], rows[
+                        "rejected_query_output_sample"])
+                    self.assertIn(rows, prompts[2]["history"])

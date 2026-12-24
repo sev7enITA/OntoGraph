@@ -27,6 +27,26 @@ FIRST_REJECTION_REVIEW = (
     "reuse available evidence first. Use an allowed ASK for intent or PROBE for a data fact only if "
     "the answer would change the SQL and is worth the shown cost. Return the usual action JSON."
 )
+TARGETED_REJECTION_REVIEW = (
+    "The latest submitted SQL ran and was rejected. Use the sample for result shape or stored values. "
+    "Use the request, an existing answer or an applicable definition for the intended requirement. "
+    "If that evidence supports one material correction, put a short check in measure, even for a lookup: "
+    "Evidence: a short exact quote | Old: the expression in the rejected SQL | Change: its replacement. "
+    "Submit that change in value and preserve unrelated clauses. If the evidence leaves the change uncertain, "
+    "put uncertain in measure. Ask about intent or probe a data fact only if allowed and the answer would change "
+    "the query. Otherwise use the best supported submission. Keep the usual action JSON."
+)
+
+
+def _successful_rejection_sample(sample):
+    """Recognize the paid executor's table or explicit empty result."""
+    if sample == "Query executed, empty result set.":
+        return True
+    if not sample or sample.startswith(("SQL Error:", "Error:", "Error calling DB environment:")):
+        return False
+    header, _, tail = sample.partition("\n")
+    separator, _, rows = tail.partition("\n")
+    return bool(header and rows.strip() and separator == "-" * min(len(header), 200))
 
 
 def parse_action(raw):
@@ -104,11 +124,13 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         if review_index is not None:
             # Keep the review next to the rejection evidence during a format retry.
             prompt_history = history.copy()
-            review = {"revision": FIRST_REJECTION_REVIEW}
             if review_index < len(history) and "rejected_query_output_sample" in history[review_index]:
-                prompt_history[review_index] = {**history[review_index], **review}
+                evidence = history[review_index]
+                revision = (TARGETED_REJECTION_REVIEW if _successful_rejection_sample(
+                    evidence["rejected_query_output_sample"]) else FIRST_REJECTION_REVIEW)
+                prompt_history[review_index] = {**evidence, "revision": revision}
             else:
-                prompt_history.insert(review_index, review)
+                prompt_history.insert(review_index, {"revision": FIRST_REJECTION_REVIEW})
         prompt = json.dumps(dict(request=question,phase=phase,allowed_actions=actions,
                                  priority_definitions=visible,other_visible_definitions=other,history=prompt_history),ensure_ascii=False,separators=(",",":"))
         state["model_turns"] = state.get("model_turns",0)+1
