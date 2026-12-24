@@ -8,9 +8,12 @@ import shutil
 import subprocess
 import sys
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from importlib import import_module
 from importlib.util import find_spec
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Barrier
 from unittest.mock import patch
 
 from ontograph.aurora import NOW, aurora_review, example, prepare, run
@@ -169,6 +172,62 @@ class SemanticReleaseTests(RegistryFixture, unittest.TestCase):
             "<urn:seed:refers> rdfs:subPropertyOf <urn:seed:mentions> ."))
         self.assertTrue(direct["shacl"]["conforms"])
 
+    def test_shacl_message_uses_current_graph_under_forced_cache_collision(self):
+        from pyshacl import validate
+        from rdflib import Graph
+
+        from ontograph.semantic import shacl_result
+
+        formatter = import_module("pyshacl.rdfutil.stringify")
+        render = formatter.stringify_blank_node
+        if not hasattr(render, "dict_cache"):
+            self.skipTest("pySHACL does not use this blank-node formatter cache")
+        shapes = """
+        @prefix sh: <http://www.w3.org/ns/shacl#> .
+        <urn:shape:path> a sh:PropertyShape ; sh:targetNode <urn:seed:person> ;
+          sh:path [ sh:inversePath <urn:seed:PATH> ] ; sh:minCount 1 .
+        """
+        # A single blank node in each shapes graph gets the same canonical label.
+        # Force the other half of the cache key to match across both graphs.
+        outside_cache = {}
+        with (patch.object(formatter, "id", return_value=7, create=True),
+              patch.object(render, "dict_cache", outside_cache)):
+            first = shacl_result(Graph(), shapes.replace("PATH", "previous"))
+            second = shacl_result(Graph(), shapes.replace("PATH", "current"))
+            self.assertIn("<urn:seed:previous>", first["results"][0]["messages"][0])
+            self.assertIn("<urn:seed:current>", second["results"][0]["messages"][0])
+            self.assertFalse(second["conforms"])
+            authored = shapes.replace("sh:minCount 1", 'sh:minCount 1 ; sh:message "Vérifier le lien"@fr')
+            report = shacl_result(Graph(), authored.replace("PATH", "current"))
+            self.assertEqual(report["results"][0]["messages"], ["Vérifier le lien"])
+
+            cache_key = (7, "external")
+            render.dict_cache[cache_key] = "outside validation"
+            self.assertEqual(outside_cache, {cache_key: "outside validation"})
+            overlap = Barrier(3, timeout=5)
+
+            def validate_with_overlap(*args, **kwargs):
+                self.assertEqual(dict(render.dict_cache), {})
+                with self.assertRaises(KeyError):
+                    del render.dict_cache[cache_key]
+                overlap.wait()
+                overlap.wait()
+                return validate(*args, **kwargs)
+
+            with patch("pyshacl.validate", side_effect=validate_with_overlap), ThreadPoolExecutor(max_workers=2) as pool:
+                previous_thread = pool.submit(shacl_result, Graph(), shapes.replace("PATH", "previous"))
+                current_thread = pool.submit(shacl_result, Graph(), shapes.replace("PATH", "current"))
+                overlap.wait()
+                try:
+                    self.assertEqual(dict(render.dict_cache), outside_cache)
+                    del render.dict_cache[cache_key]
+                finally:
+                    overlap.wait()
+                self.assertEqual(previous_thread.result(), first)
+                self.assertEqual(current_thread.result(), second)
+
+            self.assertEqual(outside_cache, {})
+
     def test_shacl_scope_distinguishes_unchecked_nodes_and_keeps_old_reports_replayable(self):
         from ontograph.semantic import validate_release_shapes
 
@@ -186,11 +245,23 @@ class SemanticReleaseTests(RegistryFixture, unittest.TestCase):
         self.assertIsNone(unchecked["conforms"])
         with self.assertRaisesRegex(Rejected, "Unknown SHACL predicate"):
             semantic_review(model, model, shapes=SHAPE.replace("sh:minCount", "sh:mincount"))
-        old = validate_release_shapes(model, SHAPE, report_contract=1)
-        binding = {"source": SHAPE, "profile": "asserted", "axioms": None, "axioms_sha256": None,
-                   "report_sha256": digest(old), "shapes_sha256": old["shapes_sha256"],
-                   "engine": old["engine"], "conforms": True}
-        self.assertEqual(self.registry._check_shacl({"shacl": binding}, model), old)
+        # Digests captured before this fix from the 0.3.0 fixture and dependency lock.
+        historical = {1: "7216d86239ea1306ab5271241c7e2deab75f97cda1f089b98a2c48edd627a1f0",
+                      2: "3c5f301ca4316165ce107c4be2b086579daa943cc5f3e9b48e2a8724ee80982d"}
+        for contract, golden in historical.items():
+            with self.subTest(contract=contract):
+                expected = validate_release_shapes(model, SHAPE, report_contract=contract)
+                locked_engines = (expected["engine"], expected["rdf_engine"]) == ("0.40.2", "7.6.0")
+                binding = {"source": SHAPE, "profile": "asserted", "axioms": None, "axioms_sha256": None,
+                           "report_sha256": golden if locked_engines else digest(expected),
+                           "shapes_sha256": expected["shapes_sha256"], "engine": expected["engine"],
+                           "conforms": True}
+                if contract == 2:
+                    binding["report_contract"] = contract
+                self.assertEqual(self.registry._check_shacl({"shacl": binding}, model), expected)
+                binding["report_sha256"] = "0" * 64
+                with self.assertRaisesRegex(Rejected, "SHACL report differs"):
+                    self.registry._check_shacl({"shacl": binding}, model)
 
     def test_typed_field_change_requires_a_frozen_migration_note_for_shacl_release(self):
         base = self.propose()
