@@ -27,14 +27,22 @@ FIRST_REJECTION_REVIEW = (
     "reuse available evidence first. Use an allowed ASK for intent or PROBE for a data fact only if "
     "the answer would change the SQL and is worth the shown cost. Return the usual action JSON."
 )
+REVISION_CLAUSES = ("SELECT", "JOIN", "WHERE", "GROUP BY", "HAVING", "ORDER BY", "LIMIT")
 TARGETED_REJECTION_REVIEW = (
     "The latest submitted SQL ran and was rejected. Use the sample for result shape or stored values. "
     "Use the request, an existing answer or an applicable definition for the intended requirement. "
-    "If that evidence supports one material correction, put a short check in measure, even for a lookup: "
-    "Evidence: a short exact quote | Old: the expression in the rejected SQL | Change: its replacement. "
-    "Submit that change in value and preserve unrelated clauses. If the evidence leaves the change uncertain, "
-    "put uncertain in measure. Ask about intent or probe a data fact only if allowed and the answer would change "
-    "the query. Otherwise use the best supported submission. Keep the usual action JSON."
+    "Keep the usual action JSON and add a revision key for this review. For a supported SUBMIT, return "
+    '{"source":"short exact quote from the request, clarification or applicable definition",'
+    '"clause":"SQL clause", "before":"literal SQL from the rejected query",'
+    '"after":"literal SQL from the new query"} as revision. '
+    f"Clause must be one of {', '.join(REVISION_CLAUSES)}. "
+    "Use one changed fragment in that clause, copied from the respective SQL, with no prose or formatting. "
+    "For SELECT, use the changed expression without the SELECT keyword. "
+    "Use null for before or after only to show a whole clause added or removed; include its keyword "
+    "on the other side. Submit the full revised SQL in value, preserve unrelated requirements and use "
+    "measure for its usual purpose. Use revision:null for ASK, PROBE or when no exact quote and change are "
+    "supported. Ask or probe only if allowed and the answer would change the query. Otherwise submit "
+    "the best supported SQL."
 )
 
 

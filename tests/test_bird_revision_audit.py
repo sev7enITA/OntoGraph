@@ -73,3 +73,57 @@ class RevisionAuditTests(unittest.TestCase):
         structured = "Evidence: include retired | Old: COUNT(*) | Change: COUNT(id)"
         self.assertEqual(self.audit(old, "SELECT COUNT(id) FROM devices; SELECT 1", structured).reason,
                          "unsupported_query")
+
+    def test_structured_claim_checks_declared_clause_and_literal_source(self):
+        from examples.sql_benchmark.bird_revision_audit import audit_revision
+
+        old = "SELECT id FROM sales WHERE id > 0"
+        proposed = "SELECT id + 1 FROM sales WHERE id > 0"
+        revision = {"source": "shift the reported ID by one", "clause": "SELECT",
+                    "before": "id", "after": "id + 1"}
+        action = {"action": "SUBMIT", "value": proposed, "revision": revision}
+
+        def verify(source="Please shift the reported ID by one"):
+            return audit_revision(old, json.dumps(action), (source,))
+
+        result = verify()
+        self.assertEqual((result.status, result.quote_found, result.location), ("aligned", True, "expressions[0]"))
+        self.assertFalse(verify("Return all transactions").quote_found)
+        revision["clause"] = "WHERE"
+        self.assertEqual((verify().status, verify().reason), ("conflict", "replacement_at_different_site"))
+        revision["clause"] = "UNKNOWN"
+        self.assertEqual(verify().reason, "invalid_revision_fields")
+        action["revision"] = None
+        self.assertEqual(verify().reason, "revision_declined")
+
+    def test_structured_claim_checks_addition_and_removal_of_full_clauses(self):
+        from examples.sql_benchmark.bird_revision_audit import audit_revision
+
+        old = "SELECT COUNT(*) FROM tickets"
+        where = "WHERE channel = 'web'"
+        join = "JOIN channels c ON c.id = tickets.channel_id"
+
+        def verify(previous, proposed, clause, before, after):
+            revision = {"source": "web tickets", "clause": clause, "before": before, "after": after}
+            return audit_revision(previous, json.dumps({"action": "SUBMIT", "value": proposed, "revision": revision}),
+                                  ("Count web tickets",))
+
+        added = verify(old, f"{old} {where}", "WHERE", None, where)
+        self.assertEqual((added.status, added.reason, added.other_sql_changed), ("aligned", "clause_added", False))
+        removed = verify(f"{old} {join}", old, "JOIN", join, None)
+        self.assertEqual((removed.status, removed.reason, removed.other_sql_changed),
+                         ("aligned", "clause_removed", False))
+        self.assertEqual(verify(old, f"{old} {where}", "WHERE", None, "channel = 'web'").reason,
+                         "presence_requires_full_clause")
+
+    def test_structured_order_direction_with_postgres_null_order(self):
+        from examples.sql_benchmark.bird_revision_audit import audit_revision
+
+        old = "SELECT id FROM a ORDER BY id DESC"
+        action = {"action": "SUBMIT", "value": "SELECT id FROM a ORDER BY id ASC",
+                  "revision": {"source": "smallest first", "clause": "ORDER BY",
+                               "before": "id DESC", "after": "id ASC"}}
+        result = audit_revision(old, json.dumps(action), ("smallest first",))
+        self.assertEqual((result.status, result.location), ("aligned", "order.expressions[0]"))
+        action["value"] = "SELECT id FROM a ORDER BY id ASC NULLS FIRST"
+        self.assertEqual(audit_revision(old, json.dumps(action), ("smallest first",)).status, "abstain")

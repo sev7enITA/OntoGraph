@@ -25,6 +25,15 @@ class ContractActionTests(unittest.TestCase):
         self.assertEqual(parse_action(json.dumps({'action': 'SUBMIT', 'value': ' SELECT 1 '})),
                          ('SUBMIT', 'SELECT 1'))
 
+    def test_revision_metadata_is_advisory_for_all_allowed_actions(self):
+        for action, value in (("SUBMIT", "SELECT 1"), ("ASK", "Which definition applies?"),
+                              ("PROBE", "SELECT status FROM events")):
+            for revision in (None, {}, {"source": "From the request", "clause": "SELECT",
+                                        "before": "COUNT(*)", "after": "COUNT(DISTINCT id)"}):
+                with self.subTest(action=action, revision=revision):
+                    self.assertEqual(parse_action(json.dumps({"action": action, "value": value,
+                                                             "revision": revision})), (action, value))
+
     def test_recovery_reserves_the_next_submission(self):
         import asyncio
         from unittest.mock import AsyncMock
