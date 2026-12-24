@@ -39,11 +39,26 @@ class Witness:
 
 
 @dataclass(frozen=True)
+class AggregateOutput:
+    output_position: int
+    grain_relation: tuple[str, ...]
+    grain_key: tuple[str, ...]
+    expression: str
+
+
+@dataclass(frozen=True)
+class AggregateRepair:
+    outputs: tuple[AggregateOutput, ...]
+    candidate_sql: str
+
+
+@dataclass(frozen=True)
 class JoinAudit:
     status: str
     reason: str
     witness: Witness | None = None
     grain: AggregateGrain | None = None
+    aggregate_repair: AggregateRepair | None = None
 
 
 _PREDICATES = (exp.Column, exp.Identifier, exp.Literal, exp.Boolean, exp.Null, exp.Paren, exp.And, exp.Or,
@@ -118,6 +133,68 @@ def _key_column(name, anchor):
     return exp.Column(this=exp.to_identifier(name, quoted=True), table=table)
 
 
+def _verified_key(grain, facts):
+    key = frozenset(grain.key)
+    return (facts is not None and bool(key) and len(key) == len(grain.key) and key <= facts.not_null
+            and any(item.columns == key for item in facts.unique_keys)
+            and all(facts.column_types.get(column) in _EXACT_KEY_TYPES for column in key))
+
+
+def _split_aggregate_grains(select, anchor, right, grains, tables):
+    projections = select.expressions
+    sources = {_table_name(anchor): anchor, _table_name(right): right}
+    by_position = {item.projection: item for item in grains}
+    if (len(sources) != 2 or set(item.relation for item in grains) != sources.keys()
+            or len(grains) != len(projections) or by_position.keys() != set(range(len(projections)))):
+        return None
+
+    fields, branches, outputs = [], [], []
+    input_name = "p1_join_rows"
+    while input_name in {anchor.name, right.name}:
+        input_name += "_"
+    for position, projection in enumerate(projections):
+        grain = by_position[position]
+        source, facts = sources[grain.relation], tables.get(grain.relation)
+        measure = projection.unalias()
+        if (not _verified_key(grain, facts) or not isinstance(measure, (exp.Sum, exp.Count))
+                or measure.args.get("expressions")):
+            return None
+        argument = measure.this
+        is_sum = isinstance(measure, exp.Sum)
+        count_star = not is_sum and isinstance(argument, exp.Star)
+        if count_star:
+            if source is not anchor:
+                # The outer join's null-extended row does not represent a right entity.
+                return None
+        elif (not _column_of(argument, source.alias_or_name) or argument.name not in facts.column_types
+              or is_sum and facts.column_types[argument.name] not in _EXACT_NUMERIC):
+            return None
+
+        columns = []
+        for index, key in enumerate(grain.key):
+            name = f"key_{position}_{index}"
+            fields.append(exp.alias_(_key_column(key, source), name))
+            columns.append(name)
+        aggregate_argument = "*"
+        if not count_star:
+            aggregate_argument = f"value_{position}"
+            fields.append(exp.alias_(argument.copy(), aggregate_argument))
+            columns.append(aggregate_argument)
+        function = "SUM" if is_sum else "COUNT"
+        label = projection.args["alias"] if isinstance(projection, exp.Alias) else exp.to_identifier(function.lower())
+        branches.append(
+            f"(SELECT {function}({aggregate_argument}) FROM "
+            f"(SELECT DISTINCT {', '.join(columns)} FROM {input_name}) AS per_key) "
+            f"AS {label.sql(dialect='postgres')}"
+        )
+        outputs.append(AggregateOutput(position + 1, grain.relation, grain.key, measure.sql(dialect="postgres")))
+
+    inputs = select.copy()
+    inputs.set("expressions", fields)
+    candidate = f"WITH {input_name} AS ({inputs.sql(dialect='postgres')}) SELECT {', '.join(branches)}"
+    return AggregateRepair(tuple(outputs), candidate)
+
+
 def _witness_sql(select, anchor, key, argument, sum_input):
     groups = [_key_column(name, anchor) for name in key]
     inputs = select.copy()
@@ -138,7 +215,7 @@ def _witness_sql(select, anchor, key, argument, sum_input):
             f"{changes} AS aggregate_changes FROM ({inputs.sql(dialect='postgres')}) AS grain_inputs")
 
 
-def audit_join_cardinality(sql, grain, tables, observe=None):
+def audit_join_cardinality(sql, grain, tables, observe=None, *, aggregate_grains=()):
     """Use trusted schema facts and, optionally, a read-only local witness executor."""
     try:
         statements = parse(sql, dialect="postgres")
@@ -171,11 +248,8 @@ def audit_join_cardinality(sql, grain, tables, observe=None):
         anchor_alias, right_alias = anchor.alias_or_name, right.alias_or_name
         if _table_name(anchor) != grain.relation or anchor_alias == right_alias:
             return JoinAudit("abstain", "declared_grain_not_on_left")
-        key = frozenset(grain.key)
         facts = tables.get(grain.relation)
-        if (not facts or not key or len(key) != len(grain.key) or not key <= facts.not_null
-                or not any(item.columns == key for item in facts.unique_keys)
-                or any(facts.column_types.get(column) not in _EXACT_KEY_TYPES for column in key)):
+        if not _verified_key(grain, facts):
             return JoinAudit("abstain", "unverified_grain_key")
         sum_input = isinstance(measure, exp.Sum)
         if isinstance(argument, exp.Star) and not sum_input:
@@ -201,6 +275,13 @@ def audit_join_cardinality(sql, grain, tables, observe=None):
     if witness.aggregate_changes is None:
         return JoinAudit("abstain", "nonfinite_numeric_input", witness)
     if witness.aggregate_changes:
-        return JoinAudit("finding", "fanout_changes_aggregate", witness, grain)
+        repair = None
+        if grain in aggregate_grains:
+            try:
+                repair = _split_aggregate_grains(select, anchor, right, aggregate_grains, tables)
+            except (SqlglotError, RecursionError):
+                # Preserve the confirmed observation if compilation is unsupported.
+                pass
+        return JoinAudit("finding", "fanout_changes_aggregate", witness, grain, repair)
     reason = "fanout_without_aggregate_change" if witness.duplicated_keys else "no_duplicate_contribution"
     return JoinAudit("clear", reason, witness)

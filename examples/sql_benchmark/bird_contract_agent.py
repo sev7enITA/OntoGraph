@@ -44,6 +44,12 @@ FANOUT_REVIEW = (
     "Use the key only to identify rows. Preserve eligibility filters, requested unmatched rows, NULL behavior, "
     "and unrelated outputs. Cite the request, clarification, or applicable definition for intent."
 )
+AGGREGATE_GRAIN_REVIEW = (
+    "The declared grains are per output. Use the independent aggregate branches in the local SQL draft "
+    "when they match the request. Each branch deduplicates by its own entity key before aggregating. "
+    "The draft preserves the rejected SQL's joins and eligibility predicates. Check those predicates "
+    "against the request and repair any additional mismatch before submission."
+)
 
 
 def _successful_rejection_sample(sample):
@@ -122,8 +128,10 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             try:
                 observation = join_observer(question, statement)
                 if observation.status == "finding":
+                    finding = asdict(observation)
+                    aggregate_repair = finding.pop("aggregate_repair", None)
                     state.setdefault("p1_join_cardinality_findings", []).append(
-                        {"sql_digest": digest(statement), **asdict(observation)})
+                        {"sql_digest": digest(statement), **finding})
                     witness, grain = observation.witness, observation.grain
                     if (join_feedback and observation.reason == "fanout_changes_aggregate" and grain and witness
                             and witness.aggregate_changes is True and witness.duplicated_keys > 0
@@ -131,6 +139,8 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                         feedback = {"output_position": grain.projection + 1, "grain_relation": grain.relation,
                                     "grain_key": grain.key, "duplicated_keys": witness.duplicated_keys,
                                     "max_multiplicity": witness.max_multiplicity}
+                        if aggregate_repair is not None:
+                            feedback["aggregate_grain_plan"] = aggregate_repair
             except Exception:
                 # The optional diagnostic must not interrupt a submission.
                 state["p1_join_cardinality_errors"] = state.get("p1_join_cardinality_errors", 0) + 1
@@ -168,6 +178,8 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 entry = prompt_history[review_index]
                 prompt_history[review_index] = {**entry, "confirmed_join_fanout": review_fanout,
                                                 "revision": entry["revision"] + " " + FANOUT_REVIEW}
+                if "aggregate_grain_plan" in review_fanout:
+                    prompt_history[review_index]["revision"] += " " + AGGREGATE_GRAIN_REVIEW
         prompt = json.dumps(dict(request=question,phase=phase,allowed_actions=actions,
                                  priority_definitions=visible,other_visible_definitions=other,history=prompt_history),ensure_ascii=False,separators=(",",":"))
         state["model_turns"] = state.get("model_turns",0)+1

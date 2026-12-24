@@ -67,6 +67,34 @@ class JoinCardinalityTests(unittest.TestCase):
         sql = "SELECT COUNT(*) FROM orders o JOIN tags t ON o.id=t.order_id"
         self.assertEqual(self.audit(sql).reason, "local_witness_required")
 
+    def test_confirmed_fanout_drafts_one_branch_per_declared_output_grain(self):
+        from examples.sql_benchmark.bird_join_cardinality import AggregateGrain, Witness, audit_join_cardinality
+
+        tag_key = self.key(frozenset({"tag_id"}))
+        self.tables[("tags",)] = self.facts((tag_key,), tag_key.columns,
+                                          {"tag_id": "integer", "order_id": "integer"})
+        child = AggregateGrain(("tags",), ("tag_id",), 1)
+        query = ('SELECT SUM(o.amount) AS "Order amount", COUNT(t.tag_id) AS tags '
+                 'FROM orders o LEFT JOIN tags t ON o.id=t.order_id WHERE o.tenant_id=1')
+
+        def verify(sql=query, grains=(child, self.grain), witness=Witness(1, 2, True)):
+            return audit_join_cardinality(sql, self.grain, self.tables, lambda _: witness, aggregate_grains=grains)
+
+        result = verify()
+        self.assertEqual(result.status, "finding")
+        draft = result.aggregate_repair
+        self.assertEqual([(o.output_position, o.grain_key) for o in draft.outputs], [(1, ("id",)), (2, ("tag_id",))])
+        self.assertIn("SELECT DISTINCT key_0_0, value_0", draft.candidate_sql)
+        self.assertIn("SELECT DISTINCT key_1_0, value_1", draft.candidate_sql)
+        self.assertIn('AS "Order amount"', draft.candidate_sql)
+        self.assertIn("LEFT JOIN", draft.candidate_sql)
+        self.assertIn("WHERE o.tenant_id = 1", draft.candidate_sql)
+        self.assertIsNone(verify(grains=(self.grain,)).aggregate_repair)
+        self.assertIsNone(verify(sql=query.replace("COUNT(t.tag_id)", "COUNT(*)")).aggregate_repair)
+        self.assertIsNone(verify(witness=Witness(1, 2, False)).aggregate_repair)
+        wrong_key = AggregateGrain(("tags",), ("order_id",), 1)
+        self.assertIsNone(verify(grains=(self.grain, wrong_key)).aggregate_repair)
+
     def test_duplicate_insensitive_and_out_of_scope_queries_do_not_warn(self):
         def unexpected(_):
             self.fail("A witness must not run for this query")

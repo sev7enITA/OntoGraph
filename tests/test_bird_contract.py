@@ -133,6 +133,7 @@ class FirstRejectionReviewTests(unittest.TestCase):
             ("sample with empty generation", generic, (None, sample), None, True, 18),
             ("sample table", generic, (None, rows), None, True, 18),
             ("sample table with fanout", generic, (None, rows), None, True, 18),
+            ("sample table with aggregate plan", generic, (None, rows), None, True, 18),
             ("sample table with metadata", generic, (None, rows), None, True, 18),
             ("sample table with empty generation", generic, (None, rows), None, True, 18),
             ("empty result", generic, (None, empty_result), None, True, 18),
@@ -182,11 +183,17 @@ class FirstRejectionReviewTests(unittest.TestCase):
                       patch.object(contract, "inspect_rejection", new=AsyncMock(return_value=inspection))
                       as inspect):
                     options = {}
-                    if name in {"sample table with fanout", "numeric repair replaces diagnosed SQL"}:
-                        from examples.sql_benchmark.bird_join_cardinality import AggregateGrain, JoinAudit, Witness
+                    if name in {"sample table with fanout", "numeric repair replaces diagnosed SQL",
+                                "sample table with aggregate plan"}:
+                        from examples.sql_benchmark.bird_join_cardinality import (
+                            AggregateGrain, AggregateOutput, AggregateRepair, JoinAudit, Witness,
+                        )
 
+                        plan = AggregateRepair((AggregateOutput(1, ("orders",), ("id",), "SUM(amount)"),),
+                                               "SELECT SUM(amount) FROM orders")
                         finding = JoinAudit("finding", "fanout_changes_aggregate", Witness(2, 3, True),
-                                            AggregateGrain(("orders",), ("id",)))
+                                            AggregateGrain(("orders",), ("id",)),
+                                            plan if name.endswith("with aggregate plan") else None)
                         options = {"join_feedback": True,
                                    "join_observer": lambda _, sql: finding if sql == "SELECT 1"
                                    else JoinAudit("clear", "no_duplicate_contribution")}
@@ -198,15 +205,23 @@ class FirstRejectionReviewTests(unittest.TestCase):
                 else:
                     self.assertNotIn("first_p1_revision", state)
                 reviews = {contract.FIRST_REJECTION_REVIEW, contract.TARGETED_REJECTION_REVIEW}
-                reviewed = [(i, item["revision"].removesuffix(" " + contract.FANOUT_REVIEW))
+                grain_suffix = " " + contract.AGGREGATE_GRAIN_REVIEW
+                review_suffix = " " + contract.FANOUT_REVIEW
+                reviewed = [(i, item["revision"].removesuffix(grain_suffix).removesuffix(review_suffix))
                             for i, prompt in enumerate(prompts) for item in prompt["history"]
-                            if item.get("revision", "").removesuffix(" " + contract.FANOUT_REVIEW) in reviews]
+                            if item.get("revision", "").removesuffix(grain_suffix).removesuffix(review_suffix)
+                            in reviews]
                 payloads = [(i, item["confirmed_join_fanout"]) for i, prompt in enumerate(prompts)
                             for item in prompt["history"] if "confirmed_join_fanout" in item]
                 if name == "sample table with fanout":
                     self.assertEqual(payloads, [(1, {"output_position": 1, "grain_relation": ["orders"],
                                                      "grain_key": ["id"], "duplicated_keys": 2,
                                                      "max_multiplicity": 3})])
+                elif name == "sample table with aggregate plan":
+                    self.assertEqual(len(payloads), 1)
+                    self.assertEqual(payloads[0][0], 1)
+                    self.assertEqual(payloads[0][1]["aggregate_grain_plan"]["candidate_sql"],
+                                     "SELECT SUM(amount) FROM orders")
                 else:
                     self.assertEqual(payloads, [])
                 expected_revision = (contract.TARGETED_REJECTION_REVIEW if name.startswith("sample table")
