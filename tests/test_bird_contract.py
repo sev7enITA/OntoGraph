@@ -1,10 +1,16 @@
 # SPDX-FileCopyrightText: 2026 OnToGraPh contributors
 # SPDX-License-Identifier: MIT
+import asyncio
 import importlib.util
 import json
+import sys
 import unittest
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
 
+from examples.sql_benchmark import bird_contract_agent as contract
 from examples.sql_benchmark.bird_contract_agent import parse_action
+from ontograph.model import digest
 from ontograph.sql_context import index_sql_columns
 
 
@@ -56,3 +62,72 @@ class ContractActionTests(unittest.TestCase):
         self.assertEqual([x['concept'] for x in result['columns']['sales.net']], ['net_value', 'tax_base'])
         self.assertEqual(result['columns']['tax.base'][0]['definition'], 'Net taxable sales')
         self.assertEqual(index_sql_columns({'release': 'v1', 'terms': []}), {'release': 'v1', 'columns': {}})
+
+
+class FirstRejectionReviewTests(unittest.TestCase):
+    def test_only_first_unresolved_generic_rejection_changes_the_next_prompt(self):
+        generic = contract.GENERIC_PHASE_ONE_REJECTION + "\nBudget remaining: 15 bird-coins"
+        technical = "SQL failed Phase 1. Error executing submitted SQL: invalid input"
+        passed = "Phase 1 correct! Moving to Phase 2."
+        numeric = "SELECT CAST(1 AS numeric)"
+        sample = {"rejected_query_output_sample": "total\n1", "revision": "Old reminder"}
+        cases = (
+            ("sample", generic, (None, sample), None, True, 18),
+            ("sample with empty generation", generic, (None, sample), None, True, 18),
+            ("only one submission remains", generic, (None, {}), None, True, 9),
+            ("numeric repair rejected", generic, (numeric, {}), generic, True, 18),
+            ("numeric repair passed", generic, (numeric, {}), passed, False, 18),
+            ("numeric repair execution error", generic, (numeric, {}), technical, False, 18),
+            ("execution error", technical, (None, sample), None, False, 18),
+            ("first submission passed", passed, (None, {}), None, False, 18),
+        )
+        costs = dict(get_schema=1, get_all_column_meanings=1, get_all_knowledge_definitions=1,
+                     submit_sql=3, execute_sql=1, ask_user=2)
+        record = {"column_meanings_sha256": digest({}), "physical_columns": {},
+                  "glossary": {"release": "test", "terms": []}}
+        for name, first, inspection, auto, expected, budget in cases:
+            with self.subTest(name=name):
+                state = dict(initial_budget=budget, budget_remaining=budget, current_phase=1,
+                             user_query="Return the total", task_done=False)
+                verdicts = iter([first, *([auto] if auto else []), generic.replace("Phase 1", "Phase 2")
+                                 if passed in (first, auto) else generic, generic])
+                prompts = []
+
+                async def tool(action, args):
+                    state["budget_remaining"] -= costs[action]
+                    if action == "submit_sql":
+                        observation = next(verdicts, generic)
+                        if observation == passed:
+                            state["current_phase"] = 2
+                        return observation
+                    return {"get_schema": "", "get_all_column_meanings": "{}",
+                            "get_all_knowledge_definitions": "[]"}[action]
+
+                async def complete(system, prompt):
+                    prompts.append(json.loads(prompt.split("\n", 1)[1]))
+                    if name == "sample with empty generation" and len(prompts) == 2:
+                        return ""
+                    return json.dumps({"action": "SUBMIT", "value": f"SELECT {len(prompts)}"})
+
+                with (patch.dict(sys.modules, {"system_agent": SimpleNamespace(),
+                                               "system_agent.callbacks": SimpleNamespace(TOOL_COSTS=costs)}),
+                      patch.object(contract, "physical_identifiers", side_effect=lambda sql, _: sql),
+                      patch.object(contract, "inspect_rejection", new=AsyncMock(return_value=inspection))
+                      as inspect):
+                    asyncio.run(contract.run_recovery_contract(state, record, tool, complete))
+                self.assertEqual(inspect.await_count, int(first != passed))
+                reviewed = [i for i, prompt in enumerate(prompts) if any(
+                    item.get("revision") == contract.FIRST_REJECTION_REVIEW for item in prompt["history"]
+                )]
+                expected_reviews = [1] if expected else []
+                if name == "sample with empty generation":
+                    expected_reviews.append(2)
+                    self.assertIn("format", prompts[2]["history"][-1])
+                    self.assertIn(sample, prompts[3]["history"])
+                self.assertEqual(reviewed, expected_reviews)
+                self.assertEqual(prompts[0]["history"], [])
+                if budget == 9:
+                    self.assertEqual(prompts[1]["allowed_actions"], ["SUBMIT"])
+                if name == "sample":
+                    self.assertEqual(prompts[1]["history"][-1]["rejected_query_output_sample"], "total\n1")
+                    self.assertIn(sample, prompts[2]["history"])
