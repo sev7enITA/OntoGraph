@@ -75,6 +75,58 @@ class ContractActionTests(unittest.TestCase):
 
 class FirstRejectionReviewTests(unittest.TestCase):
     @unittest.skipUnless(importlib.util.find_spec("sqlglot"), "requires the benchmark SQL parser")
+    def test_submit_only_one_retry_after_paired_selection(self):
+        from examples.sql_benchmark.bird_join_cardinality import AggregateGrain, AggregateRepair, JoinAudit, Witness
+        from examples.sql_benchmark.bird_retry_selection import RetrySelection
+
+        costs = dict(get_schema=1, get_all_column_meanings=1, get_all_knowledge_definitions=1,
+                     submit_sql=3, execute_sql=1, ask_user=2)
+        record = {"column_meanings_sha256": digest({}), "physical_columns": {},
+                  "glossary": {"release": "test", "terms": []}}
+        rejected, standard, alternate = "SELECT 1", "SELECT 2", "SELECT 3"
+        generic = contract.GENERIC_PHASE_ONE_REJECTION
+        finding = JoinAudit("finding", "fanout_changes_aggregate", Witness(1, 2, True),
+                            AggregateGrain(("orders",), ("id",)), AggregateRepair((), alternate))
+
+        for outcome, expected in ((RetrySelection("per_aggregate", "only_per_aggregate_verified", 2), alternate),
+                                  (RuntimeError("witness unavailable"), standard)):
+            with self.subTest(outcome=outcome):
+                state = dict(initial_budget=13, budget_remaining=13, current_phase=1,
+                             user_query="Sum orders by identity", task_done=False)
+                submitted, prompts = [], []
+                select = Mock(side_effect=outcome if isinstance(outcome, Exception) else None, return_value=outcome)
+
+                async def tool(action, args):
+                    state["budget_remaining"] -= costs[action]
+                    if action == "execute_sql":
+                        return "count\n-----\n1"
+                    if action == "submit_sql":
+                        submitted.append(args["sql"])
+                        if len(submitted) == 1:
+                            return generic
+                        state["task_done"] = True
+                        return "Phase 1 correct!"
+                    return {"get_schema": "", "get_all_column_meanings": "{}",
+                            "get_all_knowledge_definitions": "[]"}[action]
+
+                async def complete(_system, prompt):
+                    prompts.append(prompt)
+                    return json.dumps({"action": "SUBMIT", "value": (rejected, standard, alternate)[len(prompts)-1]})
+
+                def observe(_question, sql):
+                    return finding if sql == rejected else JoinAudit("clear", "no_duplicate_contribution")
+
+                with patch.dict(sys.modules, {"system_agent": SimpleNamespace(),
+                                              "system_agent.callbacks": SimpleNamespace(TOOL_COSTS=costs)}):
+                    asyncio.run(contract.run_recovery_contract(state, record, tool, complete, join_observer=observe,
+                                                               join_feedback=True, retry_selector=select))
+                select.assert_called_once_with(state["user_query"], standard, alternate)
+                self.assertEqual((submitted, state["budget_remaining"], state["model_turns"]),
+                                 ([rejected, expected], 2, 3))
+                self.assertNotIn("aggregate_grain_plan", prompts[1])
+                self.assertIn("aggregate_grain_plan", prompts[2])
+
+    @unittest.skipUnless(importlib.util.find_spec("sqlglot"), "requires the benchmark SQL parser")
     def test_join_observation_leaves_both_submissions_and_budget_intact(self):
         from examples.sql_benchmark.bird_join_cardinality import JoinAudit, Witness
 
