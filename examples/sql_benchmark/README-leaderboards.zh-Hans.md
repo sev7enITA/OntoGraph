@@ -39,3 +39,5 @@ OnToGraPh 提供版本化的数据库模式和本体上下文。报告结果时�
 将 `bird_contract_agent` 中的 `run_recovery_contract` 作为会话运行器传给 `build_service`，即可在第一阶段 SQL 首次被拒绝后进行一次付费检查。适配器会保留再次提交所需的预算，并尊重明确要求的浮点类型。使用 DeepSeek V4 Pro 与 Haiku 4.5 复现实验时，请使用[完整恢复评测](https://openontograph.org/research/#deepseek-recovery)中提供的冻结验证包。默认生成上限为 3,000 个 token，只有前一次响应因长度限制中断时，该会话下一次调用才提高到 6,000 个 token。
 
 开发版本的控制器在第一阶段首次收到通用拒绝后，可在会话状态中记录 `first_p1_revision`。控制器将原文引述 `source` 与实际修改的 SQL 子句 `clause` 关联，并记录规范化的修改前后片段 `before`、`after`。一侧为空表示新增或移除整个子句。记录基于通过常规检查后选定的 SQL。提示、动作和提交的 SQL 继续遵循现有契约。审计无法验证引述或修改时省略记录。查询正确性另行评估。
+
+`run_recovery_contract` 可传入 `join_observer`，由它读取第一阶段请求和选定的 SQL。`bird_join_cardinality.audit_join_cardinality` 使用可信的 PostgreSQL 元数据核验调用方声明的投影及左表的粒度键。只有本地只读验证查询同时发现输入重复和聚合结果变化时，才在 `p1_join_cardinality_findings` 记录数量。SQL 的选择、提交与工具预算继续遵循现有契约。审计支持单个内连接或左连接、标量 `COUNT` 或精确数值类型上的 `SUM`，也能识别对重复不敏感的聚合。静态唯一性证明会核验键列覆盖、比较类型和连接的 NULL 语义。缺少可信粒度或本地验证查询时，可以省略观察器。

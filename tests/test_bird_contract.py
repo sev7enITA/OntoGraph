@@ -6,7 +6,7 @@ import json
 import sys
 import unittest
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 from examples.sql_benchmark import bird_contract_agent as contract
 from examples.sql_benchmark.bird_contract_agent import parse_action
@@ -74,6 +74,51 @@ class ContractActionTests(unittest.TestCase):
 
 
 class FirstRejectionReviewTests(unittest.TestCase):
+    @unittest.skipUnless(importlib.util.find_spec("sqlglot"), "requires the benchmark SQL parser")
+    def test_join_observation_leaves_both_submissions_and_budget_intact(self):
+        from examples.sql_benchmark.bird_join_cardinality import JoinAudit, Witness
+
+        costs = dict(get_schema=1, get_all_column_meanings=1, get_all_knowledge_definitions=1,
+                     submit_sql=3, execute_sql=1, ask_user=2)
+        record = {"column_meanings_sha256": digest({}), "physical_columns": {},
+                  "glossary": {"release": "test", "terms": []}}
+        candidate = "SELECT SUM(o.amount) FROM orders o JOIN tags t USING (id)"
+        follow_up = "SELECT COUNT(*) FROM orders"
+
+        for result in (JoinAudit("finding", "fanout_changes_aggregate", Witness(1, 2, True)),
+                       RuntimeError("unavailable")):
+            with self.subTest(result=result):
+                state = dict(initial_budget=12, budget_remaining=12, current_phase=1,
+                             user_query="Sum the orders", task_done=False)
+                submitted = []
+                observe = Mock(side_effect=result if isinstance(result, Exception) else None, return_value=result)
+
+                async def tool(action, args):
+                    state["budget_remaining"] -= costs[action]
+                    if action == "submit_sql":
+                        submitted.append(args["sql"])
+                        if state["current_phase"] == 1:
+                            state["current_phase"] = 2
+                            return "Phase 1 correct! Moving to Phase 2."
+                        state["task_done"] = True
+                        return "Phase 2 correct!"
+                    return {"get_schema": "", "get_all_column_meanings": "{}",
+                            "get_all_knowledge_definitions": "[]"}[action]
+
+                async def complete(_system, _prompt):
+                    return json.dumps({"action": "SUBMIT", "value": candidate if not submitted else follow_up})
+
+                with patch.dict(sys.modules, {"system_agent": SimpleNamespace(),
+                                              "system_agent.callbacks": SimpleNamespace(TOOL_COSTS=costs)}):
+                    asyncio.run(contract.run_recovery_contract(state, record, tool, complete, join_observer=observe))
+                observe.assert_called_once_with("Sum the orders", candidate)
+                self.assertEqual((submitted, state["budget_remaining"]), ([candidate, follow_up], 3))
+                if isinstance(result, Exception):
+                    self.assertNotIn("p1_join_cardinality_findings", state)
+                    self.assertEqual(state["p1_join_cardinality_errors"], 1)
+                else:
+                    self.assertEqual(state["p1_join_cardinality_findings"][0]["sql_digest"], digest(candidate))
+
     def test_only_first_unresolved_generic_rejection_changes_the_next_prompt(self):
         generic = contract.GENERIC_PHASE_ONE_REJECTION + "\nBudget remaining: 15 bird-coins"
         technical = "SQL failed Phase 1. Error executing submitted SQL: invalid input"

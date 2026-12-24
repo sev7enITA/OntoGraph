@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT
 """Plan, clarify and submit SQL with explicit field mappings and the stock BIRD coin costs."""
 import json
+from dataclasses import asdict
 
 from ontograph.model import digest
 from ontograph.sql_context import index_sql_columns
@@ -82,11 +83,11 @@ async def inspect_rejection(state, question, sql, tool, costs):
                   "revision": "Check the requested output columns and row grain against the observed result. Verify units, arithmetic, filters and order against the user clarification. Return the corrected action."}
 
 
-async def run_recovery_contract(state, record, tool, complete):
-    return await run_contract(state, record, tool, complete, recover_rejections=True)
+async def run_recovery_contract(state, record, tool, complete, *, join_observer=None):
+    return await run_contract(state, record, tool, complete, recover_rejections=True, join_observer=join_observer)
 
 
-async def run_contract(state, record, tool, complete, *, recover_rejections=False):
+async def run_contract(state, record, tool, complete, *, recover_rejections=False, join_observer=None):
     from system_agent.callbacks import TOOL_COSTS
 
     schema = compact_schema(await tool("get_schema", {}))
@@ -105,6 +106,19 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
     clarifications = []
     explored = {}
     review_index = None
+
+    async def submit_sql(statement, phase, question):
+        if phase == 1 and join_observer is not None:
+            try:
+                observation = join_observer(question, statement)
+                if observation.status == "finding":
+                    state.setdefault("p1_join_cardinality_findings", []).append(
+                        {"sql_digest": digest(statement), **asdict(observation)})
+            except Exception:
+                # The optional diagnostic must not interrupt a submission.
+                state["p1_join_cardinality_errors"] = state.get("p1_join_cardinality_errors", 0) + 1
+        return await tool("submit_sql", {"sql": statement})
+
     for _ in range(15):
         phase = state["current_phase"]
         budget = state["budget_remaining"]
@@ -183,7 +197,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 description = describe_selected_revision(rejected, sql, measure, sources)
                 if description is not None:
                     state["first_p1_revision"] = description
-        result=await tool("submit_sql",{"sql":sql})
+        result=await submit_sql(sql, phase, question)
         history.append({"submitted":sql,"verdict_and_followup":result})
         if (recover_rejections and phase == 1 and phase not in inspected and
                 result.startswith("SQL failed Phase 1.") and not state.get("task_done")):
@@ -194,7 +208,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 history.append(evidence)
             if revised and revised not in tried and state["budget_remaining"] >= TOOL_COSTS["submit_sql"]:
                 tried.add(revised)
-                verdict = await tool("submit_sql", {"sql": revised})
+                verdict = await submit_sql(revised, phase, question)
                 history.append({"submitted": revised, "verdict_and_followup": verdict})
                 needs_review = needs_review and verdict.partition("\n")[0] == GENERIC_PHASE_ONE_REJECTION
             if needs_review:
