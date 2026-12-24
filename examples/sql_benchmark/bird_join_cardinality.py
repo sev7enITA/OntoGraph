@@ -43,6 +43,7 @@ class JoinAudit:
     status: str
     reason: str
     witness: Witness | None = None
+    grain: AggregateGrain | None = None
 
 
 _PREDICATES = (exp.Column, exp.Identifier, exp.Literal, exp.Boolean, exp.Null, exp.Paren, exp.And, exp.Or,
@@ -200,6 +201,6 @@ def audit_join_cardinality(sql, grain, tables, observe=None):
     if witness.aggregate_changes is None:
         return JoinAudit("abstain", "nonfinite_numeric_input", witness)
     if witness.aggregate_changes:
-        return JoinAudit("finding", "fanout_changes_aggregate", witness)
+        return JoinAudit("finding", "fanout_changes_aggregate", witness, grain)
     reason = "fanout_without_aggregate_change" if witness.duplicated_keys else "no_duplicate_contribution"
     return JoinAudit("clear", reason, witness)

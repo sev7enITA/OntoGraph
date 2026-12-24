@@ -38,6 +38,11 @@ TARGETED_REJECTION_REVIEW = (
     "put uncertain in measure. Ask about intent or probe a data fact only if allowed and the answer would change "
     "the query. Otherwise use the best supported submission. Keep the usual action JSON."
 )
+FANOUT_REVIEW = (
+    "The local check confirmed that repeated inputs changed the specified aggregate for this rejected SQL. "
+    "Restore one contribution per declared key for that aggregate. Preserve the eligible population, required "
+    "unmatched rows, NULL behavior, and unrelated outputs. Use the actual join keys and filters."
+)
 
 
 def _successful_rejection_sample(sample):
@@ -83,11 +88,13 @@ async def inspect_rejection(state, question, sql, tool, costs):
                   "revision": "Check the requested output columns and row grain against the observed result. Verify units, arithmetic, filters and order against the user clarification. Return the corrected action."}
 
 
-async def run_recovery_contract(state, record, tool, complete, *, join_observer=None):
-    return await run_contract(state, record, tool, complete, recover_rejections=True, join_observer=join_observer)
+async def run_recovery_contract(state, record, tool, complete, *, join_observer=None, join_feedback=False):
+    return await run_contract(state, record, tool, complete, recover_rejections=True, join_observer=join_observer,
+                              join_feedback=join_feedback)
 
 
-async def run_contract(state, record, tool, complete, *, recover_rejections=False, join_observer=None):
+async def run_contract(state, record, tool, complete, *, recover_rejections=False, join_observer=None,
+                       join_feedback=False):
     from system_agent.callbacks import TOOL_COSTS
 
     schema = compact_schema(await tool("get_schema", {}))
@@ -106,18 +113,27 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
     clarifications = []
     explored = {}
     review_index = None
+    review_fanout = None
 
     async def submit_sql(statement, phase, question):
+        feedback = None
         if phase == 1 and join_observer is not None:
             try:
                 observation = join_observer(question, statement)
                 if observation.status == "finding":
                     state.setdefault("p1_join_cardinality_findings", []).append(
                         {"sql_digest": digest(statement), **asdict(observation)})
+                    witness, grain = observation.witness, observation.grain
+                    if (join_feedback and observation.reason == "fanout_changes_aggregate" and grain and witness
+                            and witness.aggregate_changes is True and witness.duplicated_keys > 0
+                            and witness.max_multiplicity > 1):
+                        feedback = {"output_position": grain.projection + 1, "grain_relation": grain.relation,
+                                    "grain_key": grain.key, "duplicated_keys": witness.duplicated_keys,
+                                    "max_multiplicity": witness.max_multiplicity}
             except Exception:
                 # The optional diagnostic must not interrupt a submission.
                 state["p1_join_cardinality_errors"] = state.get("p1_join_cardinality_errors", 0) + 1
-        return await tool("submit_sql", {"sql": statement})
+        return await tool("submit_sql", {"sql": statement}), feedback
 
     for _ in range(15):
         phase = state["current_phase"]
@@ -147,6 +163,10 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 prompt_history[review_index] = {**evidence, "revision": revision}
             else:
                 prompt_history.insert(review_index, {"revision": FIRST_REJECTION_REVIEW})
+            if review_fanout is not None:
+                entry = prompt_history[review_index]
+                prompt_history[review_index] = {**entry, "confirmed_join_fanout": review_fanout,
+                                                "revision": entry["revision"] + " " + FANOUT_REVIEW}
         prompt = json.dumps(dict(request=question,phase=phase,allowed_actions=actions,
                                  priority_definitions=visible,other_visible_definitions=other,history=prompt_history),ensure_ascii=False,separators=(",",":"))
         state["model_turns"] = state.get("model_turns",0)+1
@@ -197,7 +217,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 description = describe_selected_revision(rejected, sql, measure, sources)
                 if description is not None:
                     state["first_p1_revision"] = description
-        result=await submit_sql(sql, phase, question)
+        result, fanout = await submit_sql(sql, phase, question)
         history.append({"submitted":sql,"verdict_and_followup":result})
         if (recover_rejections and phase == 1 and phase not in inspected and
                 result.startswith("SQL failed Phase 1.") and not state.get("task_done")):
@@ -208,10 +228,11 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 history.append(evidence)
             if revised and revised not in tried and state["budget_remaining"] >= TOOL_COSTS["submit_sql"]:
                 tried.add(revised)
-                verdict = await submit_sql(revised, phase, question)
+                verdict, fanout = await submit_sql(revised, phase, question)
                 history.append({"submitted": revised, "verdict_and_followup": verdict})
                 needs_review = needs_review and verdict.partition("\n")[0] == GENERIC_PHASE_ONE_REJECTION
             if needs_review:
+                review_fanout = fanout
                 review_index = len(history)
                 if "rejected_query_output_sample" in history[-1]:
                     review_index -= 1

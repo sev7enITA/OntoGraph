@@ -132,12 +132,14 @@ class FirstRejectionReviewTests(unittest.TestCase):
             ("sample", generic, (None, sample), None, True, 18),
             ("sample with empty generation", generic, (None, sample), None, True, 18),
             ("sample table", generic, (None, rows), None, True, 18),
+            ("sample table with fanout", generic, (None, rows), None, True, 18),
             ("sample table with metadata", generic, (None, rows), None, True, 18),
             ("sample table with empty generation", generic, (None, rows), None, True, 18),
             ("empty result", generic, (None, empty_result), None, True, 18),
             ("failed sample", generic, (None, broken_sample), None, True, 18),
             ("only one submission remains", generic, (None, {}), None, True, 9),
             ("numeric repair rejected", generic, (numeric, {}), generic, True, 18),
+            ("numeric repair replaces diagnosed SQL", generic, (numeric, {}), generic, True, 18),
             ("numeric repair passed", generic, (numeric, {}), passed, False, 18),
             ("numeric repair execution error", generic, (numeric, {}), technical, False, 18),
             ("execution error", technical, (None, rows), None, False, 18),
@@ -179,7 +181,16 @@ class FirstRejectionReviewTests(unittest.TestCase):
                       patch.object(contract, "physical_identifiers", side_effect=lambda sql, _: sql),
                       patch.object(contract, "inspect_rejection", new=AsyncMock(return_value=inspection))
                       as inspect):
-                    asyncio.run(contract.run_recovery_contract(state, record, tool, complete))
+                    options = {}
+                    if name in {"sample table with fanout", "numeric repair replaces diagnosed SQL"}:
+                        from examples.sql_benchmark.bird_join_cardinality import AggregateGrain, JoinAudit, Witness
+
+                        finding = JoinAudit("finding", "fanout_changes_aggregate", Witness(2, 3, True),
+                                            AggregateGrain(("orders",), ("id",)))
+                        options = {"join_feedback": True,
+                                   "join_observer": lambda _, sql: finding if sql == "SELECT 1"
+                                   else JoinAudit("clear", "no_duplicate_contribution")}
+                    asyncio.run(contract.run_recovery_contract(state, record, tool, complete, **options))
                 self.assertEqual(inspect.await_count, int(first != passed))
                 if name.endswith("with metadata"):
                     self.assertEqual(state.get("first_p1_revision"),
@@ -187,8 +198,17 @@ class FirstRejectionReviewTests(unittest.TestCase):
                 else:
                     self.assertNotIn("first_p1_revision", state)
                 reviews = {contract.FIRST_REJECTION_REVIEW, contract.TARGETED_REJECTION_REVIEW}
-                reviewed = [(i, item["revision"]) for i, prompt in enumerate(prompts)
-                            for item in prompt["history"] if item.get("revision") in reviews]
+                reviewed = [(i, item["revision"].removesuffix(" " + contract.FANOUT_REVIEW))
+                            for i, prompt in enumerate(prompts) for item in prompt["history"]
+                            if item.get("revision", "").removesuffix(" " + contract.FANOUT_REVIEW) in reviews]
+                payloads = [(i, item["confirmed_join_fanout"]) for i, prompt in enumerate(prompts)
+                            for item in prompt["history"] if "confirmed_join_fanout" in item]
+                if name == "sample table with fanout":
+                    self.assertEqual(payloads, [(1, {"output_position": 1, "grain_relation": ["orders"],
+                                                     "grain_key": ["id"], "duplicated_keys": 2,
+                                                     "max_multiplicity": 3})])
+                else:
+                    self.assertEqual(payloads, [])
                 expected_revision = (contract.TARGETED_REJECTION_REVIEW if name.startswith("sample table")
                                      or name == "empty result" else contract.FIRST_REJECTION_REVIEW)
                 expected_reviews = [(1, expected_revision)] if expected else []
