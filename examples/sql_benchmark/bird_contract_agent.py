@@ -40,8 +40,9 @@ TARGETED_REJECTION_REVIEW = (
 )
 FANOUT_REVIEW = (
     "The local check confirmed that repeated inputs changed the specified aggregate for this rejected SQL. "
-    "Restore one contribution per declared key for that aggregate. Preserve the eligible population, required "
-    "unmatched rows, NULL behavior, and unrelated outputs. Use the actual join keys and filters."
+    "Fix the contributing rows at the declared key, then apply the requested aggregate to the original measure. "
+    "Use the key only to identify rows. Preserve eligibility filters, requested unmatched rows, NULL behavior, "
+    "and unrelated outputs. Cite the request, clarification, or applicable definition for intent."
 )
 
 
