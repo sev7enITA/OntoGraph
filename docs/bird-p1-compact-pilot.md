@@ -7,7 +7,7 @@
 
 **Preregistered design.** The [machine-readable gate](../examples/sql_benchmark/data/bird_p1_compact_pilot_gate.json) entered the repository at `ee95238`. This document specifies how to apply the gate in a future pilot. It records no pilot results and authorizes no execution or submission.
 
-**Frozen candidate cohort.** The [execution freeze](../examples/sql_benchmark/data/bird_p1_compact_pilot_freeze.json) fixes 12 archived trigger episodes and six controls, the database snapshot, the requested actor and simulator routes, and a USD 10 ceiling. Every trigger uses the first model turn in P1. The six controls use archived responses, with predefined metadata changes for four of them. The freeze remains on `HOLD` pending replay on the pilot build, a runner that enforces the manifest, and effective route and tariff verification. The scorer consumes the eventual attested checkpoint manifest and completed receipts.
+**Frozen candidate cohort.** The [execution freeze](../examples/sql_benchmark/data/bird_p1_compact_pilot_freeze.json) fixes 12 archived trigger episodes and six controls, the database snapshot, the actor and simulator routes, and a USD 10 ceiling. Every trigger uses the first model turn in P1. The six controls use archived responses, with predefined metadata changes for four of them. The offline preflight checks the cohort on the current controller. A live evaluation still requires the pinned ADK evaluator and transport bindings, verified routes and rates, and separate authorization.
 
 ## Comparison and trigger
 
@@ -47,7 +47,14 @@ Include non-trigger controls with missing or non-`length` metadata, a complete d
 
 ## Score and disposition
 
-The [paired transport](../examples/sql_benchmark/bird_p1_compact_transport.py) accepts archived provider envelopes and tool observations through the triggering completion. `run_paired_p1_arm` replays each tool in an independently restored session and checks the prompts, tool arguments, observation digests and pre/post tool balances. It calls `on_checkpoint` before the first post-fork completion, with the current wallet and retry audit in state. Only then can it call the injected provider or live evaluator. The future local runner supplies those callbacks, enforces the frozen limits before each live call, and saves the real route, costs and P1 verdict. It must keep the original provider `finish_reason` and any accompanying text. A transport mismatch or operational stop produces an incomplete pair. For non-trigger controls, feed identical recorded completions and observations to both controller settings and compare their behavior under the same limits.
+The [offline preflight](../examples/sql_benchmark/bird_p1_compact_preflight.py) verifies frozen input digests, replays both settings, checks the measured retry prompt, and rejects tampered observations. For the controls it preserves both arms' archived inputs. It accepts a prior controller's rejection instruction only when the current build has replaced or added its known review instruction and the rest of the prompt is identical. This supports an invariance check on fixed responses.
+
+```bash
+python3 -m examples.sql_benchmark.bird_p1_compact_preflight \
+  --archive ARCHIVE_DIR --query QUERY_JSONL --catalog CATALOG_JSON --output CERTIFICATION_JSON
+```
+
+The [driver](../examples/sql_benchmark/bird_p1_compact_driver.py) rechecks the cohort and binds authorization to the exact freeze and certification digest. It requires a pinned evaluator and a single-request transport, uses the [paired transport](../examples/sql_benchmark/bird_p1_compact_transport.py) to check archived observations and wallets, and journals each reservation before dispatch. It validates the serving route and the receipt before releasing any unused reservation. The ADK simulator's action parser and response generator each pass through this ledger. Their output caps are 500 and 1,024 tokens. The frozen per-request ceilings reserve at most USD 7.20 for 72 actor calls and USD 2.40 for 96 simulator calls. A transport mismatch or operational stop produces an incomplete pair and prevents further requests. The driver has no network client or executable live entry point.
 
 One unit is one frozen paired episode. Mark a valid retry action only when the controller dispatches a complete, permitted, budget-feasible `ASK`, `PROBE` or new read-only `SUBMIT` from the existing retry slot. Report two paired 2×2 tables for trigger pairs, one for valid action at the slot and one for the independent official-style P1 verdict. Each table gives both succeed, A only, B only and neither. Net valid actions and net P1 passes are each **B only minus A only**. A-only P1 passes are losses. Report separately the frozen, completed, missing and non-trigger counts, budget and route checks, and any unscored outcome. A documented terminal episode with no successful P1 counts as a P1 failure. A missing trace or verdict makes the comparison incomplete.
 
@@ -71,7 +78,7 @@ A gate pass supports a promotion decision for this mechanism. Keep the sample fr
 
 **预注册设计。** [机器可读验收门槛](../examples/sql_benchmark/data/bird_p1_compact_pilot_gate.json) 随提交 `ee95238` 加入仓库。本文规定未来试点如何使用该门槛，当前没有试点结果或执行与提交授权。
 
-**候选样本已冻结。** [运行冻结清单](../examples/sql_benchmark/data/bird_p1_compact_pilot_freeze.json) 固定 12 个有触发记录的历史会话、6 个对照、数据库快照、所请求的执行模型与模拟器路由，以及 10 美元支出上限。每个触发均发生在 P1 的首个模型轮次。六个对照使用归档生成结果，其中四个按预定规则修改元数据。状态为 `HOLD`，等待在试点构建上重放、接入能执行清单约束的运行器，以及核验实际路由与费率。评分器使用后续经验证的检查点清单与完整凭据。
+**候选样本已冻结。** [运行冻结清单](../examples/sql_benchmark/data/bird_p1_compact_pilot_freeze.json) 固定 12 个有触发记录的历史会话、6 个对照、数据库快照、执行模型与模拟器路由，以及 10 美元支出上限。每个触发均发生在 P1 的首个模型轮次。六个对照使用归档生成结果，其中四个按预定规则修改元数据。离线预检在当前控制器上校验样本。实时评估仍须绑定固定版本的 ADK 评估器和传输方式，核验实际路由和费率，并取得单独授权。
 
 ### 比较对象与触发条件
 
@@ -111,7 +118,9 @@ A gate pass supports a promotion decision for this mechanism. Keep the sample fr
 
 ### 计分与门槛判定
 
-[配对传输层](../examples/sql_benchmark/bird_p1_compact_transport.py) 接收截至触发点的供应方响应和工具观察。`run_paired_p1_arm` 在各自恢复的会话中重放工具，校验提示、工具参数、观察摘要和调用前后的余额。首次分叉后生成之前调用 `on_checkpoint`，状态中保留当前余额与重试审计。只有随后才可调用注入的供应方或实时评估器。未来的本地运行器负责提供回调，在每次实时调用前执行冻结的上限，并保存实际路由、开销及 P1 判定。它须保留原始 `finish_reason` 与附带文本。传输不一致或运行中断使配对不完整。非触发对照向两组控制器提供相同的已记录生成和观察，并在同样的上限下比较行为。
+[离线预检](../examples/sql_benchmark/bird_p1_compact_preflight.py) 校验冻结输入摘要、重放两个设置、验证被测重试提示并拒绝篡改后的观察。对照的两组共用归档输入。旧审查指令仅在当前构建应用已知审查更新且其余提示完全一致时获准重放。该步骤核验固定响应下的行为一致性。
+
+[运行器](../examples/sql_benchmark/bird_p1_compact_driver.py) 重新核验样本，将授权与冻结清单及认证摘要绑定，并要求使用固定评估器和单次请求传输方式。[配对传输层](../examples/sql_benchmark/bird_p1_compact_transport.py) 检查归档观察和余额。每次发送前记录并预留费用，核验实际路由和账单后才释放未使用金额。ADK 模拟器的动作解析和回答生成分两次记账，分别限制为 500 和 1,024 个输出 token。72 次执行模型调用最多预留 7.20 美元，96 次模拟器调用最多预留 2.40 美元。传输不一致或运行中断会使配对不完整并阻止后续请求。运行器不包含网络客户端或实时执行入口。
 
 以同一冻结会话的一对结果为单位。只有当控制器从既有重试槽分派完整、允许且预算可负担的 `ASK`、`PROBE` 或新只读 `SUBMIT`，才记为有效重试动作。触发样本提供两张配对 2×2 表，分别报告该槽的有效动作和独立评估器按官方方式给出的 P1 判定。每张表列两组成功、仅 A 成功、仅 B 成功与两组失败。有效动作和 P1 通过的净变化均为 **仅 B 成功减仅 A 成功**。仅 A 通过 P1 计作损失。另报冻结、完成、缺失和非触发的数量，预算与实际路由核验，以及任何未评分结果。有完整记录且以 P1 未通过终止的会话计为失败。缺失轨迹或判定则比较不完整。
 

@@ -80,6 +80,7 @@ async def run_paired_p1_arm(
     live_tool,
     fetch_completion,
     on_checkpoint,
+    tool_costs=None,
 ):
     """Drive one arm from the original session state through a verified prefix.
 
@@ -152,6 +153,7 @@ async def run_paired_p1_arm(
             state["task_done"] = True  # This is a P1-only pilot.
         return observation
 
-    await run_recovery_contract(state, record, tool, complete, p1_truncation_pilot=arm)
+    options = {} if tool_costs is None else {"tool_costs": tool_costs}
+    await run_recovery_contract(state, record, tool, complete, p1_truncation_pilot=arm, **options)
     if not opened:
         raise CheckpointMismatch("The episode never reached the measured retry slot")

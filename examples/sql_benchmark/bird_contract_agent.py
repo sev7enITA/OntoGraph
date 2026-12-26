@@ -195,19 +195,22 @@ def review_p1_sql(attestor, primary_sql, alternates=()):
 
 async def run_recovery_contract(state, record, tool, complete, *, join_observer=None, join_feedback=False,
                                 retry_selector=None, action_recovery=True, clarification_grounding=True,
-                                p1_attestor=None, p1_truncation_pilot=None):
+                                p1_attestor=None, p1_truncation_pilot=None, tool_costs=None):
     """Run the BIRD contract with the current Phase 1 recovery controls."""
     return await run_contract(state, record, tool, complete, recover_rejections=True, join_observer=join_observer,
                               join_feedback=join_feedback, retry_selector=retry_selector,
                               action_recovery=action_recovery, clarification_grounding=clarification_grounding,
-                              p1_attestor=p1_attestor, p1_truncation_pilot=p1_truncation_pilot)
+                              p1_attestor=p1_attestor, p1_truncation_pilot=p1_truncation_pilot, tool_costs=tool_costs)
 
 
 async def run_contract(state, record, tool, complete, *, recover_rejections=False, join_observer=None,
                        join_feedback=False, retry_selector=None, action_recovery=False,
-                       clarification_grounding=False, p1_attestor=None, p1_truncation_pilot=None):
+                       clarification_grounding=False, p1_attestor=None, p1_truncation_pilot=None, tool_costs=None):
     """Run the controller, optionally assigning the first P1 length retry to a pilot arm."""
-    from system_agent.callbacks import TOOL_COSTS
+    if tool_costs is None:
+        from system_agent.callbacks import TOOL_COSTS
+    else:
+        TOOL_COSTS = tool_costs
 
     if p1_truncation_pilot not in (None, "generic", "compact"):
         raise ValueError("p1_truncation_pilot must be None, 'generic' or 'compact'")
