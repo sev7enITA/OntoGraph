@@ -52,6 +52,12 @@ The development recovery runner checks the first Phase 1 submission when the vis
 
 The runner can remove independent scalar diagnostics from a single-classification query. It keeps the draft's market quote when the sources leave the choice open. A confirmed contradiction can use one available model turn for a revision. The runner retains the original unless the replacement passes the supported checks and preserves unrelated SQL restrictions. This check issues no queries or clarification tools. Static join and grain evidence leaves runtime multiplicity, coverage and result equality to evaluation. Callers can disable the check with `p1_pre_submit_contract=False`. The archived first-truncation pilot uses its frozen dispatch path.
 
+### Tabular PostgreSQL evidence
+
+The recovery runner can also take a `p1_tabular_attestor` bound to the task and catalog release. The governed caller declares projected names and PostgreSQL types, result key positions, any required order and, for an eligible `SUM` or `COUNT`, the source entity key. It supplies approved base relations and a time-bounded read-only PostgreSQL snapshot. The adapter checks output metadata, requested ordering and duplicate output keys. For a supported grouped inner join, it compares the result with an `EXISTS` rewrite using both directions of `EXCEPT ALL`. The rewrite keeps the original join and filter conditions and contributes the left entity once. The runner dispatches the rewrite only when the comparison finds a difference. Equal results, unsupported shapes, binding mismatches and read failures preserve the original.
+
+The adapter is off unless a governed caller provides it. A repair uses at most three native reads and no additional model turn or benchmark tool. The native check does not run if the first-draft contract has already revised the SQL or spent its review turn. Read access and its timing need equivalent benchmark accounting before a scored comparison. Use `p1_tabular_attestation` to audit the decision and the two SQL digests.
+
 ## Shadow mode
 
 Both benchmark integrations observe and never decide. `SqlAttestor.select` and BIRD's `review_p1_sql` remain pure selection functions for counterfactual replay.
@@ -88,6 +94,12 @@ Both benchmark integrations observe and never decide. `SqlAttestor.select` and B
 当可见请求、已付费获取的定义和字段含义能够确定支持的约束时，开发版恢复控制器会检查第一阶段的首次提交。当前检查单笔订单的清算风险分类、控制器压力与同型号平均值的比较，以及按已确认 NPS 分组的商品消费占比。`state["p1_pre_submit_contract"]` 记录证据及 SQL 的摘要、各项检查和提交决策。
 
 控制器可以移除单一分类查询中独立的标量诊断列。来源未指定报价口径时，沿用初稿所选字段。已确认的矛盾可使用一次可用的模型轮次进行修订。只有修订通过支持的检查并保留无关 SQL 约束时才会替换初稿。该检查不执行查询或澄清工具。静态连接和粒度检查无法证实运行时重复行、覆盖范围或结果等价。可用 `p1_pre_submit_contract=False` 禁用检查。首次截断试验保留其冻结的提交路径。
+
+#### PostgreSQL 表格结果证据
+
+开发版控制器可选用绑定任务和目录版本的 `p1_tabular_attestor`。受治理的调用方提供输出列名、PostgreSQL 类型、行键位置、所需排序，以及适用的 `SUM` 或 `COUNT` 的源实体键，并提供有时限的只读快照。适配器检查输出元数据、排序和重复行键。对于支持的分组内连接，它以双向 `EXCEPT ALL` 比较原始结果和 `EXISTS` 改写。改写保留原始连接和过滤条件，每个左侧实体只贡献一次。发现结果差异时才采用改写。结果相等、查询形状不受支持、绑定不匹配或读取失败时保留原查询。
+
+缺省不启用适配器。修复最多使用三次原生读取，不增加模型轮次或基准工具调用。初稿契约已修改查询或用掉复核轮次时，不运行原生检查。计分比较之前需统一读取权限和耗时的计量方式。可通过 `p1_tabular_attestation` 查看决策与 SQL 摘要。
 
 上述提交前检查之外，两个基准的影子集成只观察。`SqlAttestor.select` 与 BIRD 的 `review_p1_sql` 仍是纯选择函数，可用于反事实回放。
 

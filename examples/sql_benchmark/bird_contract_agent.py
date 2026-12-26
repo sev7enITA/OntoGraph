@@ -250,19 +250,19 @@ async def _first_p1_submission(state, record, sql, complete, *, schema, paid, de
 async def run_recovery_contract(state, record, tool, complete, *, join_observer=None, join_feedback=False,
                                 retry_selector=None, action_recovery=True, clarification_grounding=True,
                                 p1_attestor=None, p1_truncation_pilot=None, tool_costs=None,
-                                p1_pre_submit_contract=True):
+                                p1_pre_submit_contract=True, p1_tabular_attestor=None):
     """Run the BIRD contract with the current Phase 1 recovery controls."""
     return await run_contract(state, record, tool, complete, recover_rejections=True, join_observer=join_observer,
                               join_feedback=join_feedback, retry_selector=retry_selector,
                               action_recovery=action_recovery, clarification_grounding=clarification_grounding,
                               p1_attestor=p1_attestor, p1_truncation_pilot=p1_truncation_pilot, tool_costs=tool_costs,
-                              p1_pre_submit_contract=p1_pre_submit_contract)
+                              p1_pre_submit_contract=p1_pre_submit_contract, p1_tabular_attestor=p1_tabular_attestor)
 
 
 async def run_contract(state, record, tool, complete, *, recover_rejections=False, join_observer=None,
                        join_feedback=False, retry_selector=None, action_recovery=False,
                        clarification_grounding=False, p1_attestor=None, p1_truncation_pilot=None, tool_costs=None,
-                       p1_pre_submit_contract=False):
+                       p1_pre_submit_contract=False, p1_tabular_attestor=None):
     """Run the controller, optionally assigning the first P1 length retry to a pilot arm."""
     if tool_costs is None:
         from system_agent.callbacks import TOOL_COSTS
@@ -277,6 +277,11 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         raise ValueError("Column meanings differ from the pinned release")
     definitions = json.loads(await tool("get_all_knowledge_definitions", {}))
     columns = index_sql_columns(record["glossary"])
+    if p1_tabular_attestor is not None and p1_truncation_pilot is None:
+        scope = getattr(p1_tabular_attestor, "scope", None)
+        if not scope or scope.release != columns["release"] or scope.task != state.get("task_id"):
+            state["p1_tabular_attestation"] = {"error": "binding_mismatch"}
+            p1_tabular_attestor = None
     if p1_attestor is not None:
         # Shadow evidence bound to another task or release is discarded. The run itself is unchanged.
         try:
@@ -549,12 +554,24 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                             alternate_drafts.add(sql)
                         sql, raw = alternative, revised
                         state["p1_clarification_review"]["selected"] = True
-        if phase == 1 and not tried and p1_pre_submit_contract and p1_truncation_pilot is None:
+        if phase == 1 and not tried and p1_truncation_pilot is None:
             original = sql
-            sql, pre_submission_review_spent = await _first_p1_submission(
-                state, record, sql, complete if state["model_turns"] < loop_limit else None,
-                schema=schema, paid=paid, definitions=definitions, clarifications=clarifications, costs=TOOL_COSTS,
-            )
+            if p1_pre_submit_contract:
+                sql, pre_submission_review_spent = await _first_p1_submission(
+                    state, record, sql, complete if state["model_turns"] < loop_limit else None,
+                    schema=schema, paid=paid, definitions=definitions, clarifications=clarifications, costs=TOOL_COSTS,
+                )
+            if p1_tabular_attestor is not None and sql == original and not pre_submission_review_spent:
+                try:
+                    review = p1_tabular_attestor.review(sql)
+                    if not readonly_query(review.submitted_sql):
+                        raise ValueError("Invalid tabular revision")
+                    state["p1_tabular_attestation"] = dict(review.audit, checks=[
+                        asdict(check) for check in review.checks
+                    ])
+                    sql = review.submitted_sql
+                except Exception as error:
+                    state["p1_tabular_attestation"] = {"error": type(error).__name__}
             if p1_attestor is not None and original != sql:
                 alternate_drafts.add(original)
         discarded = sorted(draft for draft in alternate_drafts if draft != sql and draft not in tried)
