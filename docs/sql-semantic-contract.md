@@ -65,6 +65,19 @@ Both benchmark integrations observe and never decide. `SqlAttestor.select` and B
 - **BIRD.** `run_recovery_contract` accepts an optional `p1_attestor`. The submitted SQL, the model turns, the clarifications, the attempted statements, the budget and Phase 2 are those of a run without it. After each real Phase 1 submission, including an automatic revision, the runner appends one record to `state["p1_semantic_attestations"]`: the digest of the submitted SQL, the hypothetical selection, the probe count, the limitations and any read error types. The model receives no feedback from it. An attestor bound to another task or release is discarded and recorded as `binding_mismatch`. A failed review is recorded by exception type.
 - **DataAgentBench.** `select_sql_answer` renders the primary plan first and only that plan. The review then records what the contract would have chosen. A renderer error propagates. A failed review leaves every candidate unknown and reports its exception type in `SqlAnswer.error`.
 
+### Blind retry guard
+
+`run_recovery_contract` takes `blind_retry_guard`, one of `None`, `"shadow"` or `"intervene"`. The default is `"shadow"`. `run_contract` defaults to `None`, and the frozen truncation pilot ignores the argument.
+
+A retry is a model-chosen SUBMIT while the latest SUBMIT of the same phase has the generic rejection. It is supported when something learned since that rejection can back the change: an answered ASK with a new reply, a successful PROBE that is a new statement, returns a new table and names an identifier of the rejected or the candidate SQL, a confirmed join fan-out, or a revision claim the audit verified. The engine's own type probe and output sample, an out-of-scope or failed ASK, a probe error and a repeated statement or table do not count. Every other retry is blind. The first submission of a phase and the engine's resubmission of a type revision are never reviewed.
+
+- **Shadow.** The runner appends the decision to `state["blind_retry_guard"]` with the phase, the model turn, the evidence kinds, the actions it could offer and the candidate digest. Prompts, tools, SQL and coins are unchanged.
+- **Intervene, experimental.** Once per phase the runner holds a blind retry and spends one model turn of the existing envelope on a prompt that allows only ASK or PROBE. It offers an action only if the runner already allows it on that turn, within the two explorations per phase and a protected clarification, and only if the coins of one submission stay untouched. A supported answer returns control to the model with the held SQL shown as unsent. An invalid or repeated action, a failed completion or tool call, an unanswered ASK or a repeated table sends the held SQL unchanged. If the run would end with the held SQL unsent, the runner sends it. With no allowed action or no reserve the retry goes out as before.
+
+The guard reads the rejection text the runner already receives and no other verdict. Support is lexical for a PROBE and unverified in substance for an ASK, so a related but uninformative answer still counts. Evidence already visible before the rejection supports a retry only through a verified revision claim.
+
+Offline replay of archived runs, no model or benchmark call: guard off, shadow and intervention reproduce the 15 archived 0.3.3-dev trajectories up to each guard turn, and shadow matches guard off on all 410 archived 0.3.0 trajectories. The current runner leaves 44 of those before their end for reasons that predate the guard, and the comparison stops there. In the 0.3.0 archive 446 of 507 retries are blind and 13 of those passed. Intervention would reach a guard turn before 8 Phase 1 and 6 Phase 2 passes, and one further pass of each phase cannot be replayed. A replay stops at the guard turn and credits no new pass. Intervention therefore stays opt-in until a paired run shows no lost pass.
+
 ## Limits
 
 - Verification holds for the declared snapshot. The adapter copies the release, snapshot and scope from the caller's declaration and reads no native snapshot identity. Extensionally equal predicates or partitions can diverge on other data.
@@ -105,6 +118,19 @@ Both benchmark integrations observe and never decide. `SqlAttestor.select` and B
 
 - **BIRD。**`run_recovery_contract` 接受可选的 `p1_attestor`。提交的 SQL、模型轮次、澄清、已尝试语句、预算和第二阶段与未启用时完全相同。每次真实的第一阶段提交之后，包括自动修订，运行器向 `state["p1_semantic_attestations"]` 追加一条记录：已提交 SQL 的摘要、假设的选择、探测次数、限制说明和读取错误类型。模型不会收到任何相关反馈。绑定到其他任务或目录版本的证明器会被弃用，并记录为 `binding_mismatch`。审查失败时只记录异常类型。
 - **DataAgentBench。**`select_sql_answer` 先渲染首选计划，且只渲染该计划，随后记录契约本会作出的选择。渲染器的错误照常抛出。审查失败时所有候选保留为未知，异常类型写入 `SqlAnswer.error`。
+
+### 盲目重试守卫
+
+`run_recovery_contract` 接受 `blind_retry_guard`，取值为 `None`、`"shadow"` 或 `"intervene"`，缺省为 `"shadow"`。`run_contract` 缺省为 `None`，冻结的截断试点忽略该参数。
+
+重试指同一阶段最近一次提交收到通用拒绝之后，由模型选择的再次提交。拒绝之后获得的内容能够支持改动时，重试视为有依据：得到新答复的澄清，语句和结果表均为新内容且引用了被拒或候选 SQL 中标识符的成功探测，已确认的连接扇出，或经审计核实的修订声明。引擎自身的类型探测和结果采样、超出范围或失败的澄清、探测错误、重复的语句或结果表不算依据。其余重试均为盲目重试。各阶段的首次提交和引擎对类型修订的重新提交不在检查范围内。
+
+- **影子。**运行器向 `state["blind_retry_guard"]` 追加决策，包含阶段、模型轮次、证据类型、可提供的动作和候选摘要。提示、工具调用、SQL 和金币均不变。
+- **介入，实验性。**每个阶段至多一次，运行器暂缓一次盲目重试，并在现有轮次上限内用一个模型轮次发出只允许澄清或探测的提示。只有运行器在该轮本已允许的动作才会提供，受每阶段两次探索和受保护澄清的限制，并且必须保留一次提交所需的金币。获得有依据的答复后，控制权交还模型，被暂缓的 SQL 标记为未发送。动作无效或重复、补全或工具调用失败、澄清未获答复、结果表重复时，原样发送被暂缓的 SQL。运行即将结束而该 SQL 仍未发送时，运行器将其发送。没有允许的动作或没有余量时，重试照常发出。
+
+守卫只读取运行器已收到的拒绝文本，不读取其他判定。探测的相关性按词法判断，澄清的实质内容无法核实，因此相关但无信息量的答复仍算依据。拒绝之前已可见的证据只有通过已核实的修订声明才能支持重试。
+
+离线回放仅使用已归档的运行，不调用模型或基准：在 15 条已归档的 0.3.3-dev 轨迹上，关闭、影子和介入三种方式在每个守卫轮次之前完全一致；在 410 条已归档的 0.3.0 轨迹上，影子与关闭一致。其中 44 条因早于守卫的原因在结束前与当前运行器分歧，比较到分歧处为止。0.3.0 归档的 507 次重试中有 446 次为盲目重试，其中 13 次通过。介入会在 8 次第一阶段通过和 6 次第二阶段通过之前触发守卫轮次，另有每阶段各 1 次通过无法回放。回放在守卫轮次处停止，不计入任何新的通过。因此在成对运行证明没有丢失通过之前，介入保持为显式启用。
 
 ## 限制
 

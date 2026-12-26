@@ -250,19 +250,21 @@ async def _first_p1_submission(state, record, sql, complete, *, schema, paid, de
 async def run_recovery_contract(state, record, tool, complete, *, join_observer=None, join_feedback=False,
                                 retry_selector=None, action_recovery=True, clarification_grounding=True,
                                 p1_attestor=None, p1_truncation_pilot=None, tool_costs=None,
-                                p1_pre_submit_contract=True, p1_tabular_attestor=None):
+                                p1_pre_submit_contract=True, p1_tabular_attestor=None,
+                                blind_retry_guard="shadow"):
     """Run the BIRD contract with the current Phase 1 recovery controls."""
     return await run_contract(state, record, tool, complete, recover_rejections=True, join_observer=join_observer,
                               join_feedback=join_feedback, retry_selector=retry_selector,
                               action_recovery=action_recovery, clarification_grounding=clarification_grounding,
                               p1_attestor=p1_attestor, p1_truncation_pilot=p1_truncation_pilot, tool_costs=tool_costs,
-                              p1_pre_submit_contract=p1_pre_submit_contract, p1_tabular_attestor=p1_tabular_attestor)
+                              p1_pre_submit_contract=p1_pre_submit_contract, p1_tabular_attestor=p1_tabular_attestor,
+                              blind_retry_guard=blind_retry_guard)
 
 
 async def run_contract(state, record, tool, complete, *, recover_rejections=False, join_observer=None,
                        join_feedback=False, retry_selector=None, action_recovery=False,
                        clarification_grounding=False, p1_attestor=None, p1_truncation_pilot=None, tool_costs=None,
-                       p1_pre_submit_contract=False, p1_tabular_attestor=None):
+                       p1_pre_submit_contract=False, p1_tabular_attestor=None, blind_retry_guard=None):
     """Run the controller, optionally assigning the first P1 length retry to a pilot arm."""
     if tool_costs is None:
         from system_agent.callbacks import TOOL_COSTS
@@ -271,6 +273,14 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
 
     if p1_truncation_pilot not in (None, "generic", "compact"):
         raise ValueError("p1_truncation_pilot must be None, 'generic' or 'compact'")
+    if blind_retry_guard not in (None, "shadow", "intervene"):
+        raise ValueError("blind_retry_guard must be None, 'shadow' or 'intervene'")
+    guard = None
+    if blind_retry_guard is not None and p1_truncation_pilot is None:
+        # The frozen pilot arms keep their recorded path, so the guard stays out of them.
+        from .bird_blind_retry import BLIND_RETRY_REVIEW, HELD_SUBMISSION_NOTE, BlindRetryGuard
+
+        guard = BlindRetryGuard(TOOL_COSTS)
     schema = compact_schema(await tool("get_schema", {}))
     paid = json.loads(await tool("get_all_column_meanings", {}))
     if digest(paid) != record["column_meanings_sha256"]:
@@ -311,6 +321,8 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
     clarification_context = None
     clarification_review_attempted = False
     pre_submission_review_spent = False
+    guard_turns = 0
+    held = None
     pending_truncation_retry = None
     submit_cost = TOOL_COSTS["submit_sql"]
     clarification_budget = TOOL_COSTS["ask_user"] + submit_cost
@@ -367,12 +379,31 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 state["p1_join_cardinality_errors"] = state.get("p1_join_cardinality_errors", 0) + 1
         return await tool("submit_sql", {"sql": statement}), feedback
 
+    async def ask(phase, text):
+        nonlocal p1_clarification_unanswered, clarification_context
+        reply = await tool("ask_user", {"question": text})
+        if phase == 1:
+            p1_clarification_unanswered = reply.strip().casefold() == OUT_OF_SCOPE_REPLY.casefold()
+            if (latest_p1_rejection and reply.strip() and not p1_clarification_unanswered
+                    and not reply.startswith(("Error:", "No response from user."))):
+                clarification_context = (latest_p1_rejection, text, reply)
+        explored[phase] = explored.get(phase, 0) + 1
+        clarifications.append(reply)
+        history.append({"asked": text, "user": reply})
+        return guard.asked(phase, text, reply) if guard is not None else None
+
+    async def probe(phase, statement):
+        observed = await tool("execute_sql", {"sql": statement})
+        explored[phase] = explored.get(phase, 0) + 1
+        history.append({"explored": statement, "observed": observed[:2400]})
+        return guard.probed(phase, statement, observed) if guard is not None else None
+
     loop_limit = 15
     for iteration in range(loop_limit):
         phase = state["current_phase"]
         budget = state["budget_remaining"]
         if (state.get("task_done") or budget < TOOL_COSTS["submit_sql"]
-                or iteration + pre_submission_review_spent >= loop_limit):
+                or iteration + pre_submission_review_spent + guard_turns >= loop_limit):
             break
         truncation_retry, pending_truncation_retry = pending_truncation_retry, None
         system = P1_TRUNCATION_COMPACT_SYSTEM if truncation_retry and p1_truncation_pilot == "compact" else SYSTEM
@@ -496,17 +527,9 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             review_index = None
             if recover_rejections:
                 invalid = 0
-            reply=await tool("ask_user",{"question":text})
+            await ask(phase, text)
             if truncation_retry is not None:
                 truncation_retry["dispatched_action"] = "ASK"
-            if phase == 1:
-                p1_clarification_unanswered = reply.strip().casefold() == OUT_OF_SCOPE_REPLY.casefold()
-                if (latest_p1_rejection and reply.strip() and not p1_clarification_unanswered
-                        and not reply.startswith(("Error:", "No response from user."))):
-                    clarification_context = (latest_p1_rejection, text, reply)
-            explored[phase]=explored.get(phase,0)+1
-            clarifications.append(reply)
-            history.append({"asked":text,"user":reply})
             continue
         sql=_read_only_sql(text,record["physical_columns"])
         if not sql or (name=="SUBMIT" and sql in tried):
@@ -520,11 +543,9 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         if recover_rejections:
             invalid = 0
         if name=="PROBE":
-            observed=await tool("execute_sql",{"sql":sql})
+            await probe(phase, sql)
             if truncation_retry is not None:
                 truncation_retry["dispatched_action"] = "PROBE"
-            explored[phase]=explored.get(phase,0)+1
-            history.append({"explored":sql,"observed":observed[:2400]})
             continue
         if (truncation_retry is None and phase == 1 and clarification_grounding and clarification_context
                 and not clarification_review_attempted):
@@ -574,8 +595,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                     state["p1_tabular_attestation"] = {"error": type(error).__name__}
             if p1_attestor is not None and original != sql:
                 alternate_drafts.add(original)
-        discarded = sorted(draft for draft in alternate_drafts if draft != sql and draft not in tried)
-        tried.add(sql)
+        description = None
         if targeted_review:
             measure = json.loads(raw).get("measure")
             if isinstance(measure, str) and measure.lstrip().lower().startswith("evidence:"):
@@ -586,7 +606,55 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 description = describe_selected_revision(rejected, sql, measure, sources)
                 if description is not None:
                     state["first_p1_revision"] = description
+        if guard is not None:
+            decision = guard.review(
+                phase, sql, state["budget_remaining"], allowed=actions,
+                turn_available=iteration + 2 + pre_submission_review_spent + guard_turns < loop_limit,
+                verified=("verified_revision_claim",) if description is not None else ())
+            if decision.status != "no_pending_rejection":
+                audit = {"phase": phase, "turn": state["model_turns"], "decision": decision.status,
+                         "evidence": list(decision.evidence), "actions": list(decision.actions),
+                         "candidate_sha256": digest(sql)}
+                state.setdefault("blind_retry_guard", []).append(audit)
+                if blind_retry_guard == "intervene" and decision.status == "hold":
+                    # One bounded turn inside the envelope. The coins of the held submission stay reserved.
+                    guard.spent.add(phase)
+                    guard_turns += 1
+                    state["model_turns"] += 1
+                    review = {**prompt, "allowed_actions": list(decision.actions), "history": [
+                        *prompt["history"], {"held_submission": sql, "revision": BLIND_RETRY_REVIEW}]}
+                    outcome = "invalid_action"
+                    try:
+                        chosen = parse_action(await complete(system + pinned_context, stress_budget_prompt(
+                            state, TOOL_COSTS, json.dumps(review, ensure_ascii=False, separators=(",", ":")))))
+                    except P1TruncationPilotAbort:
+                        raise
+                    except Exception as error:
+                        chosen, outcome = None, "completion_error:" + type(error).__name__
+                    if chosen and chosen[0] in decision.actions:
+                        statement = _read_only_sql(chosen[1], record["physical_columns"])
+                        try:
+                            if chosen[0] == "ASK" and not guard.known_question(chosen[1]):
+                                outcome = await ask(phase, chosen[1])
+                            elif (chosen[0] == "PROBE" and statement and statement != sql
+                                    and not guard.known_statement(statement)):
+                                outcome = await probe(phase, statement)
+                        except Exception as error:
+                            # The control path has no such call. Its failure must not end the episode.
+                            outcome = "tool_error:" + type(error).__name__
+                    audit["outcome"] = outcome
+                    if outcome in ("ask", "probe") and guard.material(phase, sql):
+                        history.append({"held_submission": sql, "revision": HELD_SUBMISSION_NOTE})
+                        held = (phase, sql, audit)
+                        continue
+                    if state["budget_remaining"] < submit_cost:
+                        continue
+        discarded = sorted(draft for draft in alternate_drafts if draft != sql and draft not in tried)
+        tried.add(sql)
+        held = None
         result, fanout = await submit_sql(sql, phase, question)
+        if guard is not None:
+            guard.submitted(phase, sql, result)
         if truncation_retry is not None:
             truncation_retry["dispatched_action"] = "SUBMIT"
         if phase == 1 and p1_attestor is not None:
@@ -605,9 +673,13 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             )
             if evidence:
                 history.append(evidence)
+                if guard is not None and "rejected_query_output_sample" in evidence:
+                    guard.sampled(evidence["rejected_query_output_sample"])
             if revised and revised not in tried and state["budget_remaining"] >= TOOL_COSTS["submit_sql"]:
                 tried.add(revised)
                 verdict, fanout = await submit_sql(revised, phase, question)
+                if guard is not None:
+                    guard.submitted(phase, revised, verdict)
                 if p1_attestor is not None:
                     observe_p1(revised, kind="automatic_revision")
                 history.append({"submitted": revised, "verdict_and_followup": verdict})
@@ -619,4 +691,17 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 review_index = len(history)
                 if "rejected_query_output_sample" in history[-1]:
                     review_index -= 1
+                if guard is not None and fanout is not None:
+                    guard.demonstrated(phase, "verified_join_fanout")
+    if held is not None:
+        # The evidence arrived and no later action submitted anything. The held candidate is not dropped.
+        phase, sql, audit = held
+        if (not state.get("task_done") and state["current_phase"] == phase
+                and state["budget_remaining"] >= submit_cost):
+            audit["released"] = "held_submission_sent_at_exit"
+            attempted[phase].add(sql)
+            result, _ = await submit_sql(sql, phase, state["user_query"])
+            if phase == 1 and p1_attestor is not None:
+                observe_p1(sql)
+            history.append({"submitted": sql, "verdict_and_followup": result})
 
