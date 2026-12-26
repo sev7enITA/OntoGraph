@@ -32,7 +32,6 @@ for (const explorer of document.querySelectorAll('[data-explorer]')) {
     }
   }
 
-  // Gemini's capability-map selection shares the existing census filter and reset.
   for (const node of mapNodes) {
     const family = node.dataset.mapFamily;
     node.querySelector('[data-family-count]').textContent = rows.filter((entry) => entry.family === family).length;

@@ -18,7 +18,6 @@
 .benchmark-languages .format { color: var(--muted); margin-inline-start: .25rem; font-size: .72em; }
 .benchmark-main section { scroll-margin-block-start: 1rem; }
 .benchmark-main section:first-of-type { border-block-start: 1px solid var(--benchmark-border); }
-/* Capability pipeline layout adapted from the Gemini Carbon High desktop artifact. */
 .bench-map-diagram { border: 1px solid var(--benchmark-border); border-radius: .4rem; background: #131e26; padding: clamp(.8rem, 2vw, 1.25rem); }
 .bench-pipeline-track { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .9rem; margin: 0; padding: 0; list-style: none; }
 .bench-pipeline-phase { display: flex; flex-direction: column; min-width: 0; }

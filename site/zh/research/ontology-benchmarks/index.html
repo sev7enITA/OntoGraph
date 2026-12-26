@@ -32,7 +32,6 @@
       <p>比较 19 项基准条目和 14 项重复出现的系统、模型或资源，了解它们提供的证据以及如何用于评估 OnToGraPh。</p>
       <nav class="research-nav" aria-label="基准浏览器"><a href="#capability-map">能力地图</a><a href="#census">查看基准目录<span class="benchmark-total" aria-hidden="true">19</span></a><a href="#overlaps">重叠矩阵<span class="benchmark-total" aria-hidden="true">14</span></a><a href="#contract">语义契约</a><a href="#evaluation">评估计划</a></nav>
     </div>
-    <!-- Capability pipeline adapted from the Gemini Carbon High desktop artifact. -->
   <section id="capability-map" aria-labelledby="capability-map-title">
     <h2 id="capability-map-title">能力地图</h2>
     <p>沿着从本体编写到原生执行的证据链浏览。选择一种能力即可筛选基准目录。连线表示这些能力在一种工作流中的关系。</p>
@@ -199,12 +198,6 @@
     <li>按赛道报告配对收益和损失、聚类层面的不确定性、覆盖、成本及错误。保护关键检查，并要求在两个不同场景的留出集上改进，除非预先规定单能力例外。验证 BIRD 的 Raw 或 Pre-built 资格和 DAB 的来源规则。按正式组别和指标判定是否进入前十。<a href="https://bird-interact.github.io/">BIRD-Interact</a> · <a href="https://github.com/ucbepic/DataAgentBench/blob/main/SUBMISSION_RUBRIC.md">DataAgentBench 提交准则</a></li>
   </ol>
   <p>公开 DAB 对照表明基础模型会改变目录的作用。Qwen4-35B-A3B 由 24.39% 升至 27.12%，17 次试验由失败转成功，13 次由成功转失败。Qwen2.5-7B 则从 3.33% 降至 0.56%。OntologyBench 与 AutoOntologyBench 的效果也随设置或领域而异。EvoOntology v2 包含配对验收和跨基础模型迁移实验。<a href="https://github.com/ucbepic/DataAgentBench/pull/183">DAB #183</a> · <a href="https://github.com/ucbepic/DataAgentBench/pull/182">DAB #182</a> · <a href="https://arxiv.org/html/2612.10226v1">OntologyBench</a> · <a href="https://arxiv.org/html/2611.27734v1">AutoOntologyBench</a> · <a href="https://arxiv.org/html/2609.15779v2">EvoOntology v2</a></p>
-</section>
-<section id="review" aria-labelledby="review-title">
-  <h2 id="review-title">Gemini Carbon High 复核</h2>
-  <p>Antigravity 的复核优先考虑多语言术语落地、相关子图选择与版本化快照，然后在适用语义规则下核验，并按协议澄清。支持公式或总体定义的关键证据即使隔了多条边，也应纳入子图。</p>
-  <p>报告采纳了对 OntoURL、SPINACH、STaRK 和 Matcha 的核验。LLMs4OL 官方规则确认 2026 年版不使用 CodaBench，也没有公开排行榜。Embedding Arena 与 STaRK 都出现 GritLM-7B，前者公布修订版本，所查阅的后者代码只列出模型 ID。MDMapper 在 Anatomy 2025 使用 SEALS，在 Conference 2025 使用 MELT。这些证据支持已报告的复用，尚不足以证明构建版本相同。<a href="https://sites.google.com/view/llms4ol2026/submission">LLMs4OL 提交规则</a> · <a href="https://github.com/embeddings-benchmark/arena/blob/main/model_meta.yml">Arena 元数据</a> · <a href="https://github.com/snap-stanford/stark/blob/main/emb_generate.py">STaRK 源代码</a> · <a href="https://oaei.ontologymatching.org/2025/results/anatomy/index.html">Anatomy 2025</a> · <a href="https://oaei.ontologymatching.org/2025/results/conference/">Conference 2025</a></p>
-  <p>本调查截至 <time datetime="2026-12-26">2026 年 12 月 26 日</time>。实验设计描述计划开展的比较。本调查没有执行或提交新的基准评估。</p>
 </section>
 
   </main>
