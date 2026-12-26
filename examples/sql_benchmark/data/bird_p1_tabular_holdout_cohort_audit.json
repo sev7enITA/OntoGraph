@@ -1,0 +1,201 @@
+{
+  "audit": "bird-p1-tabular-holdout-v2-cohort-eligibility",
+  "protocol_sha256": "50949726a9a952380b9db12231e3ebc79b986f4e275f4138f658dd98c38f2e8c",
+  "status": "HOLD",
+  "execution_authorized": false,
+  "submission_authorized": false,
+  "public_task_manifest": {
+    "source": "https://huggingface.co/datasets/birdsql/bird-interact-full/resolve/5d78b0722433c3821e1ebda5d8c39d24070049d7/bird_interact_data.jsonl",
+    "revision": "5d78b0722433c3821e1ebda5d8c39d24070049d7",
+    "sha256": "614e737e3601be6434d2937b6d1b5c5775d9c035a3d189187be94422d7959b4a",
+    "local_public_export_sha256": "614e737e3601be6434d2937b6d1b5c5775d9c035a3d189187be94422d7959b4a",
+    "checked_fields": [
+      "instance_id",
+      "selected_database",
+      "category"
+    ],
+    "matches_local_export_on_checked_fields": true,
+    "task_count": 600,
+    "query_task_count": 410,
+    "management_task_count": 190,
+    "database_id_count": 22,
+    "query_database_id_count": 22,
+    "management_database_id_count": 22,
+    "management_database_ids_not_in_query_history": []
+  },
+  "historical_exposure": {
+    "verified_query_index_sha256": "fac8272198032fecebefd9d22202c9cf7db80b8d08fa83d944acd8daed0eddcd",
+    "historical_episode_index_sha256": "6627e87236c0e449515e25ed0110ee42f6de34f91a60c95c2a328abef911b3fd",
+    "historic_episode_count": 410,
+    "matches_official_query_on_checked_fields": true,
+    "unique_database_ids": 22,
+    "basis": "Exact database ID and task metadata equality within the same published Full source; the historical Query episode index covers every official Query ID."
+  },
+  "database_eligibility": [
+    {
+      "database_id": "archeology_scan",
+      "official_query_tasks": 10,
+      "official_management_tasks": 3,
+      "historical_query_episodes": 10,
+      "decision": "excluded_historical_exposure"
+    },
+    {
+      "database_id": "cold_chain_pharma_compliance",
+      "official_query_tasks": 18,
+      "official_management_tasks": 10,
+      "historical_query_episodes": 18,
+      "decision": "excluded_historical_exposure"
+    },
+    {
+      "database_id": "cross_border",
+      "official_query_tasks": 19,
+      "official_management_tasks": 10,
+      "historical_query_episodes": 19,
+      "decision": "excluded_historical_exposure"
+    },
+    {
+      "database_id": "crypto_exchange",
+      "official_query_tasks": 20,
+      "official_management_tasks": 10,
+      "historical_query_episodes": 20,
+      "decision": "excluded_historical_exposure"
+    },
+    {
+      "database_id": "cybermarket_pattern",
+      "official_query_tasks": 20,
+      "official_management_tasks": 10,
+      "historical_query_episodes": 20,
+      "decision": "excluded_historical_exposure"
+    },
+    {
+      "database_id": "disaster_relief",
+      "official_query_tasks": 12,
+      "official_management_tasks": 3,
+      "historical_query_episodes": 12,
+      "decision": "excluded_historical_exposure"
+    },
+    {
+      "database_id": "exchange_traded_funds",
+      "official_query_tasks": 19,
+      "official_management_tasks": 9,
+      "historical_query_episodes": 19,
+      "decision": "excluded_historical_exposure"
+    },
+    {
+      "database_id": "fake_account",
+      "official_query_tasks": 24,
+      "official_management_tasks": 6,
+      "historical_query_episodes": 24,
+      "decision": "excluded_historical_exposure"
+    },
+    {
+      "database_id": "households",
+      "official_query_tasks": 21,
+      "official_management_tasks": 8,
+      "historical_query_episodes": 21,
+      "decision": "excluded_historical_exposure"
+    },
+    {
+      "database_id": "hulushows",
+      "official_query_tasks": 20,
+      "official_management_tasks": 10,
+      "historical_query_episodes": 20,
+      "decision": "excluded_historical_exposure"
+    },
+    {
+      "database_id": "insider_trading",
+      "official_query_tasks": 21,
+      "official_management_tasks": 9,
+      "historical_query_episodes": 21,
+      "decision": "excluded_historical_exposure"
+    },
+    {
+      "database_id": "labor_certification_applications",
+      "official_query_tasks": 19,
+      "official_management_tasks": 10,
+      "historical_query_episodes": 19,
+      "decision": "excluded_historical_exposure"
+    },
+    {
+      "database_id": "mental_health",
+      "official_query_tasks": 20,
+      "official_management_tasks": 6,
+      "historical_query_episodes": 20,
+      "decision": "excluded_historical_exposure"
+    },
+    {
+      "database_id": "museum_artifact",
+      "official_query_tasks": 20,
+      "official_management_tasks": 10,
+      "historical_query_episodes": 20,
+      "decision": "excluded_historical_exposure"
+    },
+    {
+      "database_id": "organ_transplant",
+      "official_query_tasks": 19,
+      "official_management_tasks": 13,
+      "historical_query_episodes": 19,
+      "decision": "excluded_historical_exposure"
+    },
+    {
+      "database_id": "planets_data",
+      "official_query_tasks": 19,
+      "official_management_tasks": 10,
+      "historical_query_episodes": 19,
+      "decision": "excluded_historical_exposure"
+    },
+    {
+      "database_id": "polar_equipment",
+      "official_query_tasks": 20,
+      "official_management_tasks": 10,
+      "historical_query_episodes": 20,
+      "decision": "excluded_historical_exposure"
+    },
+    {
+      "database_id": "reverse_logistics",
+      "official_query_tasks": 20,
+      "official_management_tasks": 8,
+      "historical_query_episodes": 20,
+      "decision": "excluded_historical_exposure"
+    },
+    {
+      "database_id": "robot_fault_prediction",
+      "official_query_tasks": 10,
+      "official_management_tasks": 7,
+      "historical_query_episodes": 10,
+      "decision": "excluded_historical_exposure"
+    },
+    {
+      "database_id": "solar_panel",
+      "official_query_tasks": 20,
+      "official_management_tasks": 10,
+      "historical_query_episodes": 20,
+      "decision": "excluded_historical_exposure"
+    },
+    {
+      "database_id": "sports_events",
+      "official_query_tasks": 20,
+      "official_management_tasks": 9,
+      "historical_query_episodes": 20,
+      "decision": "excluded_historical_exposure"
+    },
+    {
+      "database_id": "virtual_idol",
+      "official_query_tasks": 19,
+      "official_management_tasks": 9,
+      "historical_query_episodes": 19,
+      "decision": "excluded_historical_exposure"
+    }
+  ],
+  "certified_unseen_families": [],
+  "enrollment": {
+    "cohort_manifest_frozen": false,
+    "required_database_families": 8,
+    "certified_database_families": 0,
+    "required_tabular_tasks": 48,
+    "frozen_tabular_tasks": 0,
+    "required_scalar_controls": 24,
+    "frozen_scalar_controls": 0
+  },
+  "blocker": "No database ID in the published Full task manifest remains after the mandatory historical exposure exclusion. No independently sourced eligible manifest was available in the audited sources."
+}

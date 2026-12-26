@@ -7,6 +7,8 @@
 
 The [machine-readable protocol](../examples/sql_benchmark/data/bird_p1_tabular_holdout_protocol.json) freezes design **v2** for OnToGraPh 0.3.3-dev at engine commit `9dcee5a`. It supersedes the first freeze at `70bbe0b` and keeps the original cohort sizes and seeds. Status is **HOLD** pending a certified cohort and execution preflight. The local verified Query manifest contains 410 task IDs across 22 database IDs. Each database appears in the historical episode manifest. Those traces remain available for regression checks. This protocol records no new benchmark result or authorization.
 
+The [cohort audit](../examples/sql_benchmark/data/bird_p1_tabular_holdout_cohort_audit.json) compares the public Full task manifest with the local verified input and historical episode indexes. The published file contains 410 Query tasks and 190 Management tasks. Its 22 database IDs all occur in the Query history. Exact matches within this release are sufficient to exclude all 22 from enrollment. The ADK README reports 26 Full databases; enrollment uses the published task IDs and their database assignments. The audit records **0/8 families, 0/48 tabular tasks and 0/24 scalar controls**. A separate eligible task manifest with auditable database lineage is needed before selection. [Public Full task files](https://huggingface.co/datasets/birdsql/bird-interact-full/tree/main) · [ADK dataset documentation](https://github.com/bird-bench/BIRD-Interact/blob/main/BIRD-Interact-ADK/README.md#dataset)
+
 ## Cohort and pairing
 
 Select eight certified database families with six tabular tasks and three scalar controls each. A nonempty output key in the authoritative, actor-visible task contract defines a tabular case. An explicitly empty key defines a scalar case. Exclude unknown cases before selection. Freeze the same permitted contract inputs for B and C. Build source obligations from the request and permitted schema, metadata or clarifications. Evaluator references and expected outputs stay with the independent scorer.
@@ -46,6 +48,8 @@ The execution freeze must additionally bind cohort, dataset, independent evaluat
 ## 简体中文
 
 本协议冻结 OnToGraPh 0.3.3-dev 的三组配对试点设计，引擎提交为 `9dcee5a`。本地核验的 Query 清单有 410 个任务和 22 个数据库，22 个均见于历史归档。当前状态为 **HOLD**，待绑定独立样本并完成执行预检。
+
+[样本审计](../examples/sql_benchmark/data/bird_p1_tabular_holdout_cohort_audit.json) 对照了公开任务清单和历史索引。Full 清单包括 410 个 Query 任务和 190 个 Management 任务，涉及的 22 个数据库均出现在历史 Query 中。ADK 文档列出 26 个 Full 数据库，样本筛选以发布的任务及其数据库标识为依据。本次确认 0/8 个数据库家族、0/48 个表格任务和 0/24 个标量对照。
 
 按数据库来源家族隔离样本。排除开发、调优、诊断、历史试点和回放中使用的数据源，以及其别名、克隆和其他快照。对来源、快照和使用历史留证。按固定 SHA-256 种子选择 8 个合格数据库家族，每个选 6 个表格任务和 3 个标量对照，共 48 和 24 个。无明确粒度的任务不纳入。生成之前冻结样本与依据。结果出现后不得替换。
 
