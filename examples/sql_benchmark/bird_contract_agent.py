@@ -331,6 +331,13 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 history.append({"format":"Choose one allowed action and provide its value in the required JSON object."})
             continue
         name,text = response
+        if name == "SUBMIT" and protect_ask and clarification_grounding and not definitions:
+            from .bird_clarification_grounding import clarification_for_unmapped_output
+
+            clarification = clarification_for_unmapped_output(question, text, record["glossary"])
+            if clarification:
+                state["p1_unmapped_output_clarified"] = True
+                name, text = "ASK", clarification
         if name=="ASK":
             review_index = None
             if recover_rejections:

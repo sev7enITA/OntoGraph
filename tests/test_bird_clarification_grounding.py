@@ -32,6 +32,24 @@ class ClarificationGroundingTests(unittest.TestCase):
             sql, self.meanings if meanings is None else meanings, reply, prior_sql=prior_sql,
         )
 
+    def test_scopes_an_unmapped_output_question_to_a_plain_column_proxy(self):
+        from examples.sql_benchmark.bird_clarification_grounding import clarification_for_unmapped_output
+
+        request = "List allocations and their custom queue category."
+        proxy = "SELECT id, state AS custom_queue_category FROM allocations"
+        glossary = {"terms": []}
+        self.assertEqual(clarification_for_unmapped_output(request, proxy, glossary),
+                         "What definition or calculation should I use for the custom queue category in this request?")
+        for question, sql, terms in (
+            (request + " Use the stored state as that category.", proxy, []),
+            (request, proxy.replace("state AS", "custom_queue_category AS"), []),
+            (request, proxy.replace("state AS", "CASE WHEN state = 'Open' THEN 'Primary' END AS"), []),
+            (request, proxy, [{"term": "Queue category", "definition": "Convert the stored state."}]),
+            (request + " Include the custom risk score.", proxy, []),
+        ):
+            with self.subTest(question=question, sql=sql, terms=terms):
+                self.assertIsNone(clarification_for_unmapped_output(question, sql, {"terms": terms}))
+
     def test_detects_new_widening_and_catalog_cross_field_binding(self):
         findings = self.review(
             """

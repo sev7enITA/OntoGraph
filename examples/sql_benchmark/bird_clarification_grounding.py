@@ -11,11 +11,46 @@ from sqlglot.errors import SqlglotError
 from sqlglot.optimizer.normalize_identifiers import normalize_identifiers
 from sqlglot.optimizer.scope import Scope, build_scope
 
+from .bird_missing_formula import mentions_term
 
 _DOMAIN = re.compile(r"(?:^|[.\n])\s*Possible values\s*:\s*([^\n]+)", re.I)
 _SIMPLE_LABEL = re.compile(r"\w[\w /-]*")
 _OPEN_LIST = re.compile(r"\b(?:etc|e\.g|or|and|others|such as|for example|include|may)\b|\.\.\.", re.I)
 _DIALECT = "postgres"
+_CUSTOM_OUTPUT = re.compile(
+    r"\b((?:site[- ]specific|organi[sz]ation[- ]specific|business[- ]defined|custom) "
+    r"((?:[a-z][a-z-]* ){0,3}(?:label|category|classification|score|index|band)))\b", re.I,
+)
+
+
+def _words(text):
+    return " ".join(re.findall(r"[^\W_]+", text.casefold()))
+
+
+def clarification_for_unmapped_output(question, sql, glossary):
+    """Find a custom output backed solely by a renamed stored column."""
+    outputs = list(_CUSTOM_OUTPUT.finditer(question))
+    if len(outputs) != 1 or len(sql) > 16000:
+        return None
+    phrase, name = outputs[0].groups()
+    full, short = _words(phrase), _words(name)
+    if any(mentions_term(_words(text), short) for entry in glossary["terms"]
+           for text in (entry["term"], entry["definition"]) if isinstance(text, str)):
+        return None
+    try:
+        statements = parse(sql, dialect=_DIALECT)
+    except (SqlglotError, RecursionError):
+        return None
+    if len(statements) != 1 or not isinstance(statements[0], exp.Select) or statements[0].args.get("with_"):
+        return None
+    projected = [part for part in statements[0].expressions
+                 if isinstance(part, exp.Alias) and _words(part.alias) in {full, short}]
+    if len(projected) != 1 or not isinstance(projected[0].this, exp.Column):
+        return None
+    source = _words(projected[0].this.name)
+    if source in {full, short} or mentions_term(_words(question), source):
+        return None
+    return f"What definition or calculation should I use for the {phrase} in this request?"
 
 
 def _declared_values(definition):
