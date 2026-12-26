@@ -174,7 +174,10 @@ class ReservationLedger:
         # The injected transport must issue one request with SDK/HTTP retries disabled.
         timeout = min(remaining_time, (self.grant.expires_at - now).total_seconds(),
                       (rate.expires_at - now).total_seconds())
-        reply = await asyncio.wait_for(send(role, payload), timeout)
+        try:
+            reply = await asyncio.wait_for(send(role, payload), timeout)
+        except TimeoutError as error:
+            raise PilotHold("The live request ended without a receipt at its deadline") from error
         need(isinstance(reply, ServedCompletion) and isinstance(reply.envelope, dict) and
              reply.verified_route == route["openrouter_route"] and
              reply.envelope.get("provider") == route["expected_serving_provider"] and
@@ -373,7 +376,7 @@ async def run_frozen_pilot(archive, query, catalog, *, grant, rates, services, r
         limit = max(route["pilot_completion_token_caps" if role == "actor" else "pilot_stage_completion_token_caps"])
         need(isinstance(rate, RateCard) and rate.model == route["model"] and
              rate.route == route["openrouter_route"] and rate.evidence_id and
-             rate.expires_at.tzinfo is not None and now < rate.expires_at and
+             rate.expires_at.tzinfo is not None and grant.expires_at <= rate.expires_at and
              rate.ceiling(route["max_billable_prompt_tokens"], limit)
              <= freeze["limits"][f"{role}_max_reserved_per_request_nano_usd"],
              f"No current capped tariff for {role}")

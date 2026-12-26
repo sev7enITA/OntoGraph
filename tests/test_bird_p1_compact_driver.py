@@ -3,7 +3,7 @@
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock
 
@@ -12,6 +12,7 @@ from examples.sql_benchmark.bird_p1_compact_driver import (
     run_frozen_pilot,
 )
 from examples.sql_benchmark.bird_p1_compact_preflight import FREEZE_SHA256, load_freeze
+from examples.sql_benchmark.bird_p1_compact_runtime import rate_cards
 
 
 class CompactDriverTests(unittest.IsolatedAsyncioTestCase):
@@ -76,6 +77,26 @@ class CompactDriverTests(unittest.IsolatedAsyncioTestCase):
             await self.request(send)
         self.assertGreater(self.ledger.committed, 0)
         self.assertNotIn('"event":"settle"', self.journal.read_text())
+
+    async def test_in_flight_timeout_keeps_reservation_open(self):
+        send = AsyncMock(side_effect=TimeoutError())
+        with self.assertRaisesRegex(PilotHold, "without a receipt"):
+            await self.request(send)
+        self.assertGreater(self.ledger.committed, 0)
+        self.assertNotIn('"event":"settle"', self.journal.read_text())
+
+    async def test_tariff_window_covers_the_frozen_operational_deadline(self):
+        async def get(url):
+            route, = (self.freeze["route"][role] for role in ("actor", "simulator")
+                      if f"/{self.freeze['route'][role]['model']}/" in url)
+            reply = {"data": {"endpoints": [{"tag": route["openrouter_route"],
+                       "provider_name": route["expected_serving_provider"],
+                       "pricing": {"prompt": "0.000001", "completion": "0.000002"}}]}}
+            return SimpleNamespace(status_code=200, json=lambda **_: reply)
+
+        deadline = datetime.now(timezone.utc) + timedelta(minutes=self.freeze["limits"]["operational_deadline_minutes"])
+        rates = await rate_cards(SimpleNamespace(get=get), self.freeze)
+        self.assertTrue(all(rate.expires_at > deadline for rate in rates.values()))
 
     async def test_driver_requires_separate_matching_authorization_before_accessing_inputs(self):
         missing = Path(self.temp.name) / "missing"

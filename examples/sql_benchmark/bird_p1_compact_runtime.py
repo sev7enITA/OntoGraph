@@ -206,7 +206,10 @@ def money(value, factor):
 
 async def rate_cards(client, freeze):
     rates = {}
-    expiry = datetime.now(timezone.utc) + timedelta(minutes=45)
+    # The outgoing request reapplies provider price ceilings. Cover the full
+    # operational window plus the local certification that precedes dispatch.
+    horizon = freeze["limits"]["operational_deadline_minutes"] + 5
+    expiry = datetime.now(timezone.utc) + timedelta(minutes=horizon)
     for role in ("actor", "simulator"):
         expected = freeze["route"][role]
         data = await openrouter_data(client, "/models/" + expected["model"] + "/endpoints")
@@ -278,8 +281,9 @@ async def main(args):
             need(balance * 10**9 >= cap and (key_limit is None or Decimal(str(key_limit))*10**9 >= cap),
                  "Existing authorized OpenRouter funds do not cover the frozen cap")
             runtime.send = lambda role, payload: send_openrouter(client, rates, role, payload)
+            duration = timedelta(minutes=freeze["limits"]["operational_deadline_minutes"])
             grant = Authorization(FREEZE_SHA256, cap, args.approval_id, args.journal,
-                                  datetime.now(timezone.utc) + timedelta(minutes=90), digest(certification))
+                                  datetime.now(timezone.utc) + duration, digest(certification))
             report = await run_frozen_pilot(args.archive, args.query, args.catalog, grant=grant, rates=rates,
                                             services=runtime, response_format=schema)
             print(json.dumps(report, indent=2))
