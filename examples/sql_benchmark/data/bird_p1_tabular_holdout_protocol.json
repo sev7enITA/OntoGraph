@@ -1,5 +1,6 @@
 {
-  "protocol": "bird-p1-tabular-holdout-v1",
+  "protocol": "bird-p1-tabular-holdout-v2",
+  "supersedes": "bird-p1-tabular-holdout-v1",
   "status": "criteria_frozen_cohort_unbound",
   "execution_authorized": false,
   "submission_authorized": false,
@@ -36,7 +37,7 @@
     "primary_seed": 272,
     "secondary_a_b_only_seeds": [273, 274],
     "common_actor_simulator_route_and_budget_envelope_required": true,
-    "b_c_receipt": "same checkpoint digest, visible evidence, draft SQL, allowed actions and wallet immediately before first P1 submission",
+    "b_c_receipt": "same checkpoint digest, visible source and structured obligations, first draft SQL, allowed actions and wallet immediately before first P1 submission",
     "isolate_post_fork_states": true,
     "paired_continuation_schedule": "B is the reference prefix; C copies B on no treatment with identical wallet; if C changes SQL it continues independently",
     "additional_c_model_turns": 0,
@@ -46,7 +47,7 @@
     "maximum_c_rewrites": 1,
     "maximum_c_native_reads_per_scalar_task": 0,
     "raw_read_gate": "Require documented acceptance of native pre-submit reads with the frozen budget semantics; otherwise HOLD for Raw. Diagnostic results carry no Raw eligibility.",
-    "read_accounting": "Report actual reads, time and tool charges. Separately report a sensitivity calculation at the authorized execute_sql tariff. A sensitivity calculation is not an actual debit."
+    "read_accounting": "Freeze tool tariffs, allowed serving routes, per-arm spending ceilings and stop policy. Verify actual route, provider receipts, tokens, coins, native reads, database time and elapsed latency. A sensitivity calculation at the authorized execute_sql tariff is reported separately from actual debits."
   },
   "scoring": {
     "independent_evaluator_blind_to_arm": true,
@@ -56,29 +57,58 @@
     "no_submit_and_arm_terminal_timeout": "failure with intact trace",
     "pre_verdict_external_incident_identical_retries_max": 1,
     "missing_triplet_blocks_go": true,
-    "native_agreement_review_threshold_fraction": 0.1,
-    "unresolved_disagreement_affecting_gate_blocks_go": true,
-    "secondary": ["B minus A", "P1", "P2", "Reward*", "C activations and abstentions", "actual serving routes", "latency", "coin and provider cost"],
+    "unresolved_official_vs_independent_verdicts_allowed": 0,
+    "require_independent_confirmation_of_all_counted_first_sql_gains": true,
+    "secondary": ["B minus A", "table-grain and retrieval diagnostics reported separately from SQL correctness", "P1", "P2", "Reward*", "C activations and abstentions", "actual serving routes", "latency", "coin and provider cost"],
     "cluster_unit": "database family",
     "analysis": "paired counts and descriptive database-cluster bootstrap intervals; operational gate, not evidence of leaderboard rank"
   },
+  "independent_checks": {
+    "variant_tasks": "Every claimed first-SQL gain and every C rewrite of an independently correct B query",
+    "variants_per_checked_task": 2,
+    "variants": [
+      "perturb join multiplicity or equal-valued contributions while preserving the task contract",
+      "challenge an independent obligation using a frozen task-relevant NULL, population filter, numeric type, output key or ordering case"
+    ],
+    "variant_freeze": "Predeclare recipes and seal data, independent references and execution order before generating any SQL. Reuse fixed B and C SQL. Variant data and verdicts are grader-only and outside the benchmark trajectory.",
+    "maximum_failed_c_variant_checks": 0,
+    "minimum_known_correct_regression_sql_cases": 60,
+    "minimum_known_correct_tabular_regression_sql_cases": 40,
+    "minimum_known_correct_tabular_cases_with_completed_native_checks": 24,
+    "maximum_known_correct_regression_losses": 0,
+    "maximum_false_contradictions_on_known_correct_regression_sql": 0,
+    "regression_scope": "Separate offline panel: known-correct SQL and additional negative fixtures, scored separately. Historic and synthetic cases permitted only here. Record unsupported, unknown and read failures separately.",
+    "control_patterns": [
+      "equal amounts for distinct entities and duplicate matches",
+      "NULL input, unmatched rows and duplicate-insensitive control",
+      "signed errors that cancel globally but change a result group",
+      "independent erroneous filter from the fan-out",
+      "correct primary with explicit output keys, names, types and required ordering"
+    ],
+    "negative_fixture_expectations": "Freeze expected status and dispatch decision before use. A fan-out fix must not certify a query that retains a wrong independent predicate.",
+    "attested_probe_integrity": "Verify source allowlist, actual snapshot identity and repeatable read-only binding at preflight. Account for preflight separately from per-task reads. Exercise timeout and driver failure paths and verify the original SQL is retained."
+  },
   "gate_c_minus_b": {
-    "minimum_net_tabular_first_sql_gains": 5,
-    "minimum_families_with_first_sql_gains": 3,
-    "maximum_share_of_first_sql_gains_from_one_family": 0.4,
+    "minimum_net_tabular_first_sql_gains": 6,
+    "minimum_families_with_first_sql_gains": 4,
+    "maximum_share_of_first_sql_gains_from_one_family": {"numerator": 1, "denominator": 3},
+    "minimum_net_tabular_p1_pass_gains": 2,
+    "minimum_families_with_tabular_p1_gains": 2,
     "maximum_tabular_first_sql_pass_losses": 0,
     "maximum_p1_pass_losses_all_frozen_tasks": 0,
     "maximum_scalar_control_differences": 0,
     "minimum_net_p2_passes_with_followup": 0,
-    "maximum_p2_pass_losses_with_followup": 1,
-    "minimum_tabular_tasks_with_c_rewrite": 5,
+    "maximum_p2_pass_losses_with_followup": 0,
+    "minimum_baseline_p2_passes_with_followup": 6,
+    "minimum_families_with_baseline_p2_passes": 3,
+    "minimum_tabular_tasks_with_c_rewrite": 6,
     "all_primary_triplets_required": true,
     "verified_budget_and_eligibility_required_for_raw_go": true
   },
   "disposition": {
     "GO": "Complete valid evidence clears every operational gate. It supports a separately authorized broader comparison only.",
-    "NO_GO": "Any verified lost first-SQL pass, lost P1 pass or scalar control change on comparable data. Also applies to a complete, sufficiently activated comparison that misses the gain, dispersion or P2 gate.",
-    "HOLD": "Unbound or uncertified cohort, insufficient activation, incomplete triplet, unresolved scoring disagreement, or unverified route, budget or Raw eligibility."
+    "NO_GO": "Any verified lost first-SQL, P1 or P2 pass, scalar control change, failed C variant or regression check, or false contradiction on known-correct SQL. Also applies to a complete, sufficiently activated comparison that misses the gain or dispersion gate.",
+    "HOLD": "Unbound or uncertified cohort, insufficient activation or baseline P2 controls, incomplete triplet or independent checks, unresolved scoring disagreement, or unverified route, budget or Raw eligibility."
   },
   "pool_check": {
     "scope": "local verified Query archive and matching historical episode IDs only",
