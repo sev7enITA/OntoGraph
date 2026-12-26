@@ -2,7 +2,7 @@
   "name": "ontograph-research-room-assets",
   "private": true,
   "dependencies": {
-    "dompurify": "3.5.1"
+    "dompurify": "3.5.2"
   },
   "devDependencies": {
     "playwright-core": "1.65.2"
