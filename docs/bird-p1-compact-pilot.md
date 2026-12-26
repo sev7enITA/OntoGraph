@@ -7,6 +7,8 @@
 
 **Preregistered design.** The [machine-readable gate](../examples/sql_benchmark/data/bird_p1_compact_pilot_gate.json) entered the repository at `ee95238`. This document specifies how to apply the gate in a future pilot. It records no pilot results and authorizes no execution or submission.
 
+**Frozen candidate cohort.** The [execution freeze](../examples/sql_benchmark/data/bird_p1_compact_pilot_freeze.json) fixes 12 archived trigger episodes and six controls, the database snapshot, the requested actor and simulator routes, and a USD 10 ceiling. Every trigger uses the first model turn in P1. The six controls use archived responses, with predefined metadata changes for four of them. The freeze remains on `HOLD` pending replay on the pilot build, a runner that enforces the manifest, and effective route and tariff verification. The scorer consumes the eventual attested checkpoint manifest and completed receipts.
+
 ## Comparison and trigger
 
 The proposed setting is BIRD-Interact **Full, Query, Stress, a-Interact, Raw DB**, subject to eligibility confirmation. Both arms use the same pilot build derived from development baseline `1f09aebe`. A uses the existing generic format retry. B is the proposed compact retry on that base. The historical Raw freeze `54468d24` and the submitted stable 0.3.0 build are historical references. Neither is the control for this comparison.
@@ -68,6 +70,8 @@ A gate pass supports a promotion decision for this mechanism. Keep the sample fr
 [English](#bird-interact-phase-1-first-truncation-pilot)
 
 **预注册设计。** [机器可读验收门槛](../examples/sql_benchmark/data/bird_p1_compact_pilot_gate.json) 随提交 `ee95238` 加入仓库。本文规定未来试点如何使用该门槛，当前没有试点结果或执行与提交授权。
+
+**候选样本已冻结。** [运行冻结清单](../examples/sql_benchmark/data/bird_p1_compact_pilot_freeze.json) 固定 12 个有触发记录的历史会话、6 个对照、数据库快照、所请求的执行模型与模拟器路由，以及 10 美元支出上限。每个触发均发生在 P1 的首个模型轮次。六个对照使用归档生成结果，其中四个按预定规则修改元数据。状态为 `HOLD`，等待在试点构建上重放、接入能执行清单约束的运行器，以及核验实际路由与费率。评分器使用后续经验证的检查点清单与完整凭据。
 
 ### 比较对象与触发条件
 
