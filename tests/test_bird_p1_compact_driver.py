@@ -63,7 +63,7 @@ class CompactDriverTests(unittest.IsolatedAsyncioTestCase):
         send = AsyncMock(return_value=ServedCompletion(self.response, self.route["openrouter_route"]))
         with self.assertRaisesRegex(PilotHold, "no verified charge"):
             await self.request(send)
-        reserved = self.rate.ceiling(self.route["max_billable_prompt_tokens"], 500)
+        reserved = self.rate.ceiling(self.route["pilot_stage_prompt_token_caps"][0], 500)
         self.assertEqual(self.ledger.committed, reserved)
         self.assertNotIn('"event":"settle"', self.journal.read_text())
         with self.assertRaises(PilotHold):

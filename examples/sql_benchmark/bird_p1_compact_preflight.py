@@ -35,7 +35,7 @@ from .bird_p1_compact_transport import (
 
 
 DATA = Path(__file__).with_name("data")
-FREEZE_SHA256 = "4c444a8fa5690cd77917ef261015bd72769a5319cc05583f93b0418df29a98b7"
+FREEZE_SHA256 = "548dbcf9e000c6db08b445fda8704bc129b50cb6430cf4cdd0ad093aed55ae69"
 ARMS = {"A": "generic", "B": "compact"}
 SCHEMA_TOOLS = ("get_schema", "get_all_column_meanings", "get_all_knowledge_definitions")
 ARCHIVED_REJECTION_REVIEW = (

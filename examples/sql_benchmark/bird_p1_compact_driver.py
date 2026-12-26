@@ -153,7 +153,8 @@ class ReservationLedger:
         caps = route["pilot_completion_token_caps"] if role == "actor" else route["pilot_stage_completion_token_caps"]
         output_limit = caps[count % len(caps)]
         payload = route_payload(role, route, messages, output_limit, response_format)
-        prompt_limit = route["max_billable_prompt_tokens"]
+        prompt_caps = route.get("pilot_stage_prompt_token_caps")
+        prompt_limit = (route["max_billable_prompt_tokens"] if prompt_caps is None else prompt_caps[count % len(caps)])
         prompt_bound = input_bound(role, payload)
         need(nonnegative_integer(prompt_bound) and prompt_bound <= prompt_limit, "Unverified or oversized billable input")
         # Reserve on the frozen prompt cap even when the expected input is smaller.
@@ -365,6 +366,7 @@ async def run_frozen_pilot(archive, query, catalog, *, grant, rates, services, r
           "tool_tariffs_milli")}, "Independent evaluator provenance does not match the freeze")
     need(digest(response_format) == freeze["route"]["actor"]["response_format_sha256"],
          "Actor response schema changed")
+    total_reserved = 0
     for role in ("actor", "simulator"):
         rate = rates.get(role)
         route = freeze["route"][role]
@@ -375,6 +377,11 @@ async def run_frozen_pilot(archive, query, catalog, *, grant, rates, services, r
              rate.ceiling(route["max_billable_prompt_tokens"], limit)
              <= freeze["limits"][f"{role}_max_reserved_per_request_nano_usd"],
              f"No current capped tariff for {role}")
+        caps = route["pilot_completion_token_caps" if role == "actor" else "pilot_stage_completion_token_caps"]
+        prompts = route.get("pilot_stage_prompt_token_caps", [route["max_billable_prompt_tokens"]] * len(caps))
+        total_reserved += sum(rate.ceiling(prompts[i % len(caps)], caps[i % len(caps)])
+                              for i in range(freeze["limits"][f"{role}_calls_total"]))
+    need(total_reserved <= cap, "The full schedule at the current tariffs would exceed the study cap")
     certification, cases = await certify(archive, query, catalog)
     need(certification["disposition"] == "CERTIFIED_OFFLINE", "The frozen cohort is not fully certified")
     need(digest(certification) == grant.certification_sha256,
@@ -389,7 +396,8 @@ async def run_frozen_pilot(archive, query, catalog, *, grant, rates, services, r
         ledger.write({"event": "start", "freeze_sha256": FREEZE_SHA256, "approval_id": grant.approval_id,
                       "scoring_manifest": source, "control_receipts": receipts,
                       "engine_sha256": certification["engine_sha256"],
-                      "certification_sha256": grant.certification_sha256})
+                      "certification_sha256": grant.certification_sha256,
+                      "scheduled_ceiling_nano_usd": total_reserved})
         try:
             trigger_plans = [row for row in source["episodes"] if row["triggered"]]
             for index, plan in enumerate(trigger_plans):

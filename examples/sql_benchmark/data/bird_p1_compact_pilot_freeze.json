@@ -93,12 +93,16 @@
       "expected_serving_provider": "Anthropic",
       "data_collection": "deny",
       "temperature": 0,
-      "max_billable_prompt_tokens": 16000,
+      "max_billable_prompt_tokens": 38000,
       "pilot_stage_completion_token_caps": [
         500,
         1024
       ],
-      "requests_per_ask": 2
+      "requests_per_ask": 2,
+      "pilot_stage_prompt_token_caps": [
+        16000,
+        38000
+      ]
     },
     "actor_reasoning_counts_in_completion_tokens": true,
     "live_route_and_rates_attested": false,
@@ -108,7 +112,7 @@
     "currency": "USD",
     "study_cap_nano_usd": 10000000000,
     "actor_max_reserved_per_request_nano_usd": 100000000,
-    "simulator_max_reserved_per_request_nano_usd": 25000000,
+    "simulator_max_reserved_per_request_nano_usd": 50000000,
     "actor_model_calls_per_trigger_arm_after_checkpoint": 3,
     "simulator_calls_per_trigger_arm_after_checkpoint": 4,
     "actor_calls_total": 72,
@@ -423,6 +427,6 @@
     "Verify the actual provider route and tariff limits in an authorized execution window.",
     "Require a separate authorization for any new generation or provider check. Benchmark submission stays out of scope."
   ],
-  "supersedes_execution_freeze_sha256": "099365657794f112a6263552e07d4f2edc58d65eade1d6d3e8962aafb9d5acae",
-  "execution_revision_note": "Match the pinned ADK v2 simulator: each ASK uses an action parser followed by a response generator. Preserve cohort, P1 gate, and study cap."
+  "supersedes_execution_freeze_sha256": "4c444a8fa5690cd77917ef261015bd72769a5319cc05583f93b0418df29a98b7",
+  "execution_revision_note": "Budget both official ADK v2 simulator stages and reserve for the complete archived schema and answer-generation prompt. Retain the same cohort, output caps, gate and USD 10 study ceiling."
 }
