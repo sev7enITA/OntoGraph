@@ -1,0 +1,93 @@
+{
+  "protocol": "bird-p1-tabular-holdout-v1",
+  "status": "criteria_frozen_cohort_unbound",
+  "execution_authorized": false,
+  "submission_authorized": false,
+  "candidate_engine_commit": "9dcee5a0a63134f14d0c593188280c373e71c130",
+  "target_track": "BIRD-Interact Full Query Stress a-Interact Raw DB, subject to eligibility",
+  "cohort": {
+    "database_families": 8,
+    "tabular_per_family": 6,
+    "scalar_per_family": 3,
+    "tabular_total": 48,
+    "scalar_total": 24,
+    "triplets_at_primary_seed": 72,
+    "stratification": "nonempty authoritative output key is tabular; explicitly empty key is scalar; unknown is ineligible",
+    "exposure_exclusions": [
+      "historical 410-episode archive",
+      "development, tuning, pilots, replays or diagnosis in any arm",
+      "aliases, renamed schemas, clones or snapshots from a previously exposed database family"
+    ],
+    "hold_if_provenance_uncertain": true,
+    "selection_hash": "SHA-256",
+    "selection_seed": "ontograph-bird-p1-tabular-holdout-v1-2026-12-26",
+    "selection_hash_encoding": "UTF-8; join ordered fields with one LF; no final LF",
+    "family_ranking_fields_after_seed": ["db", "family_id"],
+    "task_ranking_fields_after_seed": ["task", "family_id", "stratum", "task_id"],
+    "tie_breaker": "canonical ID in ascending order",
+    "replacement_after_outcomes": false
+  },
+  "arms": {
+    "A": "flat rendering of allowed schema and metadata",
+    "B": "versioned catalog rendering of the same allowed sources",
+    "C": "B plus native PostgreSQL review of its first dispatchable P1 SQL"
+  },
+  "arm_binding": {
+    "primary_seed": 272,
+    "secondary_a_b_only_seeds": [273, 274],
+    "common_actor_simulator_route_and_budget_envelope_required": true,
+    "b_c_receipt": "same checkpoint digest, visible evidence, draft SQL, allowed actions and wallet immediately before first P1 submission",
+    "isolate_post_fork_states": true,
+    "paired_continuation_schedule": "B is the reference prefix; C copies B on no treatment with identical wallet; if C changes SQL it continues independently",
+    "additional_c_model_turns": 0,
+    "additional_c_submission_slots": 0,
+    "maximum_c_native_reads_per_tabular_task": 3,
+    "maximum_c_statement_timeout_ms": 2000,
+    "maximum_c_rewrites": 1,
+    "maximum_c_native_reads_per_scalar_task": 0,
+    "raw_read_gate": "Require documented acceptance of native pre-submit reads with the frozen budget semantics; otherwise HOLD for Raw. Diagnostic results carry no Raw eligibility.",
+    "read_accounting": "Report actual reads, time and tool charges. Separately report a sensitivity calculation at the authorized execute_sql tariff. A sensitivity calculation is not an actual debit."
+  },
+  "scoring": {
+    "independent_evaluator_blind_to_arm": true,
+    "gold_available_to_actor_or_contract_builder": false,
+    "primary": "C minus B in independently correct first dispatched P1 SQL across all 48 frozen tabular tasks",
+    "first_sql": "first SQL actually dispatched to submit_sql in P1, including a C rewrite and excluding probes and later retries",
+    "no_submit_and_arm_terminal_timeout": "failure with intact trace",
+    "pre_verdict_external_incident_identical_retries_max": 1,
+    "missing_triplet_blocks_go": true,
+    "native_agreement_review_threshold_fraction": 0.1,
+    "unresolved_disagreement_affecting_gate_blocks_go": true,
+    "secondary": ["B minus A", "P1", "P2", "Reward*", "C activations and abstentions", "actual serving routes", "latency", "coin and provider cost"],
+    "cluster_unit": "database family",
+    "analysis": "paired counts and descriptive database-cluster bootstrap intervals; operational gate, not evidence of leaderboard rank"
+  },
+  "gate_c_minus_b": {
+    "minimum_net_tabular_first_sql_gains": 5,
+    "minimum_families_with_first_sql_gains": 3,
+    "maximum_share_of_first_sql_gains_from_one_family": 0.4,
+    "maximum_tabular_first_sql_pass_losses": 0,
+    "maximum_p1_pass_losses_all_frozen_tasks": 0,
+    "maximum_scalar_control_differences": 0,
+    "minimum_net_p2_passes_with_followup": 0,
+    "maximum_p2_pass_losses_with_followup": 1,
+    "minimum_tabular_tasks_with_c_rewrite": 5,
+    "all_primary_triplets_required": true,
+    "verified_budget_and_eligibility_required_for_raw_go": true
+  },
+  "disposition": {
+    "GO": "Complete valid evidence clears every operational gate. It supports a separately authorized broader comparison only.",
+    "NO_GO": "Any verified lost first-SQL pass, lost P1 pass or scalar control change on comparable data. Also applies to a complete, sufficiently activated comparison that misses the gain, dispersion or P2 gate.",
+    "HOLD": "Unbound or uncertified cohort, insufficient activation, incomplete triplet, unresolved scoring disagreement, or unverified route, budget or Raw eligibility."
+  },
+  "pool_check": {
+    "scope": "local verified Query archive and matching historical episode IDs only",
+    "query_manifest_sha256": "fac8272198032fecebefd9d22202c9cf7db80b8d08fa83d944acd8daed0eddcd",
+    "historical_episode_manifest_sha256": "6627e87236c0e449515e25ed0110ee42f6de34f91a60c95c2a328abef911b3fd",
+    "task_ids": 410,
+    "database_ids": 22,
+    "historically_exposed_database_ids": 22,
+    "unseen_database_ids_in_checked_pool": 0,
+    "enrolled_holdout_database_families": 0
+  }
+}
