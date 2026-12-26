@@ -1,0 +1,42 @@
+{
+  "protocol": "bird-p1-first-length-compact-v1",
+  "baseline_commit": "1f09aebe",
+  "scope": "BIRD-Interact Full Query a-Interact Stress Raw DB, subject to eligibility confirmation",
+  "trigger": {
+    "phase": 1,
+    "finish_reason": "length",
+    "no_dispatchable_action": true,
+    "first_eligible_truncation_only": true,
+    "next_completion_slot": "existing_format_retry",
+    "confirmation": "provider_completion_metadata"
+  },
+  "arms": {
+    "A": "existing_generic_format_retry",
+    "B": "compact_retry_in_same_slot"
+  },
+  "gate": {
+    "minimum_net_valid_actions": 3,
+    "minimum_net_p1_passes": 1,
+    "maximum_p1_pass_losses": 0,
+    "budget_parity_required": true,
+    "all_frozen_pairs_required": true,
+    "no_effect_on_non_trigger_controls_required": true
+  },
+  "unit_of_analysis": "one paired episode with the same frozen checkpoint and one existing retry slot",
+  "valid_action": "A complete, allowed, budget-feasible ASK, PROBE or new read-only SUBMIT dispatched from the existing retry slot",
+  "net_valid_actions": "pairs where only B dispatches a valid retry action minus pairs where only A does",
+  "net_p1_passes": "pairs where only B passes P1 minus pairs where only A passes P1",
+  "p1_pass_losses": "pairs where A passes P1 and B does not",
+  "budget_parity": [
+    "same actor identity, provider route, simulator, checkpoint and original observations",
+    "same starting BIRD coins and tool tariffs",
+    "same retry completion-token cap, model-call envelope and action permissions",
+    "no additional completion, probe, submission slot or Raw-disallowed evidence introduced by treatment",
+    "record actual token use, BIRD coins and per-provider charges separately"
+  ],
+  "disposition": {
+    "GO": "All gate conditions satisfied on the frozen complete study cohort",
+    "NO_GO": "Complete valid comparison misses a gate",
+    "HOLD": "Incomplete cohort, missing trace or mismatched route, budget, checkpoint, or configuration"
+  }
+}
