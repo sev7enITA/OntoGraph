@@ -46,6 +46,12 @@ Four arms share the same case list and candidate pool. The first uses physical s
 
 The reader must use one read-only snapshot with an execution deadline. Probe SQL contains the approved relation and restricted predicate or grouping expressions and returns scalar counts. An exception raised by the read callback leaves the affected evidence unknown. The attestation records the exception type and no message or SQL text. Defects inside the adapter still surface from `SqlAttestor.select`.
 
+## BIRD first Phase 1 draft
+
+The development recovery runner checks the first Phase 1 submission when the visible request and paid definitions and column meanings establish a supported obligation. The covered obligations are a liquidation-risk classification, controller stress compared with its own model's mean, and merchandise affinity at membership grain before averaging the confirmed NPS tiers. The audit in `state["p1_pre_submit_contract"]` binds the evidence and SQL digests to the individual checks and the dispatch decision.
+
+The runner can remove independent scalar diagnostics from a single-classification query. It keeps the draft's market quote when the sources leave the choice open. A confirmed contradiction can use one available model turn for a revision. The runner retains the original unless the replacement passes the supported checks and preserves unrelated SQL restrictions. This check issues no queries or clarification tools. Static join and grain evidence leaves runtime multiplicity, coverage and result equality to evaluation. Callers can disable the check with `p1_pre_submit_contract=False`. The archived first-truncation pilot uses its frozen dispatch path.
+
 ## Shadow mode
 
 Both benchmark integrations observe and never decide. `SqlAttestor.select` and BIRD's `review_p1_sql` remain pure selection functions for counterfactual replay.
@@ -77,7 +83,13 @@ Both benchmark integrations observe and never decide. `SqlAttestor.select` and B
 
 ## 影子模式
 
-两个基准集成只观察，不做决定。`SqlAttestor.select` 与 BIRD 的 `review_p1_sql` 仍是纯选择函数，可用于反事实回放。
+### BIRD 第一阶段初稿
+
+当可见请求、已付费获取的定义和字段含义能够确定支持的约束时，开发版恢复控制器会检查第一阶段的首次提交。当前检查单笔订单的清算风险分类、控制器压力与同型号平均值的比较，以及按已确认 NPS 分组的商品消费占比。`state["p1_pre_submit_contract"]` 记录证据及 SQL 的摘要、各项检查和提交决策。
+
+控制器可以移除单一分类查询中独立的标量诊断列。来源未指定报价口径时，沿用初稿所选字段。已确认的矛盾可使用一次可用的模型轮次进行修订。只有修订通过支持的检查并保留无关 SQL 约束时才会替换初稿。该检查不执行查询或澄清工具。静态连接和粒度检查无法证实运行时重复行、覆盖范围或结果等价。可用 `p1_pre_submit_contract=False` 禁用检查。首次截断试验保留其冻结的提交路径。
+
+上述提交前检查之外，两个基准的影子集成只观察。`SqlAttestor.select` 与 BIRD 的 `review_p1_sql` 仍是纯选择函数，可用于反事实回放。
 
 - **BIRD。**`run_recovery_contract` 接受可选的 `p1_attestor`。提交的 SQL、模型轮次、澄清、已尝试语句、预算和第二阶段与未启用时完全相同。每次真实的第一阶段提交之后，包括自动修订，运行器向 `state["p1_semantic_attestations"]` 追加一条记录：已提交 SQL 的摘要、假设的选择、探测次数、限制说明和读取错误类型。模型不会收到任何相关反馈。绑定到其他任务或目录版本的证明器会被弃用，并记录为 `binding_mismatch`。审查失败时只记录异常类型。
 - **DataAgentBench。**`select_sql_answer` 先渲染首选计划，且只渲染该计划，随后记录契约本会作出的选择。渲染器的错误照常抛出。审查失败时所有候选保留为未知，异常类型写入 `SqlAnswer.error`。
