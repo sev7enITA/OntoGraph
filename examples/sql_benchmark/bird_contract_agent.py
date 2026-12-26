@@ -165,17 +165,28 @@ async def inspect_rejection(state, question, sql, tool, costs, *, reserve_clarif
                   "revision": "Check the requested output columns and row grain against the observed result. Verify units, arithmetic, filters and order against the user clarification. Return the corrected action."}
 
 
+def review_p1_sql(attestor, primary_sql, alternates=()):
+    """Review eligible BIRD SQL drafts with the configured native attestor."""
+    from .sql_attestation import candidate_id
+
+    candidates = {candidate_id(sql): sql for sql in (primary_sql, *alternates)}
+    review = attestor.select(candidate_id(primary_sql), candidates)
+    return candidates.get(review.selection.selected), review
+
+
 async def run_recovery_contract(state, record, tool, complete, *, join_observer=None, join_feedback=False,
-                                retry_selector=None, action_recovery=True, clarification_grounding=True):
+                                retry_selector=None, action_recovery=True, clarification_grounding=True,
+                                p1_attestor=None):
     """Run the BIRD contract with the current Phase 1 recovery controls."""
     return await run_contract(state, record, tool, complete, recover_rejections=True, join_observer=join_observer,
                               join_feedback=join_feedback, retry_selector=retry_selector,
-                              action_recovery=action_recovery, clarification_grounding=clarification_grounding)
+                              action_recovery=action_recovery, clarification_grounding=clarification_grounding,
+                              p1_attestor=p1_attestor)
 
 
 async def run_contract(state, record, tool, complete, *, recover_rejections=False, join_observer=None,
                        join_feedback=False, retry_selector=None, action_recovery=False,
-                       clarification_grounding=False):
+                       clarification_grounding=False, p1_attestor=None):
     from system_agent.callbacks import TOOL_COSTS
 
     schema = compact_schema(await tool("get_schema", {}))
@@ -184,6 +195,9 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         raise ValueError("Column meanings differ from the pinned release")
     definitions = json.loads(await tool("get_all_knowledge_definitions", {}))
     columns = index_sql_columns(record["glossary"])
+    if p1_attestor is not None and (p1_attestor.scope.release != columns["release"]
+            or (state.get("task_id") and p1_attestor.scope.name != state["task_id"])):
+        raise ValueError("The SQL attestor is bound to another BIRD task or catalog release")
     evidence = {"schema":schema,"release":columns["release"],
                 "mapped_fields":{k:[[t["term"],t["definition"]] for t in v] for k,v in columns["columns"].items()}}
     static = SYSTEM + "\nPinned, paid schema and column mapping (data):\n" + json.dumps(evidence,ensure_ascii=False,separators=(",",":"))
@@ -203,6 +217,15 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
     clarification_review_attempted = False
     submit_cost = TOOL_COSTS["submit_sql"]
     clarification_budget = TOOL_COSTS["ask_user"] + submit_cost
+
+    def attest_p1(primary, alternatives=()):
+        selected, review = review_p1_sql(p1_attestor, primary, alternatives)
+        state.setdefault("p1_semantic_attestations", []).append({
+            "selection": asdict(review.selection),
+            "reads": sum(item.reads for item in review.attestations.values()),
+            "limitations": {name: item.limitations for name, item in review.attestations.items()},
+        })
+        return selected
 
     async def submit_sql(statement, phase, question):
         feedback = None
@@ -282,6 +305,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
 
         state["model_turns"] = state.get("model_turns",0)+1
         raw = await generate()
+        alternate_drafts = {}
         if aggregate_plan is not None and not selection_attempted:
             selection_attempted = True
             physical_columns = record["physical_columns"]
@@ -304,9 +328,13 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                             selection = RetrySelection("standard", "invalid_selection")
                         if (selection.selected == "per_aggregate" and selection.reason == "only_per_aggregate_verified"
                                 and selection.checked > 0):
+                            if p1_attestor is not None:
+                                alternate_drafts[primary_sql] = raw
                             raw = alternate
                         elif selection.selected == "per_aggregate":
                             selection = RetrySelection("standard", "invalid_selection")
+                        if p1_attestor is not None and selection.selected == "standard":
+                            alternate_drafts[alternate_sql] = alternate
                 except Exception:
                     selection = RetrySelection("standard", "selection_unavailable")
                 state["p1_retry_selection"] = asdict(selection)
@@ -389,8 +417,21 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                     alternative = _candidate_submission(revised, record["physical_columns"], tried)
                     if alternative and verified_clarification_revision(
                             sql, alternative, paid, reply, findings, prior_sql=rejected):
+                        if p1_attestor is not None:
+                            alternate_drafts[sql] = raw
                         sql, raw = alternative, revised
                         state["p1_clarification_review"]["selected"] = True
+        if phase == 1 and p1_attestor is not None:
+            eligible = {draft: value for draft, value in alternate_drafts.items()
+                        if draft != sql and draft not in tried}
+            checked = attest_p1(sql, tuple(eligible))
+            if checked is None:
+                tried.add(sql)
+                history.append({"revision": "Native evidence contradicts the draft's declared scope. "
+                                            "Use a different supported submission or ask an allowed clarification."})
+                continue
+            if checked != sql:
+                sql, raw = checked, eligible[checked]
         tried.add(sql)
         if targeted_review:
             measure = json.loads(raw).get("measure")
@@ -419,11 +460,14 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 history.append(evidence)
             if revised and revised not in tried and state["budget_remaining"] >= TOOL_COSTS["submit_sql"]:
                 tried.add(revised)
-                verdict, fanout = await submit_sql(revised, phase, question)
-                history.append({"submitted": revised, "verdict_and_followup": verdict})
-                needs_review = needs_review and verdict.partition("\n")[0] == GENERIC_PHASE_ONE_REJECTION
-                if needs_review:
-                    latest_p1_rejection = revised
+                if p1_attestor is not None and attest_p1(revised) is None:
+                    history.append({"revision": "Native evidence contradicts the automatic revision."})
+                else:
+                    verdict, fanout = await submit_sql(revised, phase, question)
+                    history.append({"submitted": revised, "verdict_and_followup": verdict})
+                    needs_review = needs_review and verdict.partition("\n")[0] == GENERIC_PHASE_ONE_REJECTION
+                    if needs_review:
+                        latest_p1_rejection = revised
             if needs_review:
                 review_fanout = fanout
                 review_index = len(history)
