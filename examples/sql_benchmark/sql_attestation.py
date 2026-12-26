@@ -47,6 +47,7 @@ class Attestation:
     witness: Witness | None
     reads: int
     limitations: tuple[str, ...]
+    errors: tuple[str, ...] = ()  # Exception type names from the read callback, never their text.
 
 
 @dataclass(frozen=True)
@@ -70,8 +71,13 @@ _SCALAR_FUNCTIONS = (
     exp.Cast, exp.TryCast, exp.Case, exp.If, exp.Coalesce, exp.Nullif, exp.Round, exp.Abs, exp.And, exp.Or,
     exp.JSONExtract, exp.JSONExtractScalar, exp.Lower, exp.Upper, exp.Length, exp.RegexpExtract, exp.Replace,
 )
+_CONDITIONALS = (exp.Case, exp.If, exp.Nullif)
 _INT_LIMIT = 5000
 _SQL_LIMIT = 24000
+
+
+class _NativeReadError(Exception):
+    """The caller-owned read callback failed, so the evidence it would give stays unknown."""
 
 
 def _identifier(node, dialect):
@@ -101,6 +107,11 @@ class SqlAttestor:
     The caller provisions the bound release/scope, physical relation and column
     allowlist. It must keep the reader on a single snapshot with a statement
     timeout. For bounded consumers it supplies the effective transport row cap.
+
+    Unfiltered population rules are one conjunction compared with the top-level
+    WHERE. Rules naming an output position join that conjunction and are
+    compared with WHERE and that output's own filter. An exception raised by the
+    read callback leaves the affected evidence unknown and records its type name.
     """
 
     def __init__(self, scope: Scope, dialect: str, read_scalar: Callable[[str], int], *, row_cap=None):
@@ -122,6 +133,21 @@ class SqlAttestor:
             raise ValueError("Expected a single physical table")
         self.from_sql = self.table.sql(dialect=dialect, comments=False)
         self.expected = tuple(self._standalone(item.predicate) for item in scope.population)
+        grouped = {}
+        for rule, predicate in zip(scope.population, self.expected):
+            grouped.setdefault(rule.filtered_output, []).append((rule.name, predicate))
+        unfiltered = grouped.pop(None, [])
+        # One obligation per query scope. Unfiltered rules hold for every output, so each filtered output
+        # states them together with its own rules. The WHERE alone is compared when some governed output,
+        # or the whole query, has no rule of its own.
+        if unfiltered and (not grouped or not scope.grain
+                           or any(output.position not in grouped for output in scope.grain)):
+            grouped[None] = []
+        self.obligations = {}
+        for position, own in grouped.items():
+            rules = unfiltered + own
+            predicate = rules[0][1] if len(rules) == 1 else " AND ".join(f"({item})" for _, item in rules)
+            self.obligations[position] = (tuple(name for name, _ in rules), predicate)
         self.row_keys = tuple(self._standalone(key) for key in scope.row_keys)
         self.contract = Contract(
             scope.release, scope.snapshot, scope.name,
@@ -218,19 +244,68 @@ class SqlAttestor:
         return tuple(keys)
 
     def _filter(self, query, qualifier, position, base):
+        """Return the predicate selecting the rows of one obligation, or raise when it is not provable."""
+        projections = query.expressions
         if position is None:
             return base
-        projections = query.expressions
         if position >= len(projections):
             raise ValueError("Referenced population projection is missing")
-        projection = projections[position]
+        predicate = self._narrowing(projections[position], qualifier)
+        return f"({base}) AND ({predicate})" if predicate else base
+
+    def _unnarrowed(self, query, qualifier):
+        """Raise when a governed output without a rule of its own reads fewer rows than the WHERE."""
+        projections = query.expressions
+        if any(output.position not in self.obligations and output.position < len(projections)
+               and self._narrowing(projections[output.position], qualifier) for output in self.scope.grain):
+            raise ValueError("A governed output narrows the unfiltered population")
+
+    def _narrowing(self, projection, qualifier):
+        """Return the row predicate one projection adds to the WHERE, or None.
+
+        Only FILTER on the single aggregate and the CASE forms that equal it are
+        resolved: a searched CASE with one branch as the whole aggregate argument
+        and no ELSE, ELSE NULL or, for SUM, ELSE 0. Other conditional forms raise.
+        """
         filters = list(projection.find_all(exp.Filter))
-        if not filters and len(list(projection.find_all(exp.AggFunc))) == 1:
-            return base
-        if len(filters) != 1 or not isinstance(filters[0].this, _AGGREGATES):
+        conditionals = [node for node in projection.find_all(*_CONDITIONALS)
+                        if not isinstance(node.parent, exp.Case)]
+        if not filters and not conditionals:
+            return None
+        aggregates = list(projection.find_all(exp.AggFunc))
+        if len(aggregates) != 1 or len(filters) + len(conditionals) != 1 or not isinstance(
+                aggregates[0], _AGGREGATES):
             raise ValueError("Unresolved aggregate population")
-        predicate = self._probe_expression(filters[0].expression.this, qualifier)
-        return f"({base}) AND ({predicate})"
+        aggregate = aggregates[0]
+        if filters:
+            if filters[0].this is not aggregate:
+                raise ValueError("Unresolved aggregate population")
+            return self._probe_expression(filters[0].expression.this, qualifier)
+        case = aggregate.this.unnest() if isinstance(aggregate.this, exp.Expression) else None
+        branches = case.args.get("ifs") or () if case is conditionals[0] and isinstance(case, exp.Case) else ()
+        default = case.args.get("default") if branches else None
+        zero = (isinstance(aggregate, exp.Sum) and isinstance(default, exp.Literal) and default.is_number
+                and float(default.this) == 0)
+        if (len(branches) != 1 or case.this is not None
+                or not (default is None or isinstance(default, exp.Null) or zero)):
+            raise ValueError("Unresolved conditional aggregate")
+        return self._probe_expression(branches[0].this, qualifier)
+
+    def _groups_sql(self, base, keys):
+        rows = f"SELECT 1 FROM {self.from_sql} WHERE {base} GROUP BY {', '.join(sorted(set(keys)))}"
+        return f"SELECT COUNT(*) FROM ({rows}) AS attestation_groups"
+
+    def _same_partition(self, base, keys, declared, read):
+        """Prove on the snapshot whether two non-empty key sets split the selected rows identically.
+
+        The union of both key sets refines each partition, so the three group
+        counts agree only when the partitions are the same. Equal counts of the
+        two key sets alone would not show it.
+        """
+        def groups(key_set):
+            return read(self._groups_sql(base, key_set))
+
+        return groups(keys) == groups(tuple(keys) + tuple(declared)) == groups(declared)
 
     @staticmethod
     def _scalar(query):
@@ -249,9 +324,7 @@ class SqlAttestor:
         if groups and grain is None:
             raise ValueError("Grouping not verified")
         if groups:
-            key_sql = ", ".join(grain)
-            rows_sql = f"SELECT 1 FROM {self.from_sql} WHERE {base} GROUP BY {key_sql}"
-            total = read(f"SELECT COUNT(*) FROM ({rows_sql}) AS attestation_groups")
+            total = read(self._groups_sql(base, grain))
         elif self._scalar(query):
             total = 1  # A scalar aggregate always emits one row in the supported subset.
         else:
@@ -269,14 +342,23 @@ class SqlAttestor:
 
     def attest(self, sql: str) -> Attestation:
         limitations = []
+        errors = []
+        counts = {}
         reads = 0
 
         def read(statement):
             nonlocal reads
+            if statement in counts:
+                return counts[statement]
             reads += 1
-            value = self.read_scalar(statement)
+            try:
+                value = self.read_scalar(statement)
+            except Exception as error:  # Boundary of the caller-owned driver callback only.
+                errors.append(f"{type(error).__module__}.{type(error).__qualname__}")
+                raise _NativeReadError from None
             if type(value) is not int or value < 0:
                 raise ValueError("Native read returned no attested count")
+            counts[statement] = value
             return value
 
         try:
@@ -293,18 +375,31 @@ class SqlAttestor:
             keys = self._grain(query, qualifier)
         except (ValueError, SqlglotError):
             keys = None
-        output_grain = {item.name: keys for item in self.scope.grain
-                        if keys is not None and item.position < len(query.expressions)
-                        and not query.expressions[item.position].unalias().is_star}
+        output_grain = {}
+        for item in self.scope.grain:
+            if (keys is None or item.position >= len(query.expressions)
+                    or query.expressions[item.position].unalias().is_star):
+                continue
+            declared = self.contract.grain[item.name]
+            if set(keys) == set(declared) or not keys or not declared:
+                # A scalar and a keyed grain differ in shape, even when the snapshot holds a single group.
+                output_grain[item.name] = keys
+            elif base is not None:
+                # Different key text is a contradiction only when the snapshot shows different partitions.
+                try:
+                    same = self._same_partition(base, keys, declared, read)
+                except (ValueError, _NativeReadError):
+                    continue
+                output_grain[item.name] = declared if same else keys
         if len(output_grain) != len(self.scope.grain):
             limitations.append("unresolved_grain")
 
         population = None
         if base is not None:
-            resolved = []
-            for rule, expected in zip(self.scope.population, self.expected):
+            resolved = 0
+            for position, (names, expected) in self.obligations.items():
                 try:
-                    actual = self._filter(query, qualifier, rule.filtered_output, base)
+                    actual = self._filter(query, qualifier, position, base)
                     if actual != expected:
                         mismatch = (
                             f"SELECT COUNT(*) FROM (SELECT 1 FROM {self.from_sql} "
@@ -313,13 +408,17 @@ class SqlAttestor:
                         )
                         if read(mismatch):
                             # A counterexample on the bound snapshot disproves this scoped population.
-                            population = tuple(sorted(set(self.contract.population) - {rule.name}))
+                            population = tuple(sorted(set(self.contract.population) - set(names)))
                             break
-                    resolved.append(rule.name)
-                except (ValueError, SqlglotError, RuntimeError):
+                    if position is None:
+                        # The WHERE agrees. An output with its own condition still leaves the claim unconfirmed.
+                        self._unnarrowed(query, qualifier)
+                    resolved += 1
+                except (ValueError, SqlglotError, _NativeReadError):
                     continue
-            if len(resolved) == len(self.scope.population):
-                population = tuple(resolved)
+            else:
+                if resolved == len(self.obligations):
+                    population = self.contract.population
         if population is None and self.scope.population:
             limitations.append("unresolved_population")
 
@@ -328,16 +427,18 @@ class SqlAttestor:
             if base is not None:
                 try:
                     complete = self._coverage(query, base, keys, read)
-                except (ValueError, SqlglotError, RuntimeError):
+                except (ValueError, SqlglotError, _NativeReadError):
                     pass
             if complete is None:
                 limitations.append("unresolved_coverage")
+        if errors:
+            limitations.append("native_read_error")
         witness = Witness(
             self.scope.release, self.scope.snapshot, self.scope.name,
             source=f"{self.dialect}:{self.from_sql}:{candidate_id(sql)}",
             population=population, grain=output_grain, complete=complete,
         )
-        return Attestation(witness, reads, tuple(limitations))
+        return Attestation(witness, reads, tuple(limitations), tuple(dict.fromkeys(errors)))
 
     def select(self, primary: str, candidates: dict[str, str]) -> Review:
         attestations = {name: self.attest(sql) for name, sql in candidates.items()}

@@ -39,14 +39,56 @@ Four arms share the same case list and candidate pool. The first uses physical s
 
 `examples/sql_benchmark/sql_attestation.py` implements a bounded native adapter for PostgreSQL, DuckDB and SQLite. A governed caller supplies a release, a read-only snapshot identifier, a task scope, a physical relation and column allowlist, and the obligation definitions. The adapter binds each witness source to the candidate SQL digest.
 
-- **Population.** The adapter extracts the top-level WHERE and, when specified, the unique aggregate FILTER for a named output. A generated native query searches for a row where candidate and authoritative predicates disagree, treating SQL NULL as non-qualifying on both sides. Verification applies to that snapshot.
-- **Grain.** The adapter resolves explicit GROUP BY keys, including unambiguous aliases and ordinals, for each required projection. Scalar aggregates and row queries have different grains. Row queries need an explicitly governed row key. Joins, subqueries, window functions, unbound projections and unsupported group forms leave the relevant evidence unknown. The adapter makes no claim about join multiplicity or independent grains inside nested aggregate branches.
-- **Coverage.** A native count of unpaginated groups or rows, or the SQL semantics of a scalar aggregate, yields the potential result size. The adapter compares it with LIMIT, OFFSET, the requested top count and the consumer's cap. This proves cardinality coverage of the scoped SQL result. Tie-breaking, formula, result shape beyond the declared projections, and the truth of unbound text still need separate checks.
+- **Population.** Unfiltered rules form one conjunction, which the adapter compares with the top-level WHERE. Rules that name an output position join that conjunction and are compared with WHERE plus that output's own filter. A generated native query searches for a row where the candidate and authoritative predicates disagree, treating SQL NULL as non-qualifying on both sides. Only a row found on the snapshot contradicts the population.
+- **Conditional aggregates.** An output filter is resolved in two forms: `FILTER` on the single aggregate of the projection, and a searched `CASE` with one branch as the whole aggregate argument, with no `ELSE`, `ELSE NULL` or, for `SUM`, `ELSE 0`. Any other conditional form, including `IF`, `NULLIF`, a simple `CASE` and several branches, leaves the population unknown. The WHERE is compared with the unfiltered obligation first, and a proven contradiction stands. When the WHERE agrees, a governed output that narrows it with a condition of its own leaves the population unknown.
+- **Grain.** The adapter resolves explicit GROUP BY keys, including unambiguous aliases and ordinals, for each required projection. Identical key sets verify without a read. Two different non-empty key sets are compared on the snapshot: the adapter counts the groups of each set and of their union, and the three counts agree only when both sets split the selected rows identically. Equal counts of the two sets alone prove nothing. A proven difference contradicts the grain and a missing proof leaves it unknown. A scalar and a keyed grain differ in shape and stay distinct, even when the snapshot holds one group. Row queries use the governed row key as declared.
+- **Coverage.** A native count of unpaginated groups or rows, or the SQL semantics of a scalar aggregate, yields the potential result size. The adapter compares it with LIMIT, OFFSET, the requested top count and the consumer's cap.
 
-The reader must use one read-only snapshot with an execution deadline. Probe SQL contains the approved relation and restricted predicate or grouping expressions and returns scalar counts. The renderer must use the same snapshot and effective cap. Runtime failures leave the affected evidence unknown.
+The reader must use one read-only snapshot with an execution deadline. Probe SQL contains the approved relation and restricted predicate or grouping expressions and returns scalar counts. An exception raised by the read callback leaves the affected evidence unknown. The attestation records the exception type and no message or SQL text. Defects inside the adapter still surface from `SqlAttestor.select`.
 
-BIRD's `run_recovery_contract` accepts an optional `p1_attestor` bound to the task and catalog release. The P1 decision records evidence states and probe counts before submission. A contradiction without a unique verified alternative skips the draft. The optional argument leaves existing configurations unchanged. DataAgentBench SQL integration uses `select_sql_answer` with its bounded native renderer. Historical prose without a bound SQL plan remains unverified.
+## Shadow mode
+
+Both benchmark integrations observe and never decide. `SqlAttestor.select` and BIRD's `review_p1_sql` remain pure selection functions for counterfactual replay.
+
+- **BIRD.** `run_recovery_contract` accepts an optional `p1_attestor`. The submitted SQL, the model turns, the clarifications, the attempted statements, the budget and Phase 2 are those of a run without it. After each real Phase 1 submission, including an automatic revision, the runner appends one record to `state["p1_semantic_attestations"]`: the digest of the submitted SQL, the hypothetical selection, the probe count, the limitations and any read error types. The model receives no feedback from it. An attestor bound to another task or release is discarded and recorded as `binding_mismatch`. A failed review is recorded by exception type.
+- **DataAgentBench.** `select_sql_answer` renders the primary plan first and only that plan. The review then records what the contract would have chosen. A renderer error propagates. A failed review leaves every candidate unknown and reports its exception type in `SqlAnswer.error`.
+
+## Limits
+
+- Verification holds for the declared snapshot. The adapter copies the release, snapshot and scope from the caller's declaration and reads no native snapshot identity. Extensionally equal predicates or partitions can diverge on other data.
+- Probe reads are outside the benchmark's tool budget. Shadow records are diagnostics and are not evidence available to a compared arm.
+- A top count with any ORDER BY counts as covered. The sort key, direction and tie-breaking are unchecked.
+- The governed row key is taken as declared, without a uniqueness probe. Outputs are bound by position, so the expression at that position is unchecked.
+- Aggregates that skip NULL inputs, joins, subqueries, window functions, DISTINCT, HAVING and nested aggregate branches are outside the resolved subset.
+- A consumer cap below the needed rows contradicts the coverage of every candidate. Aggregate inside SQL when a complete answer is required.
+- PostgreSQL aborts a transaction after a failed statement. A reader that keeps one transaction must isolate each probe, for example with a savepoint.
+- Formula, units, result formatting and the truth of unbound text need separate checks. Historical prose without a bound SQL plan remains unverified.
 
 ## 自动生成 SQL 证据
 
-适配器使用调用方批准的表、字段、目录版本和只读快照。它用原生查询查找总体谓词的反例，根据分组键或标量聚合形状判断粒度，并用原生计数对照分页限制、请求上限和工具行数上限。无法验证的证据保留为未知。文本答案只有绑定实际 SQL 才能使用该流程。BIRD 的 P1 检查需显式启用，DataAgentBench 的 SQL 渲染器必须绑定同一快照与工具上限。
+适配器使用调用方批准的表、字段、目录版本和只读快照，候选 SQL 的摘要标识每份证据。
+
+- **数据总体。**未指定输出位置的规则合并为一个合取条件，与顶层 WHERE 比较。指定输出位置的规则并入该合取条件，与 WHERE 加上该输出自身的过滤条件比较。原生查询在快照中查找两者判定不一致的行，SQL NULL 在两侧均视为不满足。只有在快照中找到的反例才构成否定。
+- **条件聚合。**适配器只解析两种形式：投影中唯一聚合上的 `FILTER`，以及作为聚合唯一参数的单分支搜索型 `CASE`，其 `ELSE` 为空、为 `NULL`，或在 `SUM` 中为 `0`。其他条件形式，包括 `IF`、`NULLIF`、简单 `CASE` 和多分支，总体保留为未知。先将 WHERE 与未过滤规则比较，已证明的否定保持有效。WHERE 一致时，受管输出若用自身条件收窄总体，则总体保留为未知。
+- **粒度。**分组键集合相同时无需读取即可验证。两个不同的非空键集合在快照上比较：分别统计两个集合及其并集的分组数，三者相等才说明二者对所选行的划分完全一致。仅两个集合的分组数相等不能证明等价。已证明的差异构成否定，缺少证明则保留为未知。标量粒度与按键粒度形态不同，即使快照中只有一个分组也不等价。行级查询沿用声明的受管行键。
+- **覆盖范围。**用原生计数或标量聚合的语义得到潜在结果行数，再与 LIMIT、OFFSET、请求的 top 数量和消费端行数上限比较。
+
+读取回调抛出的异常使相关证据保留为未知，证据只记录异常类型，不记录消息或 SQL 文本。适配器自身的缺陷仍会从 `SqlAttestor.select` 抛出。
+
+## 影子模式
+
+两个基准集成只观察，不做决定。`SqlAttestor.select` 与 BIRD 的 `review_p1_sql` 仍是纯选择函数，可用于反事实回放。
+
+- **BIRD。**`run_recovery_contract` 接受可选的 `p1_attestor`。提交的 SQL、模型轮次、澄清、已尝试语句、预算和第二阶段与未启用时完全相同。每次真实的第一阶段提交之后，包括自动修订，运行器向 `state["p1_semantic_attestations"]` 追加一条记录：已提交 SQL 的摘要、假设的选择、探测次数、限制说明和读取错误类型。模型不会收到任何相关反馈。绑定到其他任务或目录版本的证明器会被弃用，并记录为 `binding_mismatch`。审查失败时只记录异常类型。
+- **DataAgentBench。**`select_sql_answer` 先渲染首选计划，且只渲染该计划，随后记录契约本会作出的选择。渲染器的错误照常抛出。审查失败时所有候选保留为未知，异常类型写入 `SqlAnswer.error`。
+
+## 限制
+
+- 验证结论仅对声明的快照成立。适配器沿用调用方声明的目录版本、快照和范围，不读取原生快照标识。在该快照上等价的谓词或划分在其他数据上可能不同。
+- 探测读取不计入基准的工具预算。影子记录属于诊断信息，不是对照组可用的证据。
+- 带有任意 ORDER BY 的 top 查询视为已覆盖，排序键、方向和并列处理未经检查。
+- 受管行键按声明采用，未探测唯一性。输出按位置绑定，该位置的表达式未经检查。
+- 跳过 NULL 输入的聚合、连接、子查询、窗口函数、DISTINCT、HAVING 和嵌套聚合分支不在可解析范围内。
+- 消费端行数上限低于所需行数时，所有候选的覆盖范围都被否定。需要完整答案时应在 SQL 内完成聚合。
+- PostgreSQL 在语句失败后中止当前事务。保持单一事务的读取器需要隔离每次探测，例如使用保存点。
+- 公式、单位、结果格式以及未绑定文本的真实性需要单独检查。未绑定 SQL 计划的历史文本答案仍为未验证。
