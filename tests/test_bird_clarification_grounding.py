@@ -75,6 +75,13 @@ class ClarificationGroundingTests(unittest.TestCase):
         self.assertEqual(findings[0]["reason"], "enum_alternative_not_confirmed")
         self.assertEqual(findings[0]["values"], ["Open"])
 
+    def test_exact_field_value_outranks_incidental_names_in_a_policy_title(self):
+        sql = "SELECT 1 FROM allocations WHERE state IN ('Pending', 'Closed')"
+        findings = self.review(sql, "The closed-work policy covers rows whose state is exactly 'Pending'.")
+        self.assertEqual(findings[0]["values"], ["Closed"])
+        self.assertEqual(findings[0]["clarification_values"], ["Pending"])
+        self.assertEqual(self.review(sql, "The state is exactly 'Pending' or 'Closed'."), ())
+
     def test_scopes_findings_to_sources_used_by_the_submission(self):
         body = "WITH sample AS (SELECT * FROM allocations WHERE state = 'Unknown')"
         used = self.review(f"{body} SELECT COUNT(*) FROM sample", "Choose pending allocations.")

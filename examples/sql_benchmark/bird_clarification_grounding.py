@@ -166,6 +166,14 @@ def _mentioned(value, clarification):
     return bool(re.search(r"(?<!\w)" + re.escape(value) + r"(?!\w)", clarification, re.I))
 
 
+def _exclusive_literals(field, values, clarification):
+    name = re.escape(field[-1]).replace("_", "[_ ]")
+    prefix = rf"(?<!\w){name}\s+(?:is|equals|=)\s+(?:exactly|only)\s+"
+    quote = r"(?P<quote>['\"`]?)"
+    end = r"(?P=quote)(?!\w|\s*(?:[,/]|or\b|and\b))"
+    return tuple(value for value in values if re.search(prefix + quote + re.escape(value) + end, clarification, re.I))
+
+
 def review_clarification_predicates(sql, column_meanings, clarification, *, prior_sql=""):
     """Return JSON-safe findings for new positive enum filters after a pertinent P1 reply.
 
@@ -187,12 +195,14 @@ def review_clarification_predicates(sql, column_meanings, clarification, *, prio
     if revised is None or previous is None:
         return ()
     known = {(field, value.casefold()) for field, values in previous for value in values}
+    field_names = Counter(field[-1].casefold() for field, values in domains.items() if values)
     findings = []
     for field, values in revised:
         declared = domains.get(field)
         if not declared:
             continue
-        mentioned = tuple(value for value in declared if _mentioned(value, clarification))
+        exclusive = _exclusive_literals(field, declared, clarification) if field_names[field[-1].casefold()] == 1 else ()
+        mentioned = exclusive or tuple(value for value in declared if _mentioned(value, clarification))
         if not mentioned and not any(_mentioned(value, clarification) for value in values):
             continue
         declared_names = {value.casefold() for value in declared}
@@ -242,15 +252,6 @@ def _where_snapshot(sql, targets):
     return query, unchanged, changed
 
 
-def _exclusive_literal(field, values, clarification):
-    name = re.escape(field[-1]).replace("_", "[_ ]")
-    for value in values:
-        rule = rf"(?<!\w){name}\s+(?:is|equals|=)\s+(?:exactly|only)\s+['\"`]?{re.escape(value)}(?!\w)"
-        if re.search(rule, clarification, re.I):
-            return True
-    return False
-
-
 def verified_clarification_revision(original, alternative, column_meanings, clarification, findings, *, prior_sql):
     """Select a conservative narrowing driven by a catalog finding and an exact reply."""
     if not findings or not alternative or len(alternative) > 16000:
@@ -260,6 +261,7 @@ def verified_clarification_revision(original, alternative, column_meanings, clar
         before = _where_snapshot(original, targets)
         after = _where_snapshot(alternative, targets)
         prior_filters = _positive_enum_filters(prior_sql)
+        field_names = Counter(field[-1].casefold() for field, values in _field_domains(column_meanings).items() if values)
     except (SqlglotError, RecursionError):
         return False
     if before is None or after is None or prior_filters is None or before[:2] != after[:2]:
@@ -282,6 +284,7 @@ def verified_clarification_revision(original, alternative, column_meanings, clar
         new_expression, new_values = proposed[field]
         if new_expression != expression or new_values != values - unsupported:
             return False
-        if unsupported - outside and not _exclusive_literal(field, new_values, clarification):
+        if unsupported - outside and (field_names[field[-1].casefold()] != 1
+                                      or not _exclusive_literals(field, new_values, clarification)):
             return False
     return not review_clarification_predicates(alternative, column_meanings, clarification, prior_sql=prior_sql)
