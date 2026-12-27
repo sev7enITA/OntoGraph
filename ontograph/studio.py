@@ -18,6 +18,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from ._local_files import read_regular
 from .aurora import example, run
 from .exchange import policywatcher_evidence
+from .source_review import changes
 from .model import (
     DECISIONS, KINDS, RELATIONS, Rejected, canonical, check_required_assessments, digest, equal, evaluate, impact,
     indexed, jsonld, record, require, timestamp, validate, verify_discrimination, weighted_impact,
@@ -63,6 +64,7 @@ for filename, media in (("library.css", "text/css"), ("library.js", "text/javasc
     ASSETS["/studio-library/" + filename] = (LIBRARY / filename, media + "; charset=utf-8")
 ASSETS.update({
     "/regression-explorer.js": (RESEARCH.parent / "assets/regression-explorer.js", "text/javascript; charset=utf-8"),
+    "/source-review.js": (WEB / "source-review.js", "text/javascript; charset=utf-8"),
     "/semantic-studio.js": (WEB / "semantic-studio.js", "text/javascript; charset=utf-8"),
     "/sql-studio.js": (WEB / "sql-studio.js", "text/javascript; charset=utf-8"),
     "/examples/studio-orders.release.json": (RESOURCE_ROOT / "examples/sql_benchmark/studio-orders.release.json", "application/json"),
@@ -78,9 +80,9 @@ ASSETS.update({
 REGISTRY_ACTIONS = frozenset((
     "status", "propose", "review", "publish", "withdraw", "export", "events",
     "export_policy", "record_ci", "ci_status", "semantic_status", "semantic_review",
+    "source_compare", "source_stage", "source_list", "source_draft", "source_reject", "source_promote",
 ))
 MAX_REQUEST = 8_000_000
-MISSING = object()
 
 
 def parse_json(data):
@@ -92,47 +94,6 @@ def parse_json(data):
         return result
 
     return json.loads(data, object_pairs_hook=unique)
-
-
-def changes(before, after, limit=150):
-    """Deterministic JSON leaf changes. Domain collections align by stable ID."""
-    rows = []
-    total = 0
-
-    def walk(left, right, path):
-        nonlocal total
-        if left is MISSING or right is MISSING:
-            total += 1
-            if len(rows) < limit:
-                rows.append({
-                    "path": path, "op": "add" if left is MISSING else "remove",
-                    **({"before": left} if left is not MISSING else {}),
-                    **({"after": right} if right is not MISSING else {}),
-                })
-        elif type(left) is dict and type(right) is dict:
-            for key in sorted(left.keys() | right.keys()):
-                walk(left.get(key, MISSING), right.get(key, MISSING), [*path, key])
-        elif type(left) is list and type(right) is list:
-            if len(path) == 1 and path[0] in {"nodes", "evidence", "rules", "probes", "edges"}:
-                def by_key(items):
-                    if path[0] == "edges":
-                        return {f"{item['source']} {item['predicate']} {item['target']}": item for item in items}
-                    return indexed(items, path[0])
-
-                old, new = by_key(left), by_key(right)
-                for key in sorted(old.keys() | new.keys()):
-                    walk(old.get(key, MISSING), new.get(key, MISSING), [*path, key])
-            else:
-                for i in range(max(len(left), len(right))):
-                    walk(left[i] if i < len(left) else MISSING,
-                         right[i] if i < len(right) else MISSING, [*path, i])
-        elif not equal(left, right):
-            total += 1
-            if len(rows) < limit:
-                rows.append({"path": path, "op": "replace", "before": left, "after": right})
-
-    walk(before, after, [])
-    return {"items": rows, "total": total}
 
 
 def inspect(payload):

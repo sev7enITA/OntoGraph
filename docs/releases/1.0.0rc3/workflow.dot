@@ -1,0 +1,18 @@
+digraph Workflow {
+  graph [bgcolor="#f5f8fc", pad=".3", nodesep=".45", ranksep=".4"];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=12, color="#37546f", fontcolor="#0e253a", fillcolor="white", margin=".19,.12"];
+  edge [fontname="Helvetica", fontsize=10, color="#526f86", fontcolor="#345166"];
+  input [label="Request + three metadata tools", fillcolor="#dcecfb"];
+  contract [label="Bind population, measure, grain and output"];
+  closed [label="Contract complete?", shape=diamond, fillcolor="#ffedc5"];
+  compiled [label="Compile typed relational plan"];
+  generated [label="Generate structured SQL"];
+  verify [label="Validate SQL and current column grants"];
+  submit [label="First P1 submission", fillcolor="#dcefe5"];
+  recover [label="On rejection: clarify, probe or revise\nwithin the remaining tool budget"];
+  input -> contract -> closed;
+  closed -> compiled [label="yes"];
+  closed -> generated [label="open"];
+  compiled -> verify; generated -> verify;
+  verify -> submit -> recover;
+}

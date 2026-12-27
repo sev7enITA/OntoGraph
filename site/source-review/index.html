@@ -1,0 +1,57 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+     SPDX-License-Identifier: MIT -->
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Review source changes in OnToGraPh Studio</title>
+  <meta name="description" content="Compare a workbook with an approved ontology release, stage a proposal and see which evidence needs review. Examples from the Aurora 21 and Personal Library pilots.">
+  <link rel="canonical" href="https://openontograph.org/source-review/">
+  <link rel="alternate" hreflang="en" href="https://openontograph.org/source-review/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/source-review/">
+  <link rel="alternate" hreflang="x-default" href="https://openontograph.org/source-review/">
+  <link rel="icon" href="/assets/icon.png"><link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/visual-studio/tour.css">
+  <link rel="stylesheet" href="/source-review/review.css">
+</head>
+<body><main class="tour source-review">
+  <nav class="tour-nav"><a href="/" aria-label="Project home"><img src="/assets/on-tograph-logo.png" alt="OnToGraPh"></a><a href="/zh/source-review/" hreflang="zh-Hans">简体中文</a></nav>
+  <header>
+    <h1>Review source changes in Studio</h1>
+    <p>Compare a workbook or release JSON with the active version. Record the observed change and check which evidence still supports the approved decision.</p>
+    <div class="tour-links"><a href="/visual-studio/">Studio tour</a><a href="https://github.com/sev7enITA/OntoGraph/wiki/Source-Review">Wiki and registry API</a><a href="https://github.com/sev7enITA/OntoGraph/releases">Signed engine releases</a></div>
+  </header>
+  <section class="start" id="online">
+    <h2>Open Source review online</h2>
+    <p>These screenshots were captured in authenticated online Studio using synthetic pilot accounts. Each case shows the controls available to its viewer, editor and assigned reviewer.</p>
+    <p>Sign in with an account enrolled in the pilot. Viewers can compare sources and read proposals. Editors can stage changes, amend proposals and create candidates. Assigned reviewers can approve or object. The approved release stays active during review.</p>
+    <p><a href="/OntoGraph/decisions/?lang=en&amp;workspace=source-aurora-21#source-review">Open Aurora 21</a> · <a href="/OntoGraph/decisions/?lang=en&amp;workspace=journey-personal-library#source-review">Open Personal Library</a></p>
+  </section>
+  <section class="start" id="aurora-online">
+    <h2>Aurora 21</h2>
+    <div class="role-captures">
+      <figure><a href="/source-review/images/online/aurora-viewer.webp"><img src="/source-review/images/online/aurora-viewer.webp" width="1255" height="1083" loading="lazy" alt="Studio shows the approved and observed Building definitions side by side."></a>
+        <figcaption><strong>Viewer</strong> The workbook comparison highlights the added technical dossier requirement and the potentially affected process, control and applications.</figcaption></figure>
+      <figure><a href="/source-review/images/online/aurora-editor.webp"><img src="/source-review/images/online/aurora-editor.webp" width="1188" height="843" loading="lazy" alt="The Aurora 21 amendment shows the reviewer, quorum and Create release candidate button."></a>
+        <figcaption><strong>Editor</strong> The revised draft links back to the original proposal. The editor names a reviewer, sets the quorum and can create a candidate.</figcaption></figure>
+      <figure><a href="/source-review/images/online/aurora-reviewer.webp"><img src="/source-review/images/online/aurora-reviewer.webp" width="1188" height="595" loading="lazy" alt="The Aurora 21 candidate shows an approval and the Approve candidate and Object to candidate buttons."></a>
+        <figcaption><strong>Assigned reviewer</strong> Studio shows the candidate approval and the option to record an objection. The approved release remains active.</figcaption></figure>
+    </div>
+  </section>
+  <section class="start" id="library-online">
+    <h2>Personal Library</h2>
+    <div class="role-captures">
+      <figure><a href="/source-review/images/online/library-viewer.webp"><img src="/source-review/images/online/library-viewer.webp" width="1223" height="891" loading="lazy" alt="Studio compares the two handover excerpts and lists the lend-copy rule."></a>
+        <figcaption><strong>Viewer</strong> The handover excerpt now records a staff check. Studio shows the previous and observed evidence and the linked lending rule. The definition stays the same.</figcaption></figure>
+      <figure><a href="/source-review/images/online/library-editor.webp"><img src="/source-review/images/online/library-editor.webp" width="1188" height="843" loading="lazy" alt="The Personal Library amendment shows the evidence proposal link, reviewer and candidate controls."></a>
+        <figcaption><strong>Editor</strong> The editor stages the evidence correction, retains its link to the original draft and can create a candidate for review.</figcaption></figure>
+      <figure><a href="/source-review/images/online/library-reviewer.webp"><img src="/source-review/images/online/library-reviewer.webp" width="1188" height="596" loading="lazy" alt="The Personal Library candidate shows a recorded approval and the two review actions."></a>
+        <figcaption><strong>Assigned reviewer</strong> The reviewer records approval of the evidence correction. The active baseline and lending definitions remain in place.</figcaption></figure>
+    </div>
+  </section>
+  <section class="start">
+    <h2>Run Source review locally</h2>
+    <p>Launch Studio with a local registry, publish a baseline and choose <strong>Source review</strong> in the Release group. The same comparison and proposal workflow is available in local Studio.</p>
+    <pre><code>python3 -m ontograph studio --registry REGISTRY.sqlite</code></pre>
+  </section>
+</main></body>
+</html>

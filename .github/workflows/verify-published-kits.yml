@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
+name: Verify published kits
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published engine tag, for example v0.3.1
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify-published-kits:
+    if: >-
+      github.repository == 'sev7enITA/OntoGraph' &&
+      (github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'v'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - name: Verify the signed tag and both public distributions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name }}
+        run: python3 -m tools.verify_release published "$RELEASE_TAG"

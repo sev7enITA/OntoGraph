@@ -1,5 +1,14 @@
 # OnToGraPh changelog
 
+## 1.0.0rc3 · Deterministic SQL planning and a governed evidence buffer
+
+- Build the first SQL from a typed plan when current metadata binds the population, grain, measure and output. Use structured SQL generation when the deterministic contract remains open.
+- Reuse the parsed catalogue within current column grants. Rank candidates using scoped SQLite evidence and require explicit, revocable approval before an ambiguous binding can drive SQL.
+- Keep the tabular attestor, join fan-out review and specialized case contracts available as controlled research profiles. Retain the blind-retry audit and the SHACL cache isolation fix.
+- Qualify the complete build separately from the benchmark promotion gate of 350 correct strict first SQL submissions on 410 tasks, with zero paired first-pass losses.
+
+[Technical report and workflows](docs/releases/1.0.0rc3/README.md)
+
 ## 1.0.0rc2 · Evidence for first-SQL decisions
 
 The PostgreSQL benchmark adapter preserves source-specific metric definitions, records common-cohort coverage for paired averages and distinguishes a verified contribution path from an unresolved population. The default checks common non-NULL masks across paired aggregates. The optional case-metrics research profile includes ADVT projection, a PHRS lower bound, ungrounded per-show rating bands and a focused clarification after an initial rejection. The benchmark profile keeps that experiment disabled. The zero-shot first submission uses the initial request and metadata, and the 350/410 promotion criterion stays in effect.
@@ -9,6 +18,22 @@ The PostgreSQL benchmark adapter preserves source-specific metric definitions, r
 The next major release leads with a SQL contract built from the current request and the sources the caller is authorized to see. The engine can use an episode's metadata or a pinned OnToGraPh glossary. It separates directly named definitions from related concepts and exposes exact mapped columns and nested JSON paths with their documented meanings. The PostgreSQL development adapter checks the first submission locally and can repair a qualified field reference within the same SQL structure.
 
 The structural zero-shot contract is the default for the first P1 submission in the recovery runner. Source-bound grounding is available as an experimental profile. The release gate requires 350 of 410 correct first submissions in the zero-shot protocol and zero first-pass losses in the paired promotion comparison. [Zero-shot SQL contract](docs/sql-semantic-contract.md#zero-shot-first-submission)
+
+## 0.3.1 · Source review
+
+- Compare an observed OnToGraPh workbook or release JSON with the active registry release.
+- Record and amend source proposals in the registry ledger, then promote them through the existing candidate and approval process.
+- Identify evidence changes and stale assertion resolutions even when a concept definition stays the same.
+- Use **Source review** in authenticated Studio on the Aurora 21 and Personal Library pilots. Enrolled viewers compare sources and read proposals. Editors record amendments and create candidates. Assigned reviewers approve or object, and the active release stays in place during review.
+
+Authenticated Studio screenshots by pilot and role
+
+- [Aurora 21](https://openontograph.org/source-review/#aurora-online) · [Viewer](https://openontograph.org/source-review/images/online/aurora-viewer.webp) · [Editor](https://openontograph.org/source-review/images/online/aurora-editor.webp) · [Assigned reviewer](https://openontograph.org/source-review/images/online/aurora-reviewer.webp)
+- [Personal Library](https://openontograph.org/source-review/#library-online) · [Viewer](https://openontograph.org/source-review/images/online/library-viewer.webp) · [Editor](https://openontograph.org/source-review/images/online/library-editor.webp) · [Assigned reviewer](https://openontograph.org/source-review/images/online/library-reviewer.webp)
+
+Version 0.3.1 starts a new OpenPGP release key. Use the version-specific public key and fingerprint in the [release verification guide](docs/RELEASE-VERIFICATION.md).
+
+[Studio guide](docs/SOURCE-REVIEW.md) · [简体中文](docs/SOURCE-REVIEW.zh-Hans.md) · [Synthetic pilots](https://openontograph.org/source-review/)
 
 ## 0.3.0 · Semantic release review
 

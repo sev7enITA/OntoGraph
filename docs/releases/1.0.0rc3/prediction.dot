@@ -1,0 +1,14 @@
+digraph Prediction {
+  graph [bgcolor="#f5f8fc", pad=".3", nodesep=".36", ranksep=".38"];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=12, color="#37546f", fontcolor="#0e253a", fillcolor="white", margin=".19,.12"];
+  edge [fontname="Helvetica", fontsize=10, color="#526f86", fontcolor="#345166"];
+  evidence [label="Authorized caller verifies evidence", fillcolor="#dcecfb"];
+  store [label="SQLite scope and deduplicated evidence"];
+  current [label="Current approved catalogue"];
+  rank [label="Rebind and rank feasible candidates"];
+  approved [label="Exact approval still valid?", shape=diamond, fillcolor="#ffedc5"];
+  newquery [label="Recompile from current semantics", fillcolor="#dcefe5"];
+  open [label="Keep the ambiguity open"];
+  evidence -> store -> rank; current -> rank;
+  rank -> approved; approved -> newquery [label="yes"]; approved -> open [label="no"];
+}

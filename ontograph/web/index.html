@@ -70,6 +70,7 @@
           <div class="view-buttons">
             <button type="button" id="sql-tab" data-view="sql" aria-controls="panel-sql" aria-pressed="false">SQL glossary</button>
             <button type="button" data-view="semantics" aria-pressed="false" aria-controls="panel-semantics">Semantic review</button>
+            <button type="button" data-view="sources" aria-pressed="false" aria-controls="panel-sources">Source review</button>
             <button type="button" data-view="versions" aria-pressed="false" aria-controls="panel-versions">Versions</button>
             <button type="button" id="open-registry" aria-controls="registry-panel" hidden>Registry &amp; CI</button>
           </div>
@@ -218,6 +219,11 @@
         <h2 id="semantics-title">Semantic release review</h2>
       </div>
       <div id="semantic-root"></div>
+    </section>
+
+    <section id="panel-sources" class="content-panel" data-panel="sources" aria-labelledby="sources-title" hidden>
+      <div class="section-heading"><h2 id="sources-title">Source review</h2></div>
+      <div id="source-root"></div>
     </section>
 
     <section id="panel-versions" class="content-panel" data-panel="versions" aria-labelledby="versions-title" hidden>

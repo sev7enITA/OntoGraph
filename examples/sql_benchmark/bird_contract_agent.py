@@ -253,7 +253,7 @@ async def run_recovery_contract(state, record, tool, complete, *, join_observer=
                                 p1_pre_submit_contract=True, p1_tabular_attestor=None,
                                 blind_retry_guard="shadow", p1_zero_shot=None, p1_zero_shot_grounding=False,
                                 p1_case_metrics=False, p1_plan_first=False, p1_deterministic_plan=False,
-                                p1_prediction_store=None, p1_prediction_namespace=None):
+                                p1_prediction_store=None, p1_prediction_namespace=None, p1_plan_fallback=False):
     """Use zero-shot for the first P1 submission and leave frozen truncation arms on their recorded path."""
     if p1_zero_shot is None:
         p1_zero_shot = p1_truncation_pilot is None
@@ -265,7 +265,8 @@ async def run_recovery_contract(state, record, tool, complete, *, join_observer=
                               blind_retry_guard=blind_retry_guard, p1_zero_shot=p1_zero_shot,
                               p1_zero_shot_grounding=p1_zero_shot_grounding, p1_case_metrics=p1_case_metrics,
                               p1_plan_first=p1_plan_first, p1_deterministic_plan=p1_deterministic_plan,
-                              p1_prediction_store=p1_prediction_store, p1_prediction_namespace=p1_prediction_namespace)
+                              p1_prediction_store=p1_prediction_store, p1_prediction_namespace=p1_prediction_namespace,
+                              p1_plan_fallback=p1_plan_fallback)
 
 
 async def run_contract(state, record, tool, complete, *, recover_rejections=False, join_observer=None,
@@ -273,7 +274,8 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                        clarification_grounding=False, p1_attestor=None, p1_truncation_pilot=None, tool_costs=None,
                        p1_pre_submit_contract=False, p1_tabular_attestor=None, blind_retry_guard=None,
                        p1_zero_shot=False, p1_zero_shot_grounding=False, p1_case_metrics=False, p1_plan_first=False,
-                       p1_deterministic_plan=False, p1_prediction_store=None, p1_prediction_namespace=None):
+                       p1_deterministic_plan=False, p1_prediction_store=None, p1_prediction_namespace=None,
+                       p1_plan_fallback=False):
     """Run the controller, optionally assigning the first P1 length retry to a pilot arm."""
     if tool_costs is None:
         from system_agent.callbacks import TOOL_COSTS
@@ -290,6 +292,8 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         raise ValueError("Plan-first requires its own zero-shot profile without draft-specific rewrites")
     if p1_deterministic_plan and not p1_plan_first:
         raise ValueError("The deterministic resolver requires the plan-first profile")
+    if p1_plan_fallback and not p1_deterministic_plan:
+        raise ValueError("The plan fallback requires the deterministic resolver")
     if (p1_prediction_store is None) != (p1_prediction_namespace is None):
         raise ValueError("The prediction store and its application namespace must be configured together")
     if p1_prediction_store is not None and not p1_deterministic_plan:
@@ -398,7 +402,8 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             "requirements": zero_shot_requirements, "column_evidence_sha256": digest(paid),
             "schema_sha256": digest(schema), "definitions_sha256": digest(definitions),
             "decision": "awaiting_first_sql",
-            "profile": ("plan-first-predictive" if p1_prediction_store is not None
+            "profile": ("plan-first-hybrid" if p1_plan_fallback
+                        else "plan-first-predictive" if p1_prediction_store is not None
                         else "plan-first-deterministic" if p1_deterministic_plan else "plan-first" if p1_plan_first
                         else "case-metrics" if p1_case_metrics
                         else "anchored" if p1_zero_shot_grounding else "zero-shot"),
@@ -509,6 +514,10 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         tried = attempted.setdefault(phase,set())
         zero_shot_first = p1_zero_shot and phase == 1 and not tried
         plan_phase = p1_plan_first and phase == 1
+        if p1_plan_fallback and plan_phase:
+            plan_phase = iteration == 0 and resolution.plan is not None
+            if iteration == 0:
+                state["p1_plan_resolution"]["first_route"] = "compiled_plan" if plan_phase else "generated_sql"
         deterministic_phase = p1_deterministic_plan and plan_phase
         if deterministic_phase and (resolution.plan is None or tried):
             break

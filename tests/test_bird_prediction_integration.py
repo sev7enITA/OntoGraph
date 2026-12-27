@@ -68,7 +68,7 @@ class PredictiveBufferIntegrationTests(unittest.IsolatedAsyncioTestCase):
 
     async def episode(self, question=QUESTION, *, schema=SCHEMA, paid=PAID,
                       definitions=DEFINITIONS, record=None, prediction=False,
-                      namespace=NAMESPACE, deterministic=True):
+                      namespace=NAMESPACE, deterministic=True, fallback=False):
         state = {"user_query": question, "current_phase": 1, "initial_budget": 8, "budget_remaining": 8}
         observations = dict(zip(METADATA_CALLS, (schema, json.dumps(paid), json.dumps(definitions)), strict=True))
         actions, sql, calls = [], [], []
@@ -84,13 +84,17 @@ class PredictiveBufferIntegrationTests(unittest.IsolatedAsyncioTestCase):
 
         async def complete(_system, _prompt):
             calls.append("model_call")
-            if deterministic:
+            if deterministic and not fallback:
                 self.fail("Deterministic P1 must never call a model")
+            if fallback:
+                prompt = json.loads(_prompt.split("\n", 1)[1])
+                self.assertEqual(["SUBMIT"], prompt["allowed_actions"])
             return json.dumps({"action": "SUBMIT", "value": "SELECT workcell FROM workcells"})
 
         options = {
             "p1_plan_first": deterministic,
             "p1_deterministic_plan": deterministic,
+            "p1_plan_fallback": fallback,
         }
         if prediction:
             options.update(p1_prediction_store=self.store, p1_prediction_namespace=namespace)
@@ -118,6 +122,20 @@ class PredictiveBufferIntegrationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual("unresolved", result["decision"])
         return next(item["candidates"] for item in result["unresolved"]
                     if item["slot"] == RANKING_PREDICTION_SLOT)
+
+    async def test_hybrid_preserves_first_submission_on_both_routes(self):
+        default, default_sql = await self.episode(deterministic=False)
+        unresolved, sql = await self.episode(prediction=True, fallback=True)
+        self.assertEqual(default_sql, sql)
+        self.assertEqual(default["model_turns"], unresolved["model_turns"])
+        self.assertEqual("generated_sql", unresolved["p1_plan_resolution"]["first_route"])
+        self.assertEqual("plan-first-hybrid", unresolved["p1_zero_shot_contract"]["profile"])
+        explicit, explicit_sql = await self.episode(EXPLICIT_QUESTION)
+        compiled, sql = await self.episode(EXPLICIT_QUESTION, prediction=True, fallback=True)
+        self.assertEqual(explicit_sql, sql)
+        self.assertTrue(sql)
+        self.assertEqual("compiled_plan", compiled["p1_plan_resolution"]["first_route"])
+        self.assertEqual(0, compiled["model_turns"])
 
     async def test_store_disabled_and_default_controller_are_dark(self):
         self.seed(approve=True)

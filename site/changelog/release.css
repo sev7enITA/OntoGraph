@@ -10,3 +10,4 @@
 .release-features h3 { margin: 0 0 .35rem; }
 .release-notes .tour-nav div { display: flex; flex-wrap: wrap; gap: .35rem; }
 .release-notes pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.release-key-list dd { margin: .25rem 0 1rem; overflow-wrap: anywhere; }

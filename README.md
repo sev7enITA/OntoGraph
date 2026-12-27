@@ -172,6 +172,8 @@ python3 -m ontograph studio
 
 Open [the local Studio](http://127.0.0.1:8765/) to start in the Process Modeler. Choose **Semantic Studio** to inspect and edit nested properties, link a process to a control, and compare local drafts. [Practical guide](https://openontograph.org/guide/) · [Architecture puzzle](https://openontograph.org/architecture/) · [Studio guide](docs/wiki/STUDIO.md) · [Build a personal app, reconcile siloed files and ground a Copilot agent](examples/adoption/README.md)
 
+In **Source review**, compare an observed workbook or JSON model with the active registry release, stage a proposal and review changes to supporting evidence. [English guide](docs/SOURCE-REVIEW.md) · [简体中文](docs/SOURCE-REVIEW.zh-Hans.md)
+
 In **SQL glossary**, inspect the exact terms available to an agent under a pinned release and column scope. Use **Map SQL field** to preview a change in the draft. **Regression evidence** links all 24 development regressions to their published source rows. [Studio product tour](https://openontograph.org/visual-studio/) · [Reviewer walkthrough](docs/wiki/STUDIO.md#inspect-the-sql-agents-glossary)
 
 [![Semantic Studio with the Aurora 21 graph, typed objects and the property inspector.](assets/studio/semantic-studio.png)](docs/wiki/STUDIO.md)
@@ -198,7 +200,11 @@ Open the exported `aurora.html` to inspect the observations. The verification wo
 
 Run the same model on 30 synthetic warehouse questions with schema alone, the current OnToGraPh glossary or a historical release. The evaluator compares results across three read-only SQLite snapshots and records gains and regressions per question. [SQLite glossary pilot](examples/sql_benchmark/README.md) · [简体中文](examples/sql_benchmark/README.zh-Hans.md)
 
-In our internal BIRD-Interact Full Query evaluation, the OnToGraPh adapter with DeepSeek V4 Pro and a Haiku 4.5 user simulator solved 82 of 410 Phase 1 tasks. The frozen source, per-task outcomes, comparison snapshot and manuscript are available for independent evaluation. [Reviewer guide](docs/BIRD-VALIDATION.md) · [Research results](https://openontograph.org/research/#deepseek-recovery)
+In the BIRD-Interact Full Query rerun, the OnToGraPh adapter with DeepSeek V4 Pro and a Haiku 4.5 user simulator solved 85 of 410 Phase 1 tasks, compared with 82 of 410 in the earlier evaluation. The frozen source, per-task outcomes, comparison snapshot and manuscript are available for independent evaluation. [Reviewer guide](docs/BIRD-VALIDATION.md) · [Research results](https://openontograph.org/research/#deepseek-recovery)
+
+DataAgentBench published four official OnToGraPh results. In the 23 December 2026 snapshot of 75 entries, Qwen4-35B-A3B ranked **70th at 27.12%** macro Pass@1 with the catalog and **71st at 24.39%** without it. Qwen2.5 7B ranked **74th at 3.33%** without the catalog and **75th at 0.56%** with it. The [benchmark report](https://openontograph.org/research/dataagentbench/) links all 1,080 traces and the [offline verifier](examples/sql_benchmark/README-leaderboards.md#dataagentbench).
+
+[Official leaderboard](https://ucbepic.github.io/DataAgentBench/) · [Qwen4 maintainer confirmation](https://github.com/ucbepic/DataAgentBench/pull/183#issuecomment-7980487384) · [Qwen2.5 maintainer confirmation](https://github.com/ucbepic/DataAgentBench/pull/182#issuecomment-7980296555)
 
 ## What the pilot demonstrated
 

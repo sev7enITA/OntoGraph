@@ -86,6 +86,13 @@ The deterministic variant uses `p1_plan_first=True, p1_deterministic_plan=True`.
 
 Offline contrastive checks can run independently compiled interpretations on an approved read-only snapshot. A different result disproves equivalence on that snapshot. An identical result certifies only the alternatives checked on that snapshot. Those checks do not run inside the controller.
 
+The hybrid profile also sets `p1_plan_fallback=True`. The first submission uses a
+compiled deterministic plan when all obligations bind. If the plan remains open, the
+structured zero-shot SQL generator uses the same initial metadata and submission-only
+action set. After an initial submission, the normal recovery path applies. The audit
+records `plan-first-hybrid` and the selected first route. An empty evidence store is
+suitable for a benchmark of this profile.
+
 ### Local predictive buffer
 
 A governed application can pass `p1_prediction_store=PredictionStore(path)` and
@@ -194,6 +201,8 @@ Offline replay of archived runs, no model or benchmark call: guard off, shadow a
 `p1_plan_first=True` 研究模式为每次请求构建新的关系查询计划。模型选择字段、总体、粒度和投影，适配器使用当前已授权的模式与字段含义生成只读 SQL。适配器检查键保持连接、字段路径、分组和筛选常量的证据。已有查询、任务编号与预编译模板不参与生成。首次计划缺少必要语义时可以结束而不提交。此模式与冻结的基准配置及专用指标实验分开。
 
 启用 `p1_deterministic_plan=True` 后，控制器使用有限的英语分析语法确定度量、总体、粒度和覆盖规则。它按照当前数据字典绑定字段、校验显式筛选值，并记录无法解析的条件。该模式在第一阶段无需模型生成。离线对照只证明所检查的解释在特定快照上的结果是否相同。
+
+混合模式还设置 `p1_plan_fallback=True`。计划完整时编译 SQL，语义未决时用相同的初始元数据生成结构化 SQL，且首次仅允许提交。首次提交后恢复常规纠错流程。
 
 #### 本地预测缓冲区
 

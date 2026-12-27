@@ -151,3 +151,8 @@ In the library workspace, lend copy C to open loan 18. Try lending it again whil
 Choose a fictional reader before lending copy C. Try Anna first, then select Luca while loan 18 is open. The refusal identifies the current holder and leaves the catalogue intact. Return C and lend it to Luca. The reader nodes link to their individual loan records, and the history shows Anna’s closed loan 18 and Luca’s open loan 19. Older shared scenarios retain any loans whose reader was unrecorded.
 
 To try reservation priority, lend C to Anna, select Luca and reserve C. Each open loan accepts one reservation from another reader. Return C and select Sara. Her attempted checkout identifies Luca’s reservation and leaves the catalogue intact. Select Luca to collect C. The reservation links the original loan, the copy, the reserving reader and the resulting loan. The export includes checks for the returned-copy and reader-match conditions.
+
+
+## Source review
+
+Compare an observed workbook or release JSON with an active registry release. Stage or amend source proposals in the ledger and review material evidence changes before publication. [Source review with pilot examples](https://openontograph.org/source-review/) · [Studio and registry API](../SOURCE-REVIEW.md)
