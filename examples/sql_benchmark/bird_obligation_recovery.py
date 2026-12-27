@@ -153,7 +153,7 @@ class RecoveryEvidence:
         self.pending_value_probe = None
         self.value_witness = None
         self.needs_clarification = False
-        self.compact_once = False
+        self.compact_retry = False
         self.rejected_plans = set()
 
     def clarified(self, question, reply):

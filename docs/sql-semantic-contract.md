@@ -117,16 +117,26 @@ leaves the frozen benchmark configuration available for comparison.
 
 The guided profile distinguishes a received reply from a fact supporting a SQL
 edit. An adapter may mark incomplete clarification stages. A truncated or invalid
-reply does not become a source or close a pending requirement. A compact retry
-retains the open requirements and may use a remaining ASK after another empty
-generation. The controller checks canonical SQL for repeated rejected drafts and
-holds weak changes while a useful evidence action is available.
+reply does not become a source or close a pending requirement. After a truncation
+or new evidence, the next completion can return one compact JSON plan. The
+controller compiles it using the current request, grants, catalogue and verified
+replies. Each independent aggregate may use a separate branch grouped at a
+verified common key. A missing scale, category or link requires clarification
+when an ASK is available. The audit records compiled drafts and rejected plans
+with their reason. The controller checks canonical SQL for repeated rejected
+drafts and holds weak changes while a useful evidence action is available.
+Set `p1_compact_recovery_plan=False` for a paired control that keeps the guided
+recovery and the probe reservation while using the existing SQL generation
+path. Both profiles share the same initial zero-shot submission.
 
 When a rejected SQL compares a granted textual column to a value named in the
-request, a read-only probe can reserve the second exploration slot. It checks for
-stored case or padding variants. The controller normalizes that comparison only
-with a positive witness and preserves other clauses. Closed domains and requests
-for an exact comparison keep their original handling.
+request, the controller reserves one exploration slot and its tariff for a
+read-only probe. An initial ASK requires enough coins for the probe and the
+submission. An incomplete reply still leaves the reserved slot to the probe.
+The probe checks for stored case or padding variants. With a positive witness
+the compiled plan must preserve that equality, and the controller normalizes
+the specific comparison. Closed domains and requests for an exact comparison
+keep their original handling.
 
 ### Local predictive buffer
 

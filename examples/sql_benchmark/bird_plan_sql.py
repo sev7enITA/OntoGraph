@@ -338,7 +338,7 @@ def _list(obj, name, maximum):
     return values
 
 
-def _expression(value, catalog, active, authority, *, depth=0):
+def _expression(value, catalog, active, authority, *, depth=0, recovery=False):
     if depth > 8:
         raise PlanError("Expression depth exceeded")
     if isinstance(value, str):
@@ -358,7 +358,7 @@ def _expression(value, catalog, active, authority, *, depth=0):
             raise PlanError("Invalid classification boundary")
         if not float(first) < float(second):
             raise PlanError("Classification boundaries are not strictly increasing")
-        operand, numeric = _expression(argument, catalog, active, authority, depth=depth+1)
+        operand, numeric = _expression(argument, catalog, active, authority, depth=depth+1, recovery=recovery)
         if not numeric:
             raise PlanError("Classification needs a numeric measure")
         return exp.Case(ifs=[
@@ -369,8 +369,39 @@ def _expression(value, catalog, active, authority, *, depth=0):
     if not isinstance(value, list) or len(value) not in (2, 3) or not isinstance(value[0], str):
         raise PlanError("Invalid expression")
     operation, *operands = value
-    compiled = [_expression(arg, catalog, active, authority, depth=depth+1) for arg in operands]
+    if recovery and operation == "scale" and len(operands) == 2:
+        field, bins = operands
+        if not isinstance(field, str) or not isinstance(bins, list) or not 1 <= len(bins) <= 12:
+            raise PlanError("A scale needs one text field and a bounded mapping")
+        operand, numeric = _expression(field, catalog, active, authority, depth=depth+1, recovery=True)
+        if numeric or catalog.fields[field].kind not in ("TEXT", "JSON_TEXT"):
+            raise PlanError("A scale needs a text field")
+        conditions, seen = [], set()
+        for pair in bins:
+            if (not isinstance(pair, list) or len(pair) != 2 or not isinstance(pair[0], str)
+                    or not pair[0].strip() or type(pair[1]) is not int):
+                raise PlanError("Each scale entry needs a label and an integer score")
+            label, score = pair
+            left = r"(?<!\w)" + re.escape(label) + r"(?!\w)"
+            right = r"(?<![\w.+-])" + re.escape(str(score)) + r"(?!\w|\.\d)"
+            if not any(re.search(pattern, authority, re.I) for pattern in (
+                    left + r"['\"]?\s*(?:=|:|is)\s*" + right,
+                    right + r"\s+for\s+[^.;:\n\d]{0,80}" + left)):
+                raise PlanError("A categorical score lacks an explicit label-to-value source")
+            folded = label.lower()
+            if folded in seen:
+                raise PlanError("Repeated scale label")
+            seen.add(folded)
+            conditions.append(exp.If(this=exp.EQ(this=exp.Lower(this=operand.copy()),
+                                                  expression=exp.Literal.string(folded)),
+                                     true=exp.Literal.number(score)))
+        return exp.Case(ifs=conditions, default=exp.Null()), True
+    compiled = [_expression(arg, catalog, active, authority, depth=depth+1, recovery=recovery) for arg in operands]
     left, numeric = compiled[0]
+    if recovery and operation == "decimal" and len(compiled) == 1 and numeric:
+        return exp.cast(left, "numeric"), True
+    if recovery and operation == "count_distinct" and len(compiled) == 1 and left.find(exp.AggFunc) is None:
+        return exp.Count(this=exp.Distinct(expressions=[left])), True
     if operation == "minutes" and len(compiled) == 1 and isinstance(operands[0], str):
         if not re.search(r"\btime in minutes\b|\bduration in minutes\b", catalog.fields[operands[0]].meaning, re.I):
             raise PlanError("Duration unit needs paid evidence")
@@ -387,7 +418,8 @@ def _expression(value, catalog, active, authority, *, depth=0):
             raise PlanError("Nested aggregates require an independent grain")
         return _AGGREGATE[operation](this=left), True
     if operation in _ARITHMETIC and len(compiled) == 2 and all(kind for _, kind in compiled):
-        if not re.search(_ARITHMETIC_EVIDENCE[operation], authority, re.I):
+        stated_sum = recovery and operation == "add" and re.search(r"\b(?:combine both|composed of)\b", authority, re.I)
+        if not stated_sum and not re.search(_ARITHMETIC_EVIDENCE[operation], authority, re.I):
             raise PlanError(f"Arithmetic operation {operation} lacks a source")
         right = compiled[1][0]
         if operation == "div":
@@ -404,11 +436,12 @@ def _bound_relations(value, catalog, *, in_aggregate=False, depth=0):
         yield catalog.fields[value].table, in_aggregate
     elif isinstance(value, list) and value and isinstance(value[0], str):
         for operand in value[1:]:
-            yield from _bound_relations(operand, catalog, in_aggregate=in_aggregate or value[0] in _AGGREGATE,
+            yield from _bound_relations(operand, catalog,
+                                        in_aggregate=in_aggregate or value[0] in (*_AGGREGATE, "count_distinct"),
                                         depth=depth+1)
 
 
-def _contribution_graph(plan, catalog):
+def _contribution_graph(plan, catalog, *, recovery=False):
     result = [item["expr"] for key in ("project", "order") for item in _list(plan, key, 16)
               if isinstance(item, dict) and "expr" in item]
     predicates = [item[1] for item in _list(plan, "where", 12) if isinstance(item, list) and len(item) == 3]
@@ -420,7 +453,10 @@ def _contribution_graph(plan, catalog):
     population_roots = {relation for value in predicates for relation, _ in _bound_relations(value, catalog)}
     if len(roots) > 1 and len(population_roots) == 1:
         roots = population_roots
-    root = next(iter(roots)) if len(roots) == 1 else plan.get("from")
+    explicit = plan.get("from")
+    if recovery and isinstance(explicit, str) and explicit in relations:
+        roots = {explicit}
+    root = next(iter(roots)) if len(roots) == 1 else explicit
     if not isinstance(root, str) or root not in roots:
         raise PlanError("No unique contributing table from the bound fields")
     bridges = _list(plan, "joins", 8)
@@ -447,7 +483,7 @@ def _contribution_graph(plan, catalog):
     return root, active, edges
 
 
-def compile_plan(plan, catalog, request, definitions, *, clarifications=()):
+def compile_plan(plan, catalog, request, definitions, *, clarifications=(), recovery=False):
     """Build read-only SQL by construction. Evidence binds structure, not inferred user intent."""
     if not isinstance(plan, dict):
         raise PlanError("Expected a JSON plan")
@@ -455,9 +491,12 @@ def compile_plan(plan, catalog, request, definitions, *, clarifications=()):
         if set(plan) != {"unresolved"} or not isinstance(plan["unresolved"], str) or not plan["unresolved"].strip():
             raise PlanError("An unresolved plan needs one focused question")
         raise PlanError(f"Unresolved: {plan['unresolved'].strip()[:240]}")
-    if set(plan) - {"from", "joins", "project", "group", "where", "order", "complete", "sources", "limit"}:
+    allowed = {"from", "joins", "project", "group", "where", "order", "complete", "sources", "limit"}
+    if recovery:
+        allowed.add("exists")
+    if set(plan) - allowed:
         raise PlanError("Unsupported plan keys")
-    root, active, edges = _contribution_graph(plan, catalog)
+    root, active, edges = _contribution_graph(plan, catalog, recovery=recovery)
     statement = exp.select().from_(exp.Table(this=_identifier(root)))
     uniqueness_checks = []
     for edge in edges:
@@ -484,7 +523,7 @@ def compile_plan(plan, catalog, request, definitions, *, clarifications=()):
     authority = authority.replace("\t" + "imes", r"\times").replace("\f" + "rac", r"\frac")
 
     def expression(value):
-        return _expression(value, catalog, active, authority)[0]
+        return _expression(value, catalog, active, authority, recovery=recovery)[0]
 
     projections = []
     aliases = set()
@@ -514,8 +553,17 @@ def compile_plan(plan, catalog, request, definitions, *, clarifications=()):
     if any(group.find(exp.AggFunc) for group in groups):
         raise PlanError("Group expressions cannot aggregate")
 
-    predicates = []
-    for item in _list(plan, "where", 12):
+    def predicate(item, resolve):
+        if (recovery and isinstance(item, list) and len(item) == 3 and item[0] == "in_ci"):
+            _, field, values = item
+            if (not isinstance(field, str) or not isinstance(values, list) or not 1 <= len(values) <= 20
+                    or any(not isinstance(value, str) or not value.strip() or not _present(value, supplied)
+                           for value in values)):
+                raise PlanError("Every category requires request or clarification evidence")
+            if field not in catalog.fields or catalog.fields[field].kind not in ("TEXT", "JSON_TEXT"):
+                raise PlanError("Case-insensitive membership needs an evidenced text field")
+            return exp.In(this=exp.Lower(this=resolve(field)),
+                          expressions=[exp.Literal.string(value.lower()) for value in values])
         if (not isinstance(item, list) or len(item) != 3 or not isinstance(item[0], str)
                 or item[0] not in _COMPARE or type(item[2]) not in (str, int, float)):
             raise PlanError("Invalid population predicate")
@@ -523,13 +571,30 @@ def compile_plan(plan, catalog, request, definitions, *, clarifications=()):
         # A proposed literal must be in the request or clarification, even when it exists in the database.
         if (type(value) is float and not isfinite(value)) or not _present(value, supplied):
             raise PlanError(f"Unresolved population cutoff for {str(field)[:100]}: {str(value)[:80]!r} has no request source")
-        left = expression(field)
+        left = resolve(field)
         right = exp.Literal.string(value) if isinstance(value, str) else exp.Literal.number(value)
-        predicates.append(_COMPARE[op](this=left, expression=right))
+        return _COMPARE[op](this=left, expression=right)
+
+    predicates = [predicate(item, expression) for item in _list(plan, "where", 12)]
     for item in _list(plan, "complete", 12):
         predicates.append(exp.Not(this=exp.Is(this=expression(item), expression=exp.Null())))
     if any(predicate.find(exp.AggFunc) for predicate in predicates):
         raise PlanError("Population filters cannot contain aggregates")
+    for relation in _list(plan, "exists", 6) if recovery else ():
+        if not isinstance(relation, dict) or set(relation) != {"from", "where"} or not isinstance(relation["from"], str):
+            raise PlanError("An existence filter needs one relation and its predicates")
+        child = relation["from"]
+        allowed_edges = [edge for edge in catalog.joins if edge.left[0] == child and edge.right[0] == root]
+        if child in active or len(allowed_edges) != 1 or not relation["where"]:
+            raise PlanError("An existence filter needs a unique child-to-root link and a condition")
+        edge = allowed_edges[0]
+        conditions = [predicate(item, lambda value: _expression(value, catalog, {child}, authority, recovery=True)[0])
+                      for item in _list(relation, "where", 12)]
+        if any(condition.find(exp.AggFunc) for condition in conditions):
+            raise PlanError("Existence filters cannot aggregate")
+        predicate_key = exp.EQ(this=_column(*edge.left), expression=_column(*edge.right))
+        subquery = exp.select(exp.Literal.number(1)).from_(exp.Table(this=_identifier(child)))
+        predicates.append(exp.Exists(this=subquery.where(exp.and_(predicate_key, *conditions))))
     statement = statement.select(*projections)
     if predicates or uniqueness_checks:
         statement = statement.where(exp.and_(*predicates, *uniqueness_checks))
