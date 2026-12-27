@@ -133,14 +133,15 @@ class BlindRetryGuard:
         return tuple("probe_unrelated" if kind == "probe" and not related & _identifiers(sql) else kind
                      for kind, sql in pending["evidence"])
 
-    def material(self, phase, candidate):
+    def material(self, phase, candidate, *, accept_ask=True):
         """Name the evidence since the rejection that can support changing it into the candidate."""
         if phase not in self.pending:
             return ()
         return tuple(kind for kind in self._evidence(phase, candidate)
-                     if kind in ("ask", "probe") or kind.startswith("verified_"))
+                     if kind == "probe" or (accept_ask and kind == "ask") or kind.startswith("verified_"))
 
-    def review(self, phase, candidate, budget, *, allowed=("ASK", "PROBE"), turn_available=True, verified=()):
+    def review(self, phase, candidate, budget, *, allowed=("ASK", "PROBE"), turn_available=True, verified=(),
+               accept_ask=True):
         """Decide whether the candidate may be sent as it is.
 
         The evidence actions are those the runner already allows on this turn
@@ -149,7 +150,7 @@ class BlindRetryGuard:
         pending = self.pending.get(phase)
         if pending is None:
             return Decision("no_pending_rejection")
-        evidence = (*self.material(phase, candidate), *verified)
+        evidence = (*self.material(phase, candidate, accept_ask=accept_ask), *verified)
         if evidence:
             return Decision("supported", evidence)
         seen = self._evidence(phase, candidate)

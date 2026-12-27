@@ -93,7 +93,11 @@ P1_OBLIGATION_REVIEW = (
     "the other conditions open. Use a short PROBE for a specific stored value, type, or key after the intended "
     "meaning is known. A sample of the rejected statement does not settle those gaps. Keep confirmed clauses "
     "and reserve the cost of one SUBMIT. When the evidence already settles a correction, put "
-    "Evidence: an exact quote | Old: the expression in the rejected SQL | Change: its replacement in measure."
+    "Evidence: an exact quote | Old: the expression in the rejected SQL | Change: its replacement in measure. "
+    "For a composite measure, obtain every operand, unit and the eligible population together; retain the "
+    "measurement grain, coverage, NULL policy and output types. For a compound eligibility rule, obtain each "
+    "factor, comparison and cutoff; a ranking limit does not define eligibility. If a data witness confirms "
+    "case or padding variants of a named value, use that field-level evidence and preserve the identifier."
 )
 P1_PRE_SUBMISSION_REVIEW = (
     "Check this first Phase 1 SQL draft against the supplied, paid evidence. Return one SUBMIT action in the usual "
@@ -177,7 +181,8 @@ def _p1_action_recovery_prompt(prompt, schema, glossary, review_index):
         "clarifications": clarifications,
         "probes": [item for item in history if "explored" in item],
         "latest_rejection": rejected,
-        "rejection_evidence": {key: value for key, value in history[review_index].items() if key != "revision"},
+        "rejection_evidence": ({key: value for key, value in history[review_index].items() if key != "revision"}
+                               if review_index is not None and review_index < len(history) else {}),
     }
 
 
@@ -452,6 +457,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
     held = None
     pending_truncation_retry = None
     obligation_recovery = None
+    recovery_evidence = None
     submit_cost = TOOL_COSTS["submit_sql"]
     clarification_budget = TOOL_COSTS["ask_user"] + submit_cost
 
@@ -511,7 +517,20 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         nonlocal p1_clarification_unanswered, clarification_context, clarification_review_attempted
         reply = await tool("ask_user", {"question": text})
         if phase == 1:
-            p1_clarification_unanswered = reply.strip().casefold() == OUT_OF_SCOPE_REPLY.casefold()
+            if recovery_evidence is not None:
+                p1_clarification_unanswered = not recovery_evidence.clarified(text, reply)
+                obligation_recovery.setdefault("clarifications", []).append({
+                    "question_sha256": digest(text), "reply_sha256": digest(str(reply)),
+                    "status": "unanswered" if p1_clarification_unanswered else "received",
+                    "delivery": getattr(reply, "evidence_status", "complete"),
+                })
+                if p1_clarification_unanswered:
+                    clarification_context = None
+                    reply = OUT_OF_SCOPE_REPLY
+                    history.append({"revision": "The clarification did not yield an authoritative fact. "
+                                                "Keep the obligation open and ask for the missing rule."})
+            else:
+                p1_clarification_unanswered = reply.strip().casefold() == OUT_OF_SCOPE_REPLY.casefold()
             if (latest_p1_rejection and reply.strip() and not p1_clarification_unanswered
                     and not reply.startswith(("Error:", "No response from user."))):
                 if obligation_recovery is not None and (
@@ -569,6 +588,30 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             mapped = [item["field"] for item in resolution.bindings if "field" in item]
             candidates = [candidate for gap in resolution.unresolved for candidate in gap["candidates"]]
             probe_context = " ".join((latest_p1_rejection, question, *mapped, *candidates))
+            physical = recovery_evidence.pending_value_probe
+            if physical and recovery_evidence.replies and "PROBE" in actions:
+                from .bird_obligation_recovery import value_variant_observed
+
+                recovery_evidence.pending_value_probe = None
+                statement = physical.sql
+                observed = await tool("execute_sql", {"sql": statement})
+                explored[phase] = explored.get(phase, 0) + 1
+                guard.probed(phase, statement, observed)
+                if value_variant_observed(observed):
+                    recovery_evidence.value_witness = physical
+                history.append({"explored": statement, "observed": observed[:2400]})
+                obligation_recovery["literal_probe"]["status"] = (
+                    "variant_witnessed" if recovery_evidence.value_witness else "unconfirmed"
+                )
+                continue
+            if recovery_evidence.needs_clarification and "ASK" in actions:
+                preferred_evidence = "ASK"
+                actions = ["ASK", "SUBMIT"]
+                salvage = recovery_evidence.follow_up()
+                if salvage and not guard.known_question(salvage):
+                    await ask(phase, salvage)
+                    obligation_recovery["clarification_rephrased"] = True
+                    continue
         if guided_retry and not explored.get(phase, 0):
             preferred_evidence = obligation_recovery["preferred_first_action"]
             if preferred_evidence in actions:
@@ -614,7 +657,14 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 "preferred_evidence_action": preferred_evidence if preferred_evidence in actions else None,
                 "remaining_exploration_actions": max(0, 2 - explored.get(phase, 0)),
                 "reserved_submit_coins": submit_cost,
+                "obligations": recovery_evidence.obligations,
+                "clarification_needed": recovery_evidence.needs_clarification,
             }
+            if recovery_evidence.value_witness:
+                witness = recovery_evidence.value_witness
+                prompt["p1_recovery"]["verified_value_comparison"] = {
+                    "field": ".".join(witness.field), "value": witness.value, "normalization": "LOWER(BTRIM(field))",
+                }
             system += "\n" + P1_OBLIGATION_REVIEW
         if zero_shot_first:
             prompt["zero_shot_contract"] = zero_shot_requirements
@@ -637,7 +687,14 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             return await complete(system + context, stress_budget_prompt(
                 state, TOOL_COSTS, json.dumps(prompt, ensure_ascii=False, separators=(",", ":"))))
 
-        if deterministic_phase:
+        if guided_retry and recovery_evidence.compact_once:
+            compact = _p1_action_recovery_prompt(prompt, schema, record["glossary"], review_index)
+            compact["p1_recovery"] = prompt["p1_recovery"]
+            recovery_evidence.compact_once = False
+            state["model_turns"] = state.get("model_turns", 0) + 1
+            raw = await complete(P1_ACTION_RECOVERY_SYSTEM + "\n" + P1_OBLIGATION_REVIEW, stress_budget_prompt(
+                state, TOOL_COSTS, json.dumps(compact, ensure_ascii=False, separators=(",", ":"))))
+        elif deterministic_phase:
             state.setdefault("model_turns", 0)
             raw = json.dumps({"action": "SUBMIT", "value": resolution.plan})
         else:
@@ -683,7 +740,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 state["p1_retry_selection"] = asdict(selection)
         empty = isinstance(raw, str) and not raw.strip()
         # Preserve the normal format retry before spending one additional completion.
-        if (not plan_phase and truncation_retry is None and action_recovery and phase == 1
+        if (not guided_retry and not plan_phase and truncation_retry is None and action_recovery and phase == 1
                 and review_index is not None and invalid == 1
                 and previous_empty and empty and not state.get("p1_action_recovery_attempted")):
             compact = _p1_action_recovery_prompt(prompt, schema, record["glossary"], review_index)
@@ -699,6 +756,17 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         response = plan_action(raw) if plan_phase else parse_action(raw)
         if response is None or response[0] not in actions:
             invalid += 1
+            if guided_retry and empty and invalid == 1:
+                recovery_evidence.compact_once = True
+                obligation_recovery["compact_retries"] = obligation_recovery.get("compact_retries", 0) + 1
+                continue
+            if guided_retry and empty and invalid >= 2 and "ASK" in actions:
+                salvage = recovery_evidence.follow_up()
+                if salvage and not guard.known_question(salvage):
+                    await ask(phase, salvage)
+                    obligation_recovery["clarification_after_truncation"] = True
+                    invalid = 0
+                    continue
             if invalid >= 2:
                 break
             pending_truncation_retry = arm_truncation_retry(raw, phase, iteration + 1 < loop_limit)
@@ -769,13 +837,18 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             history.append({"revision":"Use a single read-only SELECT. A rejected statement must change before resubmission."})
             continue
         review_index = None
-        if recover_rejections:
+        if recover_rejections and (not guided_retry or name != "SUBMIT"):
             invalid = 0
         if name=="PROBE":
             await probe(phase, sql)
             if truncation_retry is not None:
                 truncation_retry["dispatched_action"] = "PROBE"
             continue
+        if guided_retry and recovery_evidence.value_witness:
+            normalized = recovery_evidence.value_witness.patch(sql)
+            if normalized != sql and readonly_query(normalized):
+                sql = normalized
+                obligation_recovery["literal_probe"]["applied"] = True
         if (not plan_phase and truncation_retry is None and phase == 1 and clarification_grounding and clarification_context
                 and not clarification_review_attempted):
             from .bird_clarification_grounding import (
@@ -886,11 +959,28 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 description = describe_selected_revision(rejected, sql, measure, sources)
                 if description is not None:
                     state["first_p1_revision"] = description
+        checked_revision = None
+        if guided_retry:
+            measure = json.loads(raw).get("measure")
+            sources = [question, *(term["formula"] for term in visible), *other.values()]
+            checked_revision = recovery_evidence.verified_change(latest_p1_rejection, sql, measure, sources)
+            obligation_recovery.setdefault("candidate_checks", []).append({
+                "sql_sha256": digest(sql), "decision": checked_revision,
+            })
+            if checked_revision == "already_rejected":
+                invalid += 1
+                if invalid >= 2:
+                    break
+                history.append({"revision": "The SQL has the same normalized plan as a rejected submission."})
+                continue
         if guard is not None:
             decision = guard.review(
                 phase, sql, state["budget_remaining"], allowed=actions,
                 turn_available=iteration + 2 + pre_submission_review_spent + guard_turns < loop_limit,
-                verified=("verified_revision_claim",) if description is not None else ())
+                verified=("verified_revision_claim",) if (
+                    checked_revision in ("verified_revision", "witnessed_value")
+                    or not guided_retry and description is not None) else (),
+                accept_ask=not guided_retry)
             if decision.status != "no_pending_rejection":
                 audit = {"phase": phase, "turn": state["model_turns"], "decision": decision.status,
                          "evidence": list(decision.evidence), "actions": list(decision.actions),
@@ -931,6 +1021,8 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                     if state["budget_remaining"] < submit_cost:
                         continue
         discarded = sorted(draft for draft in alternate_drafts if draft != sql and draft not in tried)
+        if guided_retry:
+            invalid = 0
         tried.add(sql)
         held = None
         result, fanout = await submit_sql(sql, phase, question, zero_shot=zero_shot_first)
@@ -943,6 +1035,8 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         history.append({"submitted":sql,"verdict_and_followup":result})
         if phase == 1 and result.partition("\n")[0] == GENERIC_PHASE_ONE_REJECTION:
             latest_p1_rejection = sql
+            if recovery_evidence is not None:
+                recovery_evidence.record_rejection(sql)
         if (recover_rejections and phase == 1 and phase not in inspected and
                 result.startswith("SQL failed Phase 1.") and not state.get("task_done")):
             inspected.add(phase)
@@ -959,12 +1053,23 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 evidence_tool = "execute_sql" if preferred == "PROBE" else "ask_user"
                 defer_diagnostic = state["budget_remaining"] >= TOOL_COSTS[evidence_tool] + submit_cost
                 if defer_diagnostic:
+                    from .bird_obligation_recovery import RecoveryEvidence, value_probe
+
+                    recovery_evidence = RecoveryEvidence(resolution.unresolved)
+                    recovery_evidence.record_rejection(sql)
+                    recovery_evidence.pending_value_probe = value_probe(sql, question, plan_catalog, paid)
                     obligation_recovery = {
                         "open_from_first_plan": resolution.unresolved,
                         "preferred_first_action": preferred,
                         "deferred_initial_diagnostic": True,
                         "reserved_submit_coins": submit_cost,
+                        "obligations": recovery_evidence.obligations,
                     }
+                    if recovery_evidence.pending_value_probe:
+                        obligation_recovery["literal_probe"] = {
+                            "field": ".".join(recovery_evidence.pending_value_probe.field),
+                            "status": "reserved",
+                        }
                     state["p1_obligation_recovery"] = obligation_recovery
             if not plan_phase and not metric_ask_available and not defer_diagnostic:
                 reserve_clarification = (needs_review and p1_clarification_unanswered and can_explore

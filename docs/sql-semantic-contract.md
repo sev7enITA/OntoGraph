@@ -115,6 +115,19 @@ The `p1_obligation_recovery` audit records the initial gaps, the preferred actio
 the reserved coins and any exact-domain clarification. This opt-in profile
 leaves the frozen benchmark configuration available for comparison.
 
+The guided profile distinguishes a received reply from a fact supporting a SQL
+edit. An adapter may mark incomplete clarification stages. A truncated or invalid
+reply does not become a source or close a pending requirement. A compact retry
+retains the open requirements and may use a remaining ASK after another empty
+generation. The controller checks canonical SQL for repeated rejected drafts and
+holds weak changes while a useful evidence action is available.
+
+When a rejected SQL compares a granted textual column to a value named in the
+request, a read-only probe can reserve the second exploration slot. It checks for
+stored case or padding variants. The controller normalizes that comparison only
+with a positive witness and preserves other clauses. Closed domains and requests
+for an exact comparison keep their original handling.
+
 ### Local predictive buffer
 
 A governed application can pass `p1_prediction_store=PredictionStore(path)` and
@@ -234,6 +247,15 @@ Offline replay of archived runs, no model or benchmark call: guard off, shadow a
 只读探测。每个证据动作保留再次提交所需的预算。查询中的枚举值超出文档范围且
 其他类别未确认时，可以再次询问具体类别。新证据不可用时，原有暂存查询机制仍提供
 回退。默认冻结评测配置保留原有行为。
+
+恢复流程区分收到澄清与获得支持 SQL 修改的事实。适配器可以标记未完成的澄清阶段。
+被截断或无效的回答不作为证据，也不会关闭未决条件。精简重试保留未决条件，连续
+两次未生成完整操作时仍可使用剩余的澄清机会。控制器比较规范化后的 SQL，并在
+仍可获取相关证据时暂存缺乏依据的修改。
+
+若被拒绝的 SQL 使用请求写明的值与授权文本列比较，控制器可保留第二次探索机会，
+进行只读探测。只有查到大小写或首尾空格的实际变体时才规范化该比较，其他子句
+保持原样。封闭值域及明确要求精确比较的情况沿用原有处理。
 
 #### 本地预测缓冲区
 
