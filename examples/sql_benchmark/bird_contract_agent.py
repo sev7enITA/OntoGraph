@@ -252,7 +252,8 @@ async def run_recovery_contract(state, record, tool, complete, *, join_observer=
                                 p1_attestor=None, p1_truncation_pilot=None, tool_costs=None,
                                 p1_pre_submit_contract=True, p1_tabular_attestor=None,
                                 blind_retry_guard="shadow", p1_zero_shot=None, p1_zero_shot_grounding=False,
-                                p1_case_metrics=False, p1_plan_first=False, p1_deterministic_plan=False):
+                                p1_case_metrics=False, p1_plan_first=False, p1_deterministic_plan=False,
+                                p1_prediction_store=None, p1_prediction_namespace=None):
     """Use zero-shot for the first P1 submission and leave frozen truncation arms on their recorded path."""
     if p1_zero_shot is None:
         p1_zero_shot = p1_truncation_pilot is None
@@ -263,14 +264,16 @@ async def run_recovery_contract(state, record, tool, complete, *, join_observer=
                               p1_pre_submit_contract=p1_pre_submit_contract, p1_tabular_attestor=p1_tabular_attestor,
                               blind_retry_guard=blind_retry_guard, p1_zero_shot=p1_zero_shot,
                               p1_zero_shot_grounding=p1_zero_shot_grounding, p1_case_metrics=p1_case_metrics,
-                              p1_plan_first=p1_plan_first, p1_deterministic_plan=p1_deterministic_plan)
+                              p1_plan_first=p1_plan_first, p1_deterministic_plan=p1_deterministic_plan,
+                              p1_prediction_store=p1_prediction_store, p1_prediction_namespace=p1_prediction_namespace)
 
 
 async def run_contract(state, record, tool, complete, *, recover_rejections=False, join_observer=None,
                        join_feedback=False, retry_selector=None, action_recovery=False,
                        clarification_grounding=False, p1_attestor=None, p1_truncation_pilot=None, tool_costs=None,
                        p1_pre_submit_contract=False, p1_tabular_attestor=None, blind_retry_guard=None,
-                       p1_zero_shot=False, p1_zero_shot_grounding=False, p1_case_metrics=False, p1_plan_first=False, p1_deterministic_plan=False):
+                       p1_zero_shot=False, p1_zero_shot_grounding=False, p1_case_metrics=False, p1_plan_first=False,
+                       p1_deterministic_plan=False, p1_prediction_store=None, p1_prediction_namespace=None):
     """Run the controller, optionally assigning the first P1 length retry to a pilot arm."""
     if tool_costs is None:
         from system_agent.callbacks import TOOL_COSTS
@@ -287,6 +290,10 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         raise ValueError("Plan-first requires its own zero-shot profile without draft-specific rewrites")
     if p1_deterministic_plan and not p1_plan_first:
         raise ValueError("The deterministic resolver requires the plan-first profile")
+    if (p1_prediction_store is None) != (p1_prediction_namespace is None):
+        raise ValueError("The prediction store and its application namespace must be configured together")
+    if p1_prediction_store is not None and not p1_deterministic_plan:
+        raise ValueError("The prediction store requires the deterministic plan-first profile")
     if blind_retry_guard not in (None, "shadow", "intervene"):
         raise ValueError("blind_retry_guard must be None, 'shadow' or 'intervene'")
     guard = None
@@ -322,18 +329,42 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         evidence, ensure_ascii=False, separators=(",", ":"))
     metric_clarification = None
     if p1_plan_first:
-        from .bird_plan_sql import PLAN_SYSTEM, PlanError, build_plan_catalog, compile_plan, plan_action, planner_evidence
+        from .bird_plan_sql import (
+            PLAN_SYSTEM, PlanError, build_plan_catalog, cached_plan_catalog, compile_plan, plan_action,
+            plan_prediction_scope, planner_evidence,
+        )
 
-        plan_catalog = build_plan_catalog(schema, paid)
+        prediction = prediction_audit = None
+        if p1_prediction_store is None:
+            plan_catalog = build_plan_catalog(schema, paid)
+        else:
+            import sqlite3
+
+            scope = plan_prediction_scope(p1_prediction_namespace, record, schema, paid, definitions)
+            plan_catalog = cached_plan_catalog(scope, schema, paid, record["physical_columns"])
+            prediction_audit = {"scope_sha256": scope.digest}
+            try:
+                prediction = p1_prediction_store.view(scope)
+            except (OSError, sqlite3.Error):
+                # The cold resolver still checks all obligations when memory is unavailable.
+                prediction_audit["state"] = "unavailable"
+            else:
+                if prediction.scope_digest == scope.digest:
+                    prediction_audit.update(state="loaded", view_sha256=prediction.digest)
+                else:
+                    prediction = None
+                    prediction_audit["state"] = "scope_mismatch"
         state["p1_plan_audit"] = []
         if p1_deterministic_plan:
             from .bird_plan_resolver import resolve_plan
 
-            resolution = resolve_plan(state["user_query"], plan_catalog, definitions)
+            resolution = resolve_plan(state["user_query"], plan_catalog, definitions, prediction=prediction)
             state["p1_plan_resolution"] = {
                 "decision": "resolved" if resolution.plan is not None else "unresolved",
                 "bindings": resolution.bindings, "unresolved": resolution.unresolved,
             }
+            if prediction_audit is not None:
+                state["p1_plan_resolution"]["prediction"] = prediction_audit
     if p1_zero_shot:
         from .bird_zero_shot import (
             ZERO_SHOT_BINDING_RULE, ZERO_SHOT_FIELD_REVIEW, ZERO_SHOT_SYSTEM, anchored_bindings,
@@ -367,7 +398,8 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             "requirements": zero_shot_requirements, "column_evidence_sha256": digest(paid),
             "schema_sha256": digest(schema), "definitions_sha256": digest(definitions),
             "decision": "awaiting_first_sql",
-            "profile": ("plan-first-deterministic" if p1_deterministic_plan else "plan-first" if p1_plan_first
+            "profile": ("plan-first-predictive" if p1_prediction_store is not None
+                        else "plan-first-deterministic" if p1_deterministic_plan else "plan-first" if p1_plan_first
                         else "case-metrics" if p1_case_metrics
                         else "anchored" if p1_zero_shot_grounding else "zero-shot"),
         }

@@ -3,7 +3,10 @@
 """Resolve bounded analytical requests into a fresh, source-backed relational plan."""
 
 from dataclasses import dataclass
+from hashlib import sha256
+import json
 import re
+import unicodedata
 
 from .bird_plan_sql import PlanError, compile_plan
 
@@ -21,6 +24,7 @@ _AGGREGATES = {"average": "avg", "mean": "avg", "total": "sum", "sum": "sum",
 _NUMERIC = re.compile(r"^(?:SMALLINT|BIGINT|INT(?:EGER)?|DECIMAL|NUMERIC|REAL|DOUBLE|FLOAT)(?:[ (.]|$)", re.I)
 _TYPED_NUMBER = r"(?:[0-9]+(?:[.][0-9]+)?)"
 _RANK = re.compile(r"(?:which\s+|show\s+the\s+top\s+(\d+)\s+)(.+?)\s+(?:has\s+the\s+highest|by)\s+(.+)", re.I)
+_QUALITATIVE_RANK = re.compile(r"which\s+(.+?)\s+is\s+(?:the\s+)?(most|least)\s+([^\W\d_]+(?:-[^\W\d_]+)*)", re.I)
 _POPULATION = re.compile(r"\bwhere\s+(.+?)\s+(=|<=|>=|<|>|is)\s+(?:'([^']+)'|\"([^\"]+)\"|([\w.]+))$", re.I)
 _MEASURE = re.compile(r"^(average|mean|total|sum|minimum|maximum|count)\s+(?:of\s+)?(.+)$", re.I)
 _MUL = re.compile(r"[{]([^{}]+)[}][ ]*[×*][ ]*[{]([^{}]+)[}]")
@@ -28,6 +32,8 @@ _ENUM = re.compile(r"possible values:\s*([^.]*)", re.I)
 _DURATION = re.compile(r"\btime in minutes\b|\bduration in minutes\b", re.I)
 _BANDS = re.compile(rf"\s*(\w+)\s+(?:below|under)\s+({_TYPED_NUMBER})\s*(?:,|and)\s*"
                     rf"(\w+)\s+(?:below|under)\s+({_TYPED_NUMBER})\s*(?:,|and)\s*(\w+)\s+otherwise\s*", re.I)
+RANKING_PREDICTION_SLOT = "ranking_measure"
+_RANKING_AGGREGATES = ("avg", "max", "min", "sum")
 
 
 @dataclass(frozen=True)
@@ -35,6 +41,37 @@ class Decision:
     plan: dict | None
     bindings: tuple[dict, ...]
     unresolved: tuple[dict, ...]
+
+
+def _signature(parts):
+    encoded = json.dumps(parts, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    return sha256(encoded).hexdigest()
+
+
+def ranking_prediction_signature(request):
+    """Identify a qualitative top-one intent, preserving the complete request including qualifiers."""
+    whole = unicodedata.normalize("NFC", request).strip().rstrip(".?").strip()
+    population = _POPULATION.search(whole)
+    if population and not re.fullmatch(r"[\w./-]+(?:\s+[\w./-]+)*", population[1]):
+        return None
+    phrase = whole[:population.start()].strip() if population else whole
+    rank = _QUALITATIVE_RANK.fullmatch(phrase)
+    if rank is None:
+        return None
+    grain, direction, adjective = (" ".join(part.casefold().split()) for part in rank.groups())
+    return _signature(("rank-v1", RANKING_PREDICTION_SLOT, "top-one", grain, direction,
+                       f"{direction} {adjective}", whole))
+
+
+def ranking_prediction_candidate(aggregate, title, definition, *, grain=None):
+    """Identify one aggregate over an exact definition and, if ambiguous, its exact grain."""
+    if aggregate not in _RANKING_AGGREGATES or not all(isinstance(item, str) and item.strip()
+                                                   for item in (title, definition)):
+        raise ValueError("Expected a supported aggregate and a named definition")
+    if grain is not None and (not isinstance(grain, str) or not grain.strip()):
+        raise ValueError("Expected an exact grain reference")
+    identity = (title, definition) if grain is None else (title, definition, grain)
+    return f"{aggregate}:{_signature(identity)}"
 
 
 def _words(text):
@@ -126,36 +163,134 @@ def _field_value(phrase, catalog, bindings, unresolved, slot, *, numeric=False):
                                    (item.reference for item in candidates)))
         return None
     field = candidates[0]
-    bindings.append({"slot": slot, "phrase": phrase, "field": field.reference,
-                     "evidence": "DDL and authorized column meaning" if field.meaning else "DDL"})
+    bindings.append(_field_binding(slot, phrase, field))
     return field
+
+
+def _field_binding(slot, phrase, field):
+    return {"slot": slot, "phrase": phrase, "field": field.reference,
+            "evidence": "DDL and authorized column meaning" if field.meaning else "DDL"}
 
 
 def _value(phrase, catalog, definitions, bindings, unresolved):
     named = _definitions(phrase, definitions)
     if len(named) == 1:
         title, definition = named[0]
-        bindings.append({"slot": "measure", "phrase": phrase, "definition": title})
-        backslash = chr(92)
-        math = definition.replace(backslash * 2, backslash)
-        math = math.replace(chr(9) + "ext", "").replace(backslash + "text", "")
-        math = math.replace(backslash + "times", "×").replace(chr(9) + "imes", "×")
-        product = _MUL.fullmatch(math.rpartition("=")[2].strip().strip("$").strip())
-        if product is not None:
-            left = _field_value(product[1], catalog, bindings, unresolved, "measure input", numeric=True)
-            right_phrase = product[2]
-            example = re.search(r"e\.g\.,\s*(.+?)\)", right_phrase, re.I)
-            if example is not None:
-                right_phrase = example[1].replace(" MA", " moving average price")
-            right = _field_value(right_phrase, catalog, bindings, unresolved, "measure input", numeric=True)
-            if left and right:
-                inputs = [_numeric(left), _numeric(right)]
-                return ["mul", *inputs], inputs, [title]
-        else:
-            unresolved.append(_problem("measure", phrase, "formula_outside_supported_algebra", (title,)))
-        return None
+        return _defined_value(phrase, title, definition, catalog, bindings, unresolved)
     field = _field_value(phrase, catalog, bindings, unresolved, "measure", numeric=True)
     return (_numeric(field), [_numeric(field)], []) if field else None
+
+
+def _defined_value(phrase, title, definition, catalog, bindings, unresolved):
+    bindings.append({"slot": "measure", "phrase": phrase, "definition": title})
+    backslash = chr(92)
+    math = definition.replace(backslash * 2, backslash)
+    math = math.replace(chr(9) + "ext", "").replace(backslash + "text", "")
+    math = math.replace(backslash + "times", "×").replace(chr(9) + "imes", "×")
+    product = _MUL.fullmatch(math.rpartition("=")[2].strip().strip("$").strip())
+    if product is None:
+        unresolved.append(_problem("measure", phrase, "formula_outside_supported_algebra", (title,)))
+        return None
+    left = _field_value(product[1], catalog, bindings, unresolved, "measure input", numeric=True)
+    right_phrase = product[2]
+    example = re.search(r"e\.g\.,\s*(.+?)\)", right_phrase, re.I)
+    if example is not None:
+        right_phrase = example[1].replace(" MA", " moving average price")
+    right = _field_value(right_phrase, catalog, bindings, unresolved, "measure input", numeric=True)
+    if left and right:
+        inputs = [_numeric(left), _numeric(right)]
+        return ["mul", *inputs], inputs, [title]
+    return None
+
+
+def _ranked_plan(grain, value, aggregate, *, descending, count):
+    expression, complete, sources = value
+    return {"project": [{"name": "group_key", "expr": grain.reference}], "group": [grain.reference],
+            "order": [{"expr": [aggregate, expression], "desc": descending}], "complete": complete,
+            "sources": sources, "limit": count}
+
+
+def _ranking_candidates(definitions, grains):
+    meanings = {}
+    for entry in definitions:
+        if not isinstance(entry, dict):
+            continue
+        title, definition = entry.get("knowledge"), entry.get("definition")
+        if all(isinstance(item, str) and item.strip() for item in (title, definition)):
+            meanings.setdefault(title, set()).add(definition)
+    candidates = {}
+    for title, matches in sorted(meanings.items()):
+        if len(matches) != 1:
+            continue
+        definition, = matches
+        for aggregate in _RANKING_AGGREGATES:
+            for grain in grains:
+                reference = grain.reference if len(grains) > 1 else None
+                key = ranking_prediction_candidate(aggregate, title, definition, grain=reference)
+                candidates[key] = (aggregate, title, definition, grain)
+    return candidates
+
+
+def _bind_ranking_candidate(option, request, rank, plan, catalog, definitions):
+    aggregate, title, definition, grain = option
+    evidence, gaps = [], []
+    value = _defined_value(title, title, definition, catalog, evidence, gaps)
+    if gaps or value is None:
+        return None
+    candidate = {**plan, **_ranked_plan(grain, value, aggregate, descending=rank[2].casefold() == "most", count=1)}
+    try:
+        compile_plan(candidate, catalog, request, definitions)
+    except PlanError:
+        return None
+    return candidate, evidence
+
+
+def _predicted_ranking(request, rank, plan, catalog, definitions, bindings, unresolved, prediction, signature):
+    grains = _bind_field(rank[1], catalog)
+    phrase = f"{rank[2]} {rank[3]}"
+    slot = RANKING_PREDICTION_SLOT
+    if len(grains) == 1:
+        bindings.append(_field_binding("grain", rank[1], grains[0]))
+    grain_gap = _problem("grain", rank[1], "field_not_unique" if grains else "field_not_bound",
+                        (field.reference for field in grains))
+    if not grains or unresolved:
+        if len(grains) != 1:
+            unresolved.append(grain_gap)
+        unresolved.append(_problem(slot, phrase, "ranking_measure_not_selected"))
+        return None
+    options = _ranking_candidates(definitions, grains)
+    choices = tuple(sorted(options))
+    rejected = None
+    if choices:
+        order = prediction.rank(slot, signature, choices)
+        if (isinstance(order, tuple) and len(order) == len(choices)
+                and all(isinstance(item, str) for item in order) and set(order) == set(choices)):
+            choices = order
+        approval = prediction.approved(slot, signature)
+        if (isinstance(approval, tuple) and len(approval) == 2 and isinstance(approval[0], str)
+                and approval[0] in options and isinstance(approval[1], str)
+                and approval[1].strip() and approval[1] == approval[1].strip()):
+            key, evidence_id = approval
+            bound = _bind_ranking_candidate(options[key], request, rank, plan, catalog, definitions)
+            if bound is not None:
+                candidate, evidence = bound
+                if len(grains) > 1:
+                    bindings.append(_field_binding("grain", rank[1], options[key][3]))
+                bindings.extend(evidence)
+                bindings.append({"slot": slot, "phrase": phrase, "signature": signature,
+                                 "candidate": key, "evidence_id": evidence_id})
+                return candidate
+            rejected = key
+    labels = {}
+    for key in choices:
+        if key != rejected and _bind_ranking_candidate(options[key], request, rank, plan, catalog, definitions):
+            aggregate, title, _, grain = options[key]
+            labels[key] = {"aggregate": aggregate, "definition": title, "grain": grain.reference}
+    if len(grains) > 1:
+        unresolved.append(grain_gap)
+    unresolved.append({**_problem(slot, phrase, "ranking_measure_not_selected", labels),
+                       "signature": signature, "candidate_labels": labels})
+    return None
 
 
 def _projection(text, catalog, bindings, unresolved):
@@ -234,7 +369,7 @@ def _notice_uncovered(request, catalog, definitions, bindings, unresolved):
         unresolved.append(_problem("intent", request, "request_shape_not_fully_bound"))
 
 
-def resolve_plan(request, catalog, definitions):
+def resolve_plan(request, catalog, definitions, *, prediction=None):
     """Commit a plan only when all clauses are consumed and its joins and types can be compiled."""
     bindings, unresolved = [], []
     phrase = request.strip().rstrip(".?").strip()
@@ -247,6 +382,8 @@ def resolve_plan(request, catalog, definitions):
         phrase = phrase[:qualifier.start()].strip()
     plan = {"where": predicates}
     rank = _RANK.fullmatch(phrase)
+    qualitative = _QUALITATIVE_RANK.fullmatch(phrase) if prediction is not None else None
+    signature = ranking_prediction_signature(request) if qualitative else None
     if rank:
         count = int(rank[1]) if rank[1] else 1
         grain = _field_value(rank[2], catalog, bindings, unresolved, "grain")
@@ -255,10 +392,12 @@ def resolve_plan(request, catalog, definitions):
         if not aggregate:
             unresolved.append(_problem("measure", rank[3], "aggregate_not_explicit"))
         if grain and value:
-            expr, complete, sources = value
-            plan.update(project=[{"name":"group_key","expr":grain.reference}], group=[grain.reference],
-                        order=[{"expr":[_AGGREGATES[aggregate[1].casefold()],expr],"desc": True}],
-                        complete=complete, sources=sources, limit=count)
+            plan.update(_ranked_plan(grain, value, _AGGREGATES[aggregate[1].casefold()], descending=True, count=count))
+    elif qualitative and signature:
+        approved = _predicted_ranking(request, qualitative, plan, catalog, definitions, bindings, unresolved,
+                                      prediction, signature)
+        if approved is not None:
+            return Decision(approved, tuple(bindings), ())
     elif re.match(r"^(?:(?:show|return)\s+)?(?:average|mean|total|sum|minimum|maximum|count)\s+", phrase, re.I):
         phrase = re.sub(r"^(?:show|return)\s+(?:the\s+)?", "", phrase, flags=re.I)
         parts = re.split(r"\s+by\s+", phrase, flags=re.I)

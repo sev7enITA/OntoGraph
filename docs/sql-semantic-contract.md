@@ -86,6 +86,41 @@ The deterministic variant uses `p1_plan_first=True, p1_deterministic_plan=True`.
 
 Offline contrastive checks can run independently compiled interpretations on an approved read-only snapshot. A different result disproves equivalence on that snapshot. An identical result certifies only the alternatives checked on that snapshot. Those checks do not run inside the controller.
 
+### Local predictive buffer
+
+A governed application can pass `p1_prediction_store=PredictionStore(path)` and
+`p1_prediction_namespace="application.dataset"` alongside both plan-first flags.
+Use a caller-owned SQLite file outside the repository. The controller reads one
+snapshot per request. A bounded in-process index reuses the parsed catalogue and
+projects it onto the current column grants. The frozen benchmark configuration
+leaves this integration disabled.
+
+The first supported ambiguity is a qualitative top-one ranking. The resolver
+lists current, compilable candidates for the aggregate, documented measure and
+result grain. The request fingerprint retains word order and population
+qualifiers. The scope also binds the resolver version, current release, schema,
+definitions and authority. A change to this context requires fresh evidence.
+An observation ranks the current candidates by accepted minus rejected evidence,
+with stable ties. A score alone leaves the ambiguity open.
+
+An authorized caller verifies provenance and calls `observe` with the exact current
+scope (from `plan_prediction_scope`), slot, request signature, candidate ID and a
+unique SHA-256 reference to its evidence. Retries with the same reference count
+once. `independent_semantic_check` evidence can affect rank. An
+`approved_definition` or `authorized_clarification` can authorize the binding
+when the caller also calls `approve` with that reference. The approval covers the
+measure, aggregate and grain, including their contribution relation and complete
+inputs. The resolver checks current filters, grants and key-preserving joins and
+compiles SQL anew. It cannot certify the intended cohort from join structure alone.
+`revoke` removes the approval and its evidence from future snapshots.
+
+SQLite holds identifiers, evidence digests and decisions. The controller writes
+no observations based on model output, SQL execution or benchmark verdicts. A missing
+or unavailable database falls back to fresh resolution. The audit under
+`p1_plan_resolution.prediction` records scope and snapshot digests. An approved
+binding cites its evidence digest in `p1_plan_resolution.bindings`. Evaluate any
+warm-buffer gain separately from strict zero-shot scoring.
+
 ### Tabular PostgreSQL evidence
 
 The recovery runner can also take a `p1_tabular_attestor` bound to the task and catalog release. The governed caller declares projected names and PostgreSQL types, result key positions, any required order and, for an eligible `SUM` or `COUNT`, the source entity key. It supplies approved base relations and a time-bounded read-only PostgreSQL snapshot. The adapter checks output metadata, requested ordering and duplicate output keys. For a supported grouped inner join, it compares the result with an `EXISTS` rewrite using both directions of `EXCEPT ALL`. The rewrite keeps the original join and filter conditions and contributes the left entity once. The runner dispatches the rewrite only when the comparison finds a difference. Equal results, unsupported shapes, binding mismatches and read failures preserve the original.
@@ -159,6 +194,26 @@ Offline replay of archived runs, no model or benchmark call: guard off, shadow a
 `p1_plan_first=True` 研究模式为每次请求构建新的关系查询计划。模型选择字段、总体、粒度和投影，适配器使用当前已授权的模式与字段含义生成只读 SQL。适配器检查键保持连接、字段路径、分组和筛选常量的证据。已有查询、任务编号与预编译模板不参与生成。首次计划缺少必要语义时可以结束而不提交。此模式与冻结的基准配置及专用指标实验分开。
 
 启用 `p1_deterministic_plan=True` 后，控制器使用有限的英语分析语法确定度量、总体、粒度和覆盖规则。它按照当前数据字典绑定字段、校验显式筛选值，并记录无法解析的条件。该模式在第一阶段无需模型生成。离线对照只证明所检查的解释在特定快照上的结果是否相同。
+
+#### 本地预测缓冲区
+
+调用方可在启用两个计划优先选项时，同时提供
+`p1_prediction_store=PredictionStore(path)` 和
+`p1_prediction_namespace="application.dataset"`。SQLite 文件由调用方管理，保存在
+代码仓库之外。控制器为每个请求读取一次快照，并按当前字段权限复用有界的目录索引。
+冻结的基准配置默认关闭此功能。
+
+首个支持场景是定性排名的首位查询。当前的度量定义、聚合方式和输出粒度共同构成
+候选项。请求摘要保留词序与总体限定条件。作用域还绑定解析器版本、发布版本、模式、
+定义和权限。证据分数仅用于排序，分数相同则保留原有顺序。调用方验证来源后才可以
+使用 `observe` 登记证据。同一证据引用只计一次。独立语义核查可以影响排序；有权的
+澄清或已批准的定义经 `approve` 才能授权绑定。调用方应核实度量、聚合、粒度、
+贡献关系及完整输入。控制器根据当次的筛选条件、权限和保持键的连接重新编译 SQL。
+`revoke` 使批准和对应证据在后续快照中失效。
+
+SQLite 保存标识符、证据摘要与决定。控制器不会从模型响应、SQL 执行结果或基准判定
+自动写入证据。数据库不可用时恢复当次解析。`p1_plan_resolution` 提供作用域、
+快照和批准证据的摘要。缓冲区预热后的效果应与严格零样本评分分别评估。
 
 #### PostgreSQL 表格结果证据
 

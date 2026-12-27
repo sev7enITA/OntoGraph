@@ -2,14 +2,18 @@
 # SPDX-License-Identifier: MIT
 """Compile per-request relational plans from paid PostgreSQL observations."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
+from functools import lru_cache
 from math import isfinite
+from types import MappingProxyType
 import json
 import re
 
 from sqlglot import exp, parse_one
 from sqlglot.errors import SqlglotError
 
+from ontograph.model import digest
 from ontograph.sql_grounding import _terms
 from .bird_zero_shot import _DDL_START, _paid_fields
 
@@ -132,7 +136,7 @@ class Join:
 
 @dataclass(frozen=True)
 class PlanCatalog:
-    fields: dict[str, Field]
+    fields: Mapping[str, Field]
     joins: tuple[Join, ...]
 
 
@@ -195,15 +199,55 @@ def _reference_columns(schema):
     return schema.this.name, tuple(column.name for column in schema.expressions)
 
 
-def build_plan_catalog(schema, paid):
-    fields, keys, references = {}, set(), []
+def _plan_declarations(schema):
     for section in _DDL_START.split(schema):
         ddl, end, _ = section.partition(");")
-        if not end or not _DDL_START.match(ddl):
-            continue
-        ddl = re.sub(r'(?mi)^([ \t]*)"(CREATE|PRIMARY|FOREIGN)"(?=\s+(?:TABLE|KEY)\b)', r"\1\2", ddl)
+        if end and _DDL_START.match(ddl):
+            ddl = re.sub(r'(?mi)^([ \t]*)"(CREATE|PRIMARY|FOREIGN)"(?=\s+(?:TABLE|KEY)\b)', r"\1\2", ddl)
+            yield ddl.rstrip() + "\n);"
+
+
+def plan_prediction_scope(namespace, record, schema, paid, definitions):
+    """Derive a reusable scope from the current authorized declarations and glossary.
+
+    The caller supplies its application and dataset namespace. Representative rows
+    attached to schema responses are not part of the DDL or the cache identity.
+    """
+    from ontograph.sql_prediction import PredictionScope
+
+    glossary = record["glossary"]
+    metadata = {
+        "declarations": list(_plan_declarations(schema)),
+        "column_meanings": list(paid.items()),
+        "definitions": definitions,
+    }
+    authority = {"glossary": glossary, "physical_columns": sorted(record["physical_columns"])}
+    return PredictionScope(namespace, glossary["release"], digest(metadata), digest(authority))
+
+
+@lru_cache(maxsize=24)
+def _cached_plan_catalog(scope_digest, declarations, meanings, grants):
+    catalog = build_plan_catalog("\n".join(declarations), json.loads(meanings))
+    allowed = frozenset(grants)
+    fields = {reference: field for reference, field in catalog.fields.items()
+              if f"{field.table}.{field.column}" in allowed}
+    joins = tuple(edge for edge in catalog.joins
+                  if ".".join(edge.left) in allowed and ".".join(edge.right) in allowed)
+    return PlanCatalog(MappingProxyType(fields), joins)
+
+
+def cached_plan_catalog(scope, schema, paid, allowed_columns):
+    """Reuse the grant-filtered, read-only catalogue index within an opt-in scope."""
+    declarations = tuple(_plan_declarations(schema))
+    meanings = json.dumps(paid, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    return _cached_plan_catalog(scope.digest, declarations, meanings, tuple(sorted(allowed_columns)))
+
+
+def build_plan_catalog(schema, paid):
+    fields, keys, references = {}, set(), []
+    for ddl in _plan_declarations(schema):
         try:
-            statement = parse_one(ddl.rstrip() + "\n);", dialect="postgres")
+            statement = parse_one(ddl, dialect="postgres")
         except SqlglotError:
             continue
         table = statement.this
@@ -263,7 +307,7 @@ def build_plan_catalog(schema, paid):
             joins.add(Join(left, right, check_uniqueness=True))
         if left in keys:
             joins.add(Join(right, left))
-    return PlanCatalog(fields, tuple(sorted(joins, key=lambda edge: (edge.left, edge.right))))
+    return PlanCatalog(MappingProxyType(fields), tuple(sorted(joins, key=lambda edge: (edge.left, edge.right))))
 
 
 _ARITHMETIC = {"add": exp.Add, "sub": exp.Sub, "mul": exp.Mul, "div": exp.Div}
