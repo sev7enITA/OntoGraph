@@ -57,13 +57,30 @@ class ZeroShotContractTests(unittest.TestCase):
         _, checks = review_submission(contract, sql, paid_columns(PAID))
         self.assertNotIn("qualifier_scope", {i.name for i in checks})
 
-    def test_repair_an_unbound_alias_only_for_a_unique_visible_source(self):
-        sql = "WITH totals AS (SELECT id, amount AS score FROM orders) SELECT wrong.score FROM totals t /* unchanged */"
+    def test_repair_escaped_inner_alias_when_the_outer_source_projects_its_fields_directly(self):
+        sql = ("WITH totals AS (SELECT o.id, o.amount FROM orders o) "
+               "SELECT o.amount, o.id FROM totals t /* unchanged */")
         result, checks = review_submission(compile_contract("Show the score."), sql, paid_columns(PAID))
-        self.assertEqual(result, sql.replace("wrong.score", '"t".score'))
+        self.assertEqual(result, ("WITH totals AS (SELECT o.id, o.amount FROM orders o) "
+                                  'SELECT "t".amount, "t".id FROM totals t /* unchanged */'))
         self.assertIn(("unique_qualifier_repair", VERIFIED), {(i.name, i.status) for i in checks})
         related = "SELECT id, (SELECT o.amount) FROM orders o"
         self.assertEqual(review_submission(compile_contract("Show the score."), related, paid_columns(PAID))[0], related)
+
+    def test_homonyms_and_transformed_columns_do_not_prove_qualifier_lineage(self):
+        schema = paid_columns(PAID | {"store|customers|status": "status", "store|other_orders|amount": "amount"})
+        for sql in (
+            "SELECT o.status FROM customers c",
+            "WITH totals AS (SELECT p.amount FROM orders p) SELECT o.amount FROM totals t",
+            "WITH totals AS (SELECT o.amount + 1 AS amount FROM orders o) SELECT o.amount FROM totals t",
+            "WITH totals AS (SELECT p.amount FROM orders o CROSS JOIN other_orders p) SELECT o.amount FROM totals t",
+            "SELECT o.amount FROM (SELECT o.id FROM orders o) AS t(amount)",
+        ):
+            with self.subTest(sql=sql):
+                result, checks = review_submission(compile_contract("Show the amount."), sql, schema)
+                self.assertEqual(result, sql)
+                self.assertIn(("qualifier_scope", CONTRADICTED), {(i.name, i.status) for i in checks})
+                self.assertNotIn("unique_qualifier_repair", {i.name for i in checks})
 
     def test_an_unjoined_named_cte_or_physical_table_is_not_an_alias_typo(self):
         schema = paid_columns(PAID | {"store|other_orders|id": "identifier"})

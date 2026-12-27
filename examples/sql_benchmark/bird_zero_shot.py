@@ -278,6 +278,24 @@ def _token_span(sql, node):
     return (start, end + 1) if original == expected else None
 
 
+def _projects_qualified_fields(source, qualifier, required, columns):
+    if not isinstance(source, Scope) or source.outer_columns:
+        return False
+    binding = source.selected_sources.get(qualifier)
+    if binding is None:
+        return False
+    fields = _source_fields(binding[1], columns)
+    if fields is None or not required <= fields:
+        return False
+    projected = set()
+    for item in source.expression.selects:
+        column = item.unalias()
+        if (isinstance(column, exp.Column) and column.table == qualifier
+                and not column.db and item.output_name == column.name):
+            projected.add(column.name)
+    return required <= projected
+
+
 def _inspect_qualifiers(tree, sql, columns):
     # Inspect only references written in the outer SELECT. LATERAL, correlation and
     # composite values must not be mistaken for an unbound relation name.
@@ -285,7 +303,8 @@ def _inspect_qualifiers(tree, sql, columns):
     root = build_scope(normalized)
     if not root or not isinstance(normalized, exp.Select):
         return (), None
-    sources = {alias: _source_fields(source, columns) for alias, (_, source) in root.selected_sources.items()}
+    bindings = root.selected_sources
+    sources = {alias: _source_fields(source, columns) for alias, (_, source) in bindings.items()}
     if not sources or any(fields is None for fields in sources.values()):
         return (), None
     fields = set().union(*sources.values())
@@ -301,6 +320,8 @@ def _inspect_qualifiers(tree, sql, columns):
     required = {col.name for col in unbound}
     matches = [alias for alias, names in sources.items() if required <= names]
     if len(matches) != 1:
+        return qualifiers, None
+    if not _projects_qualified_fields(bindings[matches[0]][1], qualifiers[0], required, columns):
         return qualifiers, None
     spans = {_token_span(sql, column.args["table"]) for column in unbound}
     if None in spans:
@@ -364,7 +385,8 @@ def review_submission(contract, sql, columns):
         if qualifiers:
             checks.append(ZeroShotCheck("qualifier_scope", CONTRADICTED, ", ".join(qualifiers)))
         if alias_repair:
-            checks.append(ZeroShotCheck("unique_qualifier_repair", VERIFIED, "one visible binding has all referenced fields"))
+            checks.append(ZeroShotCheck("unique_qualifier_repair", VERIFIED,
+                                        "one visible binding directly projects all fields from the inner qualifier"))
             return alias_repair, tuple(checks)
         repaired = _expand_explicit_star(contract, statement, sql, columns) if not qualifiers else None
         if repaired is not None:
