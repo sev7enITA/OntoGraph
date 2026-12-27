@@ -1,0 +1,414 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
+"""Compile per-request relational plans from paid PostgreSQL observations."""
+
+from dataclasses import dataclass
+from math import isfinite
+import json
+import re
+
+from sqlglot import exp, parse_one
+from sqlglot.errors import SqlglotError
+
+from ontograph.sql_grounding import _terms
+from .bird_zero_shot import _DDL_START, _paid_fields
+
+
+PLAN_SYSTEM = (
+    "Resolve this request against its paid schema, column meanings and definitions. "
+    "Produce a new relational plan for this request. Return the normal JSON action object. "
+    "For SUBMIT, value must be a JSON plan object, never SQL or a JSON-encoded string. "
+    "Select the exact contributing relation in from. joins is an ordered list of related table names. "
+    "Use only uniquely supported joins. project is an array of objects with name and expr, in requested order. "
+    "Field references are table.column or table.column/CaseSensitive/JSON/key. "
+    "An expression is a field reference or [operation, operand, ...]. Supported operations: "
+    "number, sum, avg, min, max, count, add, sub, mul, div. "
+    "For documented arithmetic, sources lists exact definition names. "
+    "Optional keys: group is the list of group expressions; order is a list of {expr, desc}; "
+    "where is a list of [eq|lt|gt|le|ge, field, literal]; complete is a list of expressions that must be present "
+    "on each contribution; limit is a number stated or implied by a singular top request. "
+    "For averages of different measurements on a common cohort, include both inputs in complete. "
+    "A related definition does not specify another concept's thresholds or formula. "
+    "When a required rule, category or unique join remains unresolved return only a JSON plan "
+    "with unresolved containing a single focused question string. Keep the plan compact. "
+    'Example plan structure: {"from":"sales","joins":["shops"],"project":[{"name":"shop","expr":"shops.id"},'
+    '{"name":"total","expr":["sum","sales.amount"]}],"group":["shops.id"]}. '
+    '"joins" contains table names. Output names are plain aliases. Always include from and project for a ready plan.'
+)
+
+
+def planner_response_schema(allowed_actions=("SUBMIT",)):
+    """Constrain nested plan structure where the selected model supports JSON schemas."""
+    text = {"type": "string"}
+    expression = {"$ref": "#/$defs/expression"}
+    def array(items):
+        return {"type": "array", "items": items}
+
+    order = {"type": "object", "properties": {"expr": expression, "desc": {"type": "boolean"}},
+             "required": ["expr", "desc"], "additionalProperties": False}
+    projection = {"type": "object", "properties": {"name": text, "expr": expression},
+                  "required": ["name", "expr"], "additionalProperties": False}
+    ready = {
+        "type": "object", "additionalProperties": False, "required": ["from", "project"],
+        "properties": {"from": text, "joins": array(text), "project": array(projection),
+                       "group": array(expression), "order": array(order), "complete": array(expression),
+                       "where": array(array({"anyOf": [expression, {"type": "number"}]})),
+                       "sources": array(text), "limit": {"type": "integer"}},
+    }
+    unresolved = {"type": "object", "properties": {"unresolved": text},
+                  "required": ["unresolved"], "additionalProperties": False}
+    return {
+        "type": "object",
+        "$defs": {"expression": {"anyOf": [text, {"type": "array", "items": expression,
+                                                  "minItems": 2, "maxItems": 3}]}},
+        "properties": {
+            "action": {"type": "string", "enum": list(allowed_actions)},
+            "value": {"anyOf": [ready, unresolved] + ([text] if "ASK" in allowed_actions else [])},
+        },
+        "required": ["action", "value"],
+        "additionalProperties": False,
+    }
+
+
+
+def plan_action(raw):
+    try:
+        action = json.loads(raw)
+    except (TypeError, ValueError, RecursionError):
+        return None
+    if isinstance(action, dict):
+        if action.get("action") == "SUBMIT" and isinstance(action.get("value"), dict):
+            return "SUBMIT", action["value"]
+        if action.get("action") == "ASK" and isinstance(action.get("value"), str) and action["value"].strip():
+            return "ASK", action["value"].strip()
+    return None
+
+
+class PlanError(ValueError):
+    """The plan cannot be compiled from the available evidence."""
+
+
+@dataclass(frozen=True)
+class Field:
+    reference: str
+    table: str
+    column: str
+    kind: str
+    path: tuple[str, ...] = ()
+    meaning: str = ""
+
+
+@dataclass(frozen=True)
+class Join:
+    left: tuple[str, str]
+    right: tuple[str, str]
+    check_uniqueness: bool = False
+
+
+@dataclass(frozen=True)
+class PlanCatalog:
+    fields: dict[str, Field]
+    joins: tuple[Join, ...]
+
+
+def planner_evidence(request, catalog, definitions):
+    """Project a small request-local catalog. The compiler retains the full paid evidence."""
+    query_terms = _terms(request)
+    meaningful = [entry for entry in definitions if isinstance(entry.get("knowledge"), str)
+                  and isinstance(entry.get("definition"), str)]
+
+    def related(left, right):
+        return sum(any(term == candidate or (min(len(term), len(candidate)) >= 5
+                   and (term.startswith(candidate) or candidate.startswith(term))) for candidate in right)
+                   for term in left)
+
+    def match(entry):
+        title = _terms(entry["knowledge"])
+        body = _terms(entry["definition"] + " " + str(entry.get("description", "")))
+        return 6 * related(query_terms, title) + 2 * related(query_terms, body)
+
+    ranked = sorted(meaningful, key=lambda entry: (-match(entry), entry["knowledge"]))
+    seeds = [entry for entry in ranked[:6] if match(entry)]
+    definition_terms = _terms(" ".join(entry["definition"] for entry in seeds))
+    remaining = [entry for entry in ranked if entry not in seeds]
+    ranked = seeds + sorted(remaining, key=lambda entry: (
+        -match(entry) - 2 * len(definition_terms & _terms(entry["definition"])), entry["knowledge"]
+    ))[:14-len(seeds)]
+    definition_terms.update(_terms(" ".join(entry["definition"] for entry in ranked)))
+    candidates = []
+    for field in catalog.fields.values():
+        reference = _terms(field.reference)
+        meaning = _terms(field.meaning)
+        score = (6 * len(query_terms & reference) + 4 * len(query_terms & meaning)
+                 + 2 * len(definition_terms & reference) + len(definition_terms & meaning))
+        candidates.append((-score, field.reference, field))
+    fields = [field for _, _, field in sorted(candidates)[:56]]
+    relations = {field.table for field in fields}
+    edges = [edge for edge in catalog.joins if edge.left[0] in relations or edge.right[0] in relations]
+    return {
+        "fields": [[field.reference, field.kind, field.meaning[:150]] for field in fields],
+        "joins": [[".".join(edge.left), ".".join(edge.right), *(
+            ["require unique target"] if edge.check_uniqueness else [])] for edge in edges[:80]],
+        "definitions": [[entry["knowledge"], entry["definition"][:600]] for entry in ranked
+                        if isinstance(entry.get("knowledge"), str) and isinstance(entry.get("definition"), str)],
+    }
+
+
+def _identifier(name):
+    return exp.Identifier(this=name, quoted=True)
+
+
+def _column(table, field):
+    return exp.Column(this=_identifier(field), table=_identifier(table))
+
+
+def _reference_columns(schema):
+    if not isinstance(schema, exp.Schema) or not isinstance(schema.this, exp.Table):
+        return None
+    if schema.this.db not in ("", "public") or schema.this.catalog:
+        return None
+    return schema.this.name, tuple(column.name for column in schema.expressions)
+
+
+def build_plan_catalog(schema, paid):
+    fields, keys, references = {}, set(), []
+    for section in _DDL_START.split(schema):
+        ddl, end, _ = section.partition(");")
+        if not end or not _DDL_START.match(ddl):
+            continue
+        ddl = re.sub(r'(?mi)^([ \t]*)"(CREATE|PRIMARY|FOREIGN)"(?=\s+(?:TABLE|KEY)\b)', r"\1\2", ddl)
+        try:
+            statement = parse_one(ddl.rstrip() + "\n);", dialect="postgres")
+        except SqlglotError:
+            continue
+        table = statement.this
+        if not isinstance(table, exp.Schema) or not isinstance(table.this, exp.Table):
+            continue
+        if table.this.db not in ("", "public") or table.this.catalog:
+            continue
+        name = table.this.name
+        for item in table.expressions:
+            if isinstance(item, exp.ColumnDef):
+                reference = f"{name}.{item.name}"
+                fields[reference] = Field(reference, name, item.name, item.kind.sql(dialect="postgres"))
+                for constraint in item.constraints:
+                    kind = constraint.kind
+                    if isinstance(kind, (exp.PrimaryKeyColumnConstraint, exp.UniqueColumnConstraint)):
+                        keys.add((name, item.name))
+                    if isinstance(kind, exp.Reference):
+                        references.append((name, (item.name,), kind))
+            for constraint in item.expressions if isinstance(item, exp.Constraint) else (item,):
+                if isinstance(constraint, exp.ForeignKey):
+                    references.append((name, tuple(key.name for key in constraint.expressions), constraint.args.get("reference")))
+                elif isinstance(constraint, exp.PrimaryKey) and len(constraint.expressions) == 1:
+                    keys.add((name, constraint.expressions[0].name))
+                elif isinstance(constraint, exp.UniqueColumnConstraint) and isinstance(constraint.this, exp.Schema):
+                    if len(constraint.this.expressions) == 1:
+                        keys.add((name, constraint.this.expressions[0].name))
+    names = {name.casefold(): field for name, field in fields.items()}
+    for key, definition in paid.items():
+        parts = key.split("|")
+        if len(parts) != 3:
+            continue
+        field = names.get(".".join(parts[1:]).casefold())
+        if field is None:
+            continue
+        meaning = definition.get("column_meaning") if isinstance(definition, dict) else definition
+        if isinstance(meaning, str):
+            fields[field.reference] = Field(field.reference, field.table, field.column, field.kind, meaning=meaning)
+        if not isinstance(definition, dict) or field.kind not in ("JSON", "JSONB"):
+            continue
+        for leaf in _paid_fields((field.table, field.column), definition.get("fields_meaning")):
+            if leaf.path and all("/" not in segment and "\x00" not in segment for segment in leaf.path):
+                reference = "/".join((field.reference, *leaf.path))
+                fields[reference] = Field(reference, field.table, field.column, "JSON_TEXT", leaf.path, leaf.meaning)
+
+    joins = set()
+    for table, columns, reference in references:
+        target = _reference_columns(reference.this) if isinstance(reference, exp.Reference) else None
+        if len(columns) != 1 or target is None or len(target[1]) != 1:
+            continue
+        left, right = (table, columns[0]), (target[0], target[1][0])
+        right_field = fields.get(".".join(right))
+        if ".".join(left) not in fields or right_field is None:
+            continue
+        if right in keys:
+            joins.add(Join(left, right))
+        elif re.search(r"^unique\b|\bmust be unique across all records\b", right_field.meaning, re.I):
+            joins.add(Join(left, right, check_uniqueness=True))
+        if left in keys:
+            joins.add(Join(right, left))
+    return PlanCatalog(fields, tuple(sorted(joins, key=lambda edge: (edge.left, edge.right))))
+
+
+_ARITHMETIC = {"add": exp.Add, "sub": exp.Sub, "mul": exp.Mul, "div": exp.Div}
+_AGGREGATE = {"sum": exp.Sum, "avg": exp.Avg, "min": exp.Min, "max": exp.Max, "count": exp.Count}
+_COMPARE = {"eq": exp.EQ, "lt": exp.LT, "gt": exp.GT, "le": exp.LTE, "ge": exp.GTE}
+_ARITHMETIC_EVIDENCE = {
+    "add": r"(?<!\w)(?:sum|plus|add(?:ed)?)\b|\+",
+    "sub": r"(?<!\w)(?:subtract(?:ed)?|difference|minus)\b|\s-\s",
+    "mul": r"(?<!\w)(?:product|times|multipl(?:ied|y))\b|\\times|×|\*",
+    "div": r"(?<!\w)(?:ratio|divide(?:d)?|per)\b|\\frac|\s/\s",
+}
+_NUMERIC = re.compile(r"^(?:SMALLINT|BIGINT|INT(?:EGER)?|DECIMAL|NUMERIC|REAL|DOUBLE|FLOAT)(?:[ (]|$)", re.I)
+_OUTPUT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,62}$")
+_NUMBER_TEXT = r"^[+-]?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+)$"
+
+
+def _present(value, text):
+    boundary = r"(?![\w]|[.]\d)" if type(value) in (int, float) else r"(?!\w)"
+    start = r"(?<![\w.+-])" if type(value) in (int, float) else r"(?<!\w)"
+    return re.search(start + re.escape(str(value)) + boundary, text, re.I) is not None
+
+
+def _list(obj, name, maximum):
+    values = obj.get(name, [])
+    if not isinstance(values, list) or len(values) > maximum:
+        raise PlanError(f"Invalid {name} list")
+    return values
+
+
+def _expression(value, catalog, active, authority, *, depth=0):
+    if depth > 8:
+        raise PlanError("Expression depth exceeded")
+    if isinstance(value, str):
+        field = catalog.fields.get(value)
+        if field is None or field.table not in active:
+            raise PlanError(f"Unknown or disconnected field: {value[:100]}")
+        expression = _column(field.table, field.column)
+        for i, key in enumerate(field.path):
+            operation = exp.JSONExtractScalar if i == len(field.path) - 1 else exp.JSONExtract
+            expression = operation(this=expression, expression=exp.Literal.string(key), only_json_types=True)
+        return expression, bool(_NUMERIC.search(field.kind))
+    if not isinstance(value, list) or len(value) not in (2, 3) or not isinstance(value[0], str):
+        raise PlanError("Invalid expression")
+    operation, *operands = value
+    compiled = [_expression(arg, catalog, active, authority, depth=depth+1) for arg in operands]
+    left, numeric = compiled[0]
+    if operation == "number" and len(compiled) == 1:
+        if numeric:
+            return left, True
+        text = exp.cast(left.copy(), "text")
+        return exp.Case(ifs=[exp.If(this=exp.RegexpLike(this=text, expression=exp.Literal.string(_NUMBER_TEXT)),
+                                    true=exp.cast(text.copy(), "numeric"))]), True
+    if operation in _AGGREGATE and len(compiled) == 1 and (numeric or operation == "count"):
+        if left.find(exp.AggFunc) is not None:
+            raise PlanError("Nested aggregates require an independent grain")
+        return _AGGREGATE[operation](this=left), True
+    if operation in _ARITHMETIC and len(compiled) == 2 and all(kind for _, kind in compiled):
+        if not re.search(_ARITHMETIC_EVIDENCE[operation], authority, re.I):
+            raise PlanError(f"Arithmetic operation {operation} lacks a source")
+        right = compiled[1][0]
+        if operation == "div":
+            left = exp.cast(left, "numeric")
+            right = exp.Nullif(this=right, expression=exp.Literal.number(0))
+        return _ARITHMETIC[operation](this=left, expression=right), True
+    raise PlanError(f"Unsupported operation or nonnumeric input: {operation[:100]}")
+
+
+def compile_plan(plan, catalog, request, definitions, *, clarifications=()):
+    """Build read-only SQL by construction. Evidence binds structure, not inferred user intent."""
+    if not isinstance(plan, dict):
+        raise PlanError("Expected a JSON plan")
+    if "unresolved" in plan:
+        if set(plan) != {"unresolved"} or not isinstance(plan["unresolved"], str) or not plan["unresolved"].strip():
+            raise PlanError("An unresolved plan needs one focused question")
+        raise PlanError(f"Unresolved: {plan['unresolved'].strip()[:240]}")
+    if set(plan) - {"from", "joins", "project", "group", "where", "order", "complete", "sources", "limit"}:
+        raise PlanError("Unsupported plan keys")
+    root = plan.get("from")
+    if not isinstance(root, str) or not any(field.table == root for field in catalog.fields.values()):
+        raise PlanError("Unknown contributing table")
+    statement = exp.select().from_(exp.Table(this=_identifier(root)))
+    active = {root}
+    uniqueness_checks = []
+    for target in _list(plan, "joins", 8):
+        if not isinstance(target, str) or target in active:
+            raise PlanError("Repeated or invalid joined table")
+        edges = [edge for edge in catalog.joins if edge.left[0] in active and edge.right[0] == target]
+        if len(edges) != 1:
+            raise PlanError(f"No unique key-preserving join for {target[:100]}")
+        edge = edges[0]
+        statement = statement.join(exp.Table(this=_identifier(target)),
+                                   on=exp.EQ(this=_column(*edge.left), expression=_column(*edge.right)))
+        active.add(target)
+        if edge.check_uniqueness:
+            key = _column(*edge.right)
+            duplicated = (exp.select(exp.Literal.number(1)).from_(exp.Table(this=_identifier(target)))
+                          .where(exp.Not(this=exp.Is(this=key.copy(), expression=exp.Null())))
+                          .group_by(key)
+                          .having(exp.GT(this=exp.Count(this=exp.Star()), expression=exp.Literal.number(1))))
+            uniqueness_checks.append(exp.Not(this=exp.Exists(this=duplicated)))
+
+    sources = _list(plan, "sources", 8)
+    meanings = {}
+    for item in definitions:
+        if isinstance(item, dict) and isinstance(item.get("knowledge"), str) and isinstance(item.get("definition"), str):
+            meanings.setdefault(item["knowledge"], set()).add(item["definition"])
+    if any(not isinstance(name, str) or len(meanings.get(name, ())) != 1 for name in sources):
+        raise PlanError("A cited definition is missing or conflicting")
+    supplied = "\n".join((request, *clarifications))
+    authority = "\n".join((supplied, *(next(iter(meanings[name])) for name in sources)))
+    authority = authority.replace("\t" + "imes", r"\times").replace("\f" + "rac", r"\frac")
+
+    def expression(value):
+        return _expression(value, catalog, active, authority)[0]
+
+    projections = []
+    aliases = set()
+    for item in _list(plan, "project", 16):
+        if not isinstance(item, dict) or set(item) != {"name", "expr"}:
+            raise PlanError("Each output requires a name and expression")
+        name = item["name"]
+        if not isinstance(name, str) or not _OUTPUT.fullmatch(name) or name in aliases:
+            raise PlanError("Invalid or duplicate output name")
+        aliases.add(name)
+        projections.append(exp.Alias(this=expression(item["expr"]), alias=_identifier(name)))
+    if not projections:
+        raise PlanError("No outputs")
+    groups = [expression(item) for item in _list(plan, "group", 8)]
+    orders = []
+    for item in _list(plan, "order", 8):
+        if not isinstance(item, dict) or set(item) != {"expr", "desc"} or type(item["desc"]) is not bool:
+            raise PlanError("Invalid order specification")
+        orders.append(exp.Ordered(this=expression(item["expr"]), desc=item["desc"], nulls_first=False))
+    result_expressions = [item.this for item in (*projections, *orders)]
+    if groups or any(item.find(exp.AggFunc) for item in result_expressions):
+        for item in result_expressions:
+            if item in groups:
+                continue
+            if any(not column.find_ancestor(exp.AggFunc) for column in item.find_all(exp.Column)):
+                raise PlanError("An output or order expression escapes the grouping grain")
+    if any(group.find(exp.AggFunc) for group in groups):
+        raise PlanError("Group expressions cannot aggregate")
+
+    predicates = []
+    for item in _list(plan, "where", 12):
+        if (not isinstance(item, list) or len(item) != 3 or not isinstance(item[0], str)
+                or item[0] not in _COMPARE or type(item[2]) not in (str, int, float)):
+            raise PlanError("Invalid population predicate")
+        op, field, value = item
+        # A proposed literal must be in the request or clarification, even when it exists in the database.
+        if (type(value) is float and not isfinite(value)) or not _present(value, supplied):
+            raise PlanError(f"Unresolved population cutoff for {str(field)[:100]}: {str(value)[:80]!r} has no request source")
+        left = expression(field)
+        right = exp.Literal.string(value) if isinstance(value, str) else exp.Literal.number(value)
+        predicates.append(_COMPARE[op](this=left, expression=right))
+    for item in _list(plan, "complete", 12):
+        predicates.append(exp.Not(this=exp.Is(this=expression(item), expression=exp.Null())))
+    if any(predicate.find(exp.AggFunc) for predicate in predicates):
+        raise PlanError("Population filters cannot contain aggregates")
+    statement = statement.select(*projections)
+    if predicates or uniqueness_checks:
+        statement = statement.where(exp.and_(*predicates, *uniqueness_checks))
+    if groups:
+        statement = statement.group_by(*groups)
+    if orders:
+        statement = statement.order_by(*orders)
+    limit = plan.get("limit")
+    if limit is not None:
+        singular = limit == 1 and orders and re.search(r"\b(?:which|highest|lowest|most|least|top one)\b", supplied, re.I)
+        if type(limit) is not int or not 1 <= limit <= 10000 or not (singular or _present(limit, supplied)):
+            raise PlanError("Limit has no request source")
+        statement = statement.limit(limit)
+    return statement.sql(dialect="postgres")

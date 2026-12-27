@@ -76,6 +76,12 @@ With this experiment enabled, when a qualified field is absent from a complete p
 
 `state["p1_zero_shot_contract"]` holds the requirements, grounding and evidence digests before generation, and records the draft, submitted digest, checks and dispatch decision when available. Compare first SQL with and without the contract against the same snapshot in an independent scoring step. An archived draft that survives static review demonstrates preservation of that draft. A paired generation run measures the effect of the new prompt. The major release target is 350 correct first SQL submissions on 410 episodes using the zero-shot protocol, with zero first-pass losses in the paired promotion comparison.
 
+### Dynamic plan-first SQL
+
+The `p1_plan_first=True` research profile builds each Phase 1 query from a fresh relational plan for the current request. The actor proposes typed references, population filters, grain, projection and ordering. The PostgreSQL adapter compiles the plan into a read-only SELECT. The compiler uses the current paid declarations and column meanings. It permits exact declared JSON paths and joins with one documented key-preserving edge. It checks grouping and the presence of a request or clarification source for filter literals and limits. Formula citations bind to visible, unambiguous definitions. The adapter checks these structural obligations without asserting that the actor chose the correct concept or expression.
+
+Templates, task IDs and archived SQL supply no first-submission SQL in this profile. A malformed plan receives a bounded retry. An unresolved first plan can end without a submission. After a rejection the actor can clarify within the existing budget and submit a new plan. The path skips automatic SQL rewrites, query probes and the native first-submission attestor in Phase 1. Audits identify the profile and record plan and compiled SQL digests. The profile is separate from case-specific research and frozen benchmark scoring.
+
 ### Tabular PostgreSQL evidence
 
 The recovery runner can also take a `p1_tabular_attestor` bound to the task and catalog release. The governed caller declares projected names and PostgreSQL types, result key positions, any required order and, for an eligible `SUM` or `COUNT`, the source entity key. It supplies approved base relations and a time-bounded read-only PostgreSQL snapshot. The adapter checks output metadata, requested ordering and duplicate output keys. For a supported grouped inner join, it compares the result with an `EXISTS` rewrite using both directions of `EXCEPT ALL`. The rewrite keeps the original join and filter conditions and contributes the left entity once. The runner dispatches the rewrite only when the comparison finds a difference. Equal results, unsupported shapes, binding mismatches and read failures preserve the original.
@@ -143,6 +149,10 @@ Offline replay of archived runs, no model or benchmark call: guard off, shadow a
 默认零样本模式会检查两个平均值是否使用相同的显式非空掩码。该检查独立于公式来源和连接粒度。以下专用指标契约只在显式启用 `p1_case_metrics=True` 的研究模式中运行。配对结果的两个平均值应使用同一批具有完整输入的记录。适配器分别检查共同样本、公式来源和匹配记录粒度。当缺少总缺血时间的区间定义时，该公式保持未知。车辆故障率绑定到已授权的字段和事件连接，含义模糊的通行级别边界保持未知。机构差值契约区分就诊地点与临床人员的主要执业机构，并分别记录差值公式、人员流失指标和缺失的综合规则。这些诊断保留原始 SQL。第一阶段首次提交被拒绝后，若预算充足，现有恢复路径可保留一次澄清和下一次提交。
 
 默认采用结构检查。显式启用 `p1_zero_shot_grounding=True` 后，只有请求直接提及可用定义时才将语义证据加入首次提示。在此模式下，若限定字段在本轮取得的完整表定义中不存在，且同一关系具备受证据支持的备选字段，可在提交前使用一次模型复核。仅当替换字段属于候选集，并且 AST 的其他部分完全一致时才采用修订。主要版本的验收目标是在 410 个零样本任务中首次提交正确至少 350 个 SQL。
+
+#### 动态查询计划
+
+`p1_plan_first=True` 研究模式为每次请求构建新的关系查询计划。模型选择字段、总体、粒度和投影，适配器使用当前已授权的模式与字段含义生成只读 SQL。适配器检查键保持连接、字段路径、分组和筛选常量的证据。已有查询、任务编号与预编译模板不参与生成。首次计划缺少必要语义时可以结束而不提交。此模式与冻结的基准配置及专用指标实验分开。
 
 #### PostgreSQL 表格结果证据
 

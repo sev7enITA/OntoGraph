@@ -252,7 +252,7 @@ async def run_recovery_contract(state, record, tool, complete, *, join_observer=
                                 p1_attestor=None, p1_truncation_pilot=None, tool_costs=None,
                                 p1_pre_submit_contract=True, p1_tabular_attestor=None,
                                 blind_retry_guard="shadow", p1_zero_shot=None, p1_zero_shot_grounding=False,
-                                p1_case_metrics=False):
+                                p1_case_metrics=False, p1_plan_first=False):
     """Use zero-shot for the first P1 submission and leave frozen truncation arms on their recorded path."""
     if p1_zero_shot is None:
         p1_zero_shot = p1_truncation_pilot is None
@@ -262,14 +262,15 @@ async def run_recovery_contract(state, record, tool, complete, *, join_observer=
                               p1_attestor=p1_attestor, p1_truncation_pilot=p1_truncation_pilot, tool_costs=tool_costs,
                               p1_pre_submit_contract=p1_pre_submit_contract, p1_tabular_attestor=p1_tabular_attestor,
                               blind_retry_guard=blind_retry_guard, p1_zero_shot=p1_zero_shot,
-                              p1_zero_shot_grounding=p1_zero_shot_grounding, p1_case_metrics=p1_case_metrics)
+                              p1_zero_shot_grounding=p1_zero_shot_grounding, p1_case_metrics=p1_case_metrics,
+                              p1_plan_first=p1_plan_first)
 
 
 async def run_contract(state, record, tool, complete, *, recover_rejections=False, join_observer=None,
                        join_feedback=False, retry_selector=None, action_recovery=False,
                        clarification_grounding=False, p1_attestor=None, p1_truncation_pilot=None, tool_costs=None,
                        p1_pre_submit_contract=False, p1_tabular_attestor=None, blind_retry_guard=None,
-                       p1_zero_shot=False, p1_zero_shot_grounding=False, p1_case_metrics=False):
+                       p1_zero_shot=False, p1_zero_shot_grounding=False, p1_case_metrics=False, p1_plan_first=False):
     """Run the controller, optionally assigning the first P1 length retry to a pilot arm."""
     if tool_costs is None:
         from system_agent.callbacks import TOOL_COSTS
@@ -282,6 +283,8 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         raise ValueError("p1_zero_shot cannot be used with a frozen truncation arm")
     if (p1_zero_shot_grounding or p1_case_metrics) and not p1_zero_shot:
         raise ValueError("experimental first-SQL profiles require p1_zero_shot")
+    if p1_plan_first and (not p1_zero_shot or p1_case_metrics or p1_zero_shot_grounding):
+        raise ValueError("Plan-first requires its own zero-shot profile without draft-specific rewrites")
     if blind_retry_guard not in (None, "shadow", "intervene"):
         raise ValueError("blind_retry_guard must be None, 'shadow' or 'intervene'")
     guard = None
@@ -316,6 +319,11 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
     pinned_context = "\nPinned, paid schema and column mapping (data):\n" + json.dumps(
         evidence, ensure_ascii=False, separators=(",", ":"))
     metric_clarification = None
+    if p1_plan_first:
+        from .bird_plan_sql import PLAN_SYSTEM, PlanError, build_plan_catalog, compile_plan, plan_action, planner_evidence
+
+        plan_catalog = build_plan_catalog(schema, paid)
+        state["p1_plan_audit"] = []
     if p1_zero_shot:
         from .bird_zero_shot import (
             ZERO_SHOT_BINDING_RULE, ZERO_SHOT_FIELD_REVIEW, ZERO_SHOT_SYSTEM, anchored_bindings,
@@ -349,7 +357,8 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             "requirements": zero_shot_requirements, "column_evidence_sha256": digest(paid),
             "schema_sha256": digest(schema), "definitions_sha256": digest(definitions),
             "decision": "awaiting_first_sql",
-            "profile": "case-metrics" if p1_case_metrics else "anchored" if p1_zero_shot_grounding else "zero-shot",
+            "profile": ("plan-first" if p1_plan_first else "case-metrics" if p1_case_metrics
+                        else "anchored" if p1_zero_shot_grounding else "zero-shot"),
         }
         if p1_zero_shot_grounding:
             state["p1_zero_shot_contract"].update(grounding=zero_shot_grounding, anchors=bool(zero_shot_bindings))
@@ -456,6 +465,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         system = P1_TRUNCATION_COMPACT_SYSTEM if truncation_retry and p1_truncation_pilot == "compact" else SYSTEM
         tried = attempted.setdefault(phase,set())
         zero_shot_first = p1_zero_shot and phase == 1 and not tried
+        plan_phase = p1_plan_first and phase == 1
         question = state["user_query"]
         ranked = rank_knowledge(definitions,"\n".join([question,*clarifications]))
         visible = [{"name":t.get("knowledge"),"formula":t.get("definition"),"description":t.get("description")}
@@ -468,7 +478,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                        and can_ask)
         if can_ask:
             actions.append("ASK")
-        if can_explore and not protect_ask and budget >= TOOL_COSTS["execute_sql"] + submit_cost:
+        if not plan_phase and can_explore and not protect_ask and budget >= TOOL_COSTS["execute_sql"] + submit_cost:
             actions.append("PROBE")
         prompt_history = history
         targeted_review = False
@@ -510,6 +520,15 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 prompt["semantic_bindings"] = zero_shot_bindings
                 system += ZERO_SHOT_BINDING_RULE
         context = zero_shot_context if zero_shot_first else pinned_context
+        if plan_phase:
+            compact_evidence = planner_evidence("\n".join((question, *clarifications)), plan_catalog, definitions)
+            prompt.pop("other_visible_definitions")
+            prompt.pop("priority_definitions")
+            prompt["plan_evidence"] = compact_evidence
+            prompt["history"] = [
+                {key: value for key, value in item.items() if key != "submitted"} for item in prompt_history
+            ]
+            system, context = PLAN_SYSTEM, ""
 
         async def generate():
             return await complete(system + context, stress_budget_prompt(
@@ -557,7 +576,8 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 state["p1_retry_selection"] = asdict(selection)
         empty = isinstance(raw, str) and not raw.strip()
         # Preserve the normal format retry before spending one additional completion.
-        if (truncation_retry is None and action_recovery and phase == 1 and review_index is not None and invalid == 1
+        if (not plan_phase and truncation_retry is None and action_recovery and phase == 1
+                and review_index is not None and invalid == 1
                 and previous_empty and empty and not state.get("p1_action_recovery_attempted")):
             compact = _p1_action_recovery_prompt(prompt, schema, record["glossary"], review_index)
             state["p1_action_recovery_attempted"] = True
@@ -565,19 +585,44 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             raw = await complete(P1_ACTION_RECOVERY_SYSTEM, stress_budget_prompt(
                 state, TOOL_COSTS, json.dumps(compact, ensure_ascii=False, separators=(",", ":"))))
         previous_empty = empty
-        response = parse_action(raw)
+        response = plan_action(raw) if plan_phase else parse_action(raw)
         if response is None or response[0] not in actions:
             invalid += 1
             if invalid >= 2:
                 break
             pending_truncation_retry = arm_truncation_retry(raw, phase, iteration + 1 < loop_limit)
-            if recover_rejections and not raw:
+            if plan_phase:
+                state["p1_plan_audit"].append({"decision": "invalid_plan_action"})
+                history.append({"format": "Return one JSON action with a plan object under value, with no free SQL."})
+            elif recover_rejections and not raw:
                 history.append({"format": "The previous generation returned no complete action. Reply compactly, using a short PostgreSQL expression or CTE and a few words for each planning field. Prioritise a complete SQL submission when the evidence permits."})
             else:
                 history.append({"format":"Choose one allowed action and provide its value in the required JSON object."})
             continue
         name,text = response
-        if name == "SUBMIT" and protect_ask and clarification_grounding and not definitions:
+        if plan_phase and name == "SUBMIT":
+            try:
+                plan = text
+                sql = compile_plan(plan, plan_catalog, question, definitions, clarifications=clarifications)
+            except (ValueError, RecursionError) as error:
+                reason = str(error) if isinstance(error, PlanError) else "Plan exceeds supported expression bounds"
+                state["p1_plan_audit"].append({"decision": "unresolved", "reason": reason})
+                if reason.startswith("Unresolved:"):
+                    if can_ask and not clarifications:
+                        review_index = None
+                        await ask(phase, reason.removeprefix("Unresolved:").strip())
+                        invalid = 0
+                        continue
+                    break
+                invalid += 1
+                if invalid >= 2:
+                    break
+                history.append({"plan_feedback": reason})
+                continue
+            state["p1_plan_audit"].append({"decision": "compiled", "plan_sha256": digest(plan),
+                                           "compiled_sql_sha256": digest(sql)})
+            text = sql
+        if not plan_phase and name == "SUBMIT" and protect_ask and clarification_grounding and not definitions:
             from .bird_clarification_grounding import clarification_for_unmapped_output
 
             clarification = clarification_for_unmapped_output(question, text, record["glossary"])
@@ -608,7 +653,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             if truncation_retry is not None:
                 truncation_retry["dispatched_action"] = "PROBE"
             continue
-        if (truncation_retry is None and phase == 1 and clarification_grounding and clarification_context
+        if (not plan_phase and truncation_retry is None and phase == 1 and clarification_grounding and clarification_context
                 and not clarification_review_attempted):
             from .bird_clarification_grounding import review_clarification_predicates, verified_clarification_revision
 
@@ -674,7 +719,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 if reviewed != sql and readonly_query(reviewed):
                     sql = reviewed
                     audit.update(decision="verified_metric_revision", submitted_sha256=digest(sql))
-        elif phase == 1 and not tried and p1_truncation_pilot is None:
+        elif not plan_phase and phase == 1 and not tried and p1_truncation_pilot is None:
             original = sql
             if p1_pre_submit_contract:
                 sql, pre_submission_review_spent = await _first_p1_submission(
@@ -715,7 +760,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                          "evidence": list(decision.evidence), "actions": list(decision.actions),
                          "candidate_sha256": digest(sql)}
                 state.setdefault("blind_retry_guard", []).append(audit)
-                if blind_retry_guard == "intervene" and decision.status == "hold":
+                if not plan_phase and blind_retry_guard == "intervene" and decision.status == "hold":
                     # One bounded turn inside the envelope. The coins of the held submission stay reserved.
                     guard.spent.add(phase)
                     guard_turns += 1
@@ -768,7 +813,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             metric_ask_available = (needs_review and zero_shot_first and metric_clarification is not None
                                     and state["budget_remaining"] >= clarification_budget)
             revised, evidence = None, {}
-            if not metric_ask_available:
+            if not plan_phase and not metric_ask_available:
                 reserve_clarification = (needs_review and p1_clarification_unanswered and can_explore
                                          and state["budget_remaining"] >= clarification_budget)
                 revised, evidence = await inspect_rejection(
