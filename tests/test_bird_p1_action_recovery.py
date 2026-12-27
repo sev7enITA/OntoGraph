@@ -71,7 +71,7 @@ class P1ActionRecoveryTests(unittest.IsolatedAsyncioTestCase):
         with (patch.dict(sys.modules, {"system_agent": SimpleNamespace(),
                                        "system_agent.callbacks": SimpleNamespace(TOOL_COSTS=COSTS)}),
               patch.object(contract, "prepare_projection", return_value=None)):
-            await contract.run_recovery_contract(state, record, tool, complete, **options)
+            await contract.run_recovery_contract(state, record, tool, complete, p1_zero_shot=False, **options)
         return state, calls, prompts
 
     async def test_recovers_a_synthetic_correct_submission_after_two_empty_replies(self):

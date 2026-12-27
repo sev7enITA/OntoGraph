@@ -52,6 +52,20 @@ The development recovery runner checks the first Phase 1 submission when the vis
 
 The runner can remove independent scalar diagnostics from a single-classification query. It keeps the draft's market quote when the sources leave the choice open. A confirmed contradiction can use one available model turn for a revision. The runner retains the original unless the replacement passes the supported checks and preserves unrelated SQL restrictions. This check issues no queries or clarification tools. Static join and grain evidence leaves runtime multiplicity, coverage and result equality to evaluation. Callers can disable the check with `p1_pre_submit_contract=False`. The archived first-truncation pilot uses its frozen dispatch path.
 
+### Zero-shot first submission
+
+`run_recovery_contract` defaults to structural zero-shot for the first Phase 1 submission. Its sources are the request, schema, column meanings and filtered definitions received by the episode. It offers only `SUBMIT` until that submission, including on format recovery. The contract records the request's population, row grain, outputs, measures and ordering. Free-text cues guide drafting. Only an independently explicit field list or width establishes a projection-count obligation. `p1_zero_shot=False` selects the interactive comparison path. Frozen truncation arms and the low-level `run_contract` retain their existing defaults.
+
+`ontograph.sql_grounding.ground_sql_request` builds an evidence packet from supplied definitions and fields. `ground_scoped_sql_request` also accepts an already authorized, pinned SQL glossary from `project_sql_context`, with its release digest and registered aliases. The packet separates directly named definitions, their dependencies and related titles. It preserves physical identifier case, JSON path segments and source descriptions. Glossary mappings are listed only for fields present in the caller's supplied scope. Related titles and lexical field candidates guide selection without establishing intent.
+
+Before dispatch, a local PostgreSQL AST check records provable width and qualifier mismatches, and marks unresolved star projections as unknown. A bare star can expand on a single physical table when a standalone output list names exact paid fields and the remaining clauses are independent of projection width. An unbound qualifier in the outer SELECT can be corrected when a single visible binding exports all the referenced fields and composite access is ruled out. Other findings preserve the draft. The original controller resumes after dispatch. The first dispatch bypasses the native tabular attestor, the prior specialized draft review and the native join observer. The frozen truncation arms cannot be combined with this option.
+
+The structural path is the default when zero-shot is enabled. `p1_zero_shot_grounding=True` opts into semantic prompt evidence only when the request names an available definition. Without a named definition, the first prompt is identical to the structural path. The earlier broad grounding experiment produced fewer executable queries on its paired development sample, so related titles alone do not trigger prompt changes.
+
+With this experiment enabled, when a qualified field is absent from a complete paid table declaration, and the same relation has a replacement linked to the anchored request evidence, the controller can spend one model turn before submission. It accepts a revision only when the replacement is a named candidate and the SQL AST is identical apart from the diagnosed field names. This preserves populations, joins, measures, ordering and other outputs. The check and the revision use the original episode evidence without a probe.
+
+`state["p1_zero_shot_contract"]` holds the requirements, grounding and evidence digests before generation, and records the draft, submitted digest, checks and dispatch decision when available. Compare first SQL with and without the contract against the same snapshot in an independent scoring step. An archived draft that survives static review demonstrates preservation of that draft. A paired generation run measures the effect of the new prompt. The major release target is 350 correct first SQL submissions on 410 episodes using the zero-shot protocol, with zero first-pass losses in the paired promotion comparison.
+
 ### Tabular PostgreSQL evidence
 
 The recovery runner can also take a `p1_tabular_attestor` bound to the task and catalog release. The governed caller declares projected names and PostgreSQL types, result key positions, any required order and, for an eligible `SUM` or `COUNT`, the source entity key. It supplies approved base relations and a time-bounded read-only PostgreSQL snapshot. The adapter checks output metadata, requested ordering and duplicate output keys. For a supported grouped inner join, it compares the result with an `EXISTS` rewrite using both directions of `EXCEPT ALL`. The rewrite keeps the original join and filter conditions and contributes the left entity once. The runner dispatches the rewrite only when the comparison finds a difference. Equal results, unsupported shapes, binding mismatches and read failures preserve the original.
@@ -107,6 +121,16 @@ Offline replay of archived runs, no model or benchmark call: guard off, shadow a
 当可见请求、已付费获取的定义和字段含义能够确定支持的约束时，开发版恢复控制器会检查第一阶段的首次提交。当前检查单笔订单的清算风险分类、控制器压力与同型号平均值的比较，以及按已确认 NPS 分组的商品消费占比。`state["p1_pre_submit_contract"]` 记录证据及 SQL 的摘要、各项检查和提交决策。
 
 控制器可以移除单一分类查询中独立的标量诊断列。来源未指定报价口径时，沿用初稿所选字段。已确认的矛盾可使用一次可用的模型轮次进行修订。只有修订通过支持的检查并保留无关 SQL 约束时才会替换初稿。该检查不执行查询或澄清工具。静态连接和粒度检查无法证实运行时重复行、覆盖范围或结果等价。可用 `p1_pre_submit_contract=False` 禁用检查。首次截断试验保留其冻结的提交路径。
+
+#### 零样本首次提交
+
+`run_recovery_contract` 的第一阶段首次提交默认使用结构化零样本路径。可用来源包括请求及本轮取得的模式、字段含义和已过滤的定义。首次提交前仅允许 `SUBMIT`，格式恢复也遵循此限制。契约记录总体、行粒度、输出、度量和排序。只有独立明确的列清单或列数建立投影数量要求。`p1_zero_shot=False` 启用交互对照路径。冻结的截断试验和底层 `run_contract` 保留原默认设置。
+
+`ontograph.sql_grounding` 可使用调用方提供的字段与定义，也可使用已授权且固定版本的 SQL 术语表。证据包分别记录请求中直接提及的定义、它们的依赖和相关术语，并保留物理名称、JSON 路径和字段含义。正式映射仅列出当前调用范围内的字段。词法相似的候选项用于辅助判断。
+
+提交前，本地 PostgreSQL AST 检查记录可证实的列数及限定符差异，无法展开的星号投影标为未知。单一物理表的星号投影具备独立明确的字段清单，且已有字段元数据支持时，可以展开。外层 SELECT 的未绑定限定符仅在能够排除复合字段访问、且所有引用字段只匹配一个可见来源时修复。其他发现只记录，保留原 SQL。首次提交禁用原生见证检查、既有专项初稿复核及连接观察，提交后恢复原流程。此选项不能与冻结的截断试验同时使用。`state["p1_zero_shot_contract"]` 记录需求、证据摘要及检查结果，供独立离线比对。
+
+默认采用结构检查。显式启用 `p1_zero_shot_grounding=True` 后，只有请求直接提及可用定义时才将语义证据加入首次提示。在此模式下，若限定字段在本轮取得的完整表定义中不存在，且同一关系具备受证据支持的备选字段，可在提交前使用一次模型复核。仅当替换字段属于候选集，并且 AST 的其他部分完全一致时才采用修订。主要版本的验收目标是在 410 个零样本任务中首次提交正确至少 350 个 SQL。
 
 #### PostgreSQL 表格结果证据
 

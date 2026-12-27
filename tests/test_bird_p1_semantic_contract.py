@@ -149,7 +149,8 @@ class FirstSubmissionContractTests(unittest.IsolatedAsyncioTestCase):
             calls.append("review" if pre_submit else "draft")
             return json.dumps({"action": "SUBMIT", "value": candidate if pre_submit else initial})
 
-        await run_recovery_contract(state, record, tool, complete, tool_costs=costs, p1_pre_submit_contract=active)
+        await run_recovery_contract(state, record, tool, complete, tool_costs=costs, p1_pre_submit_contract=active,
+                                    p1_zero_shot=False)
         return state, calls
 
     async def test_controller_submits_only_a_verified_revision_before_the_first_paid_sql(self):

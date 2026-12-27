@@ -400,7 +400,7 @@ class BirdShadowTests(SnapshotCase):
                 patch.object(agent, "index_sql_columns", return_value={"release": "catalog-r1", "columns": {}}), \
                 patch.object(agent, "_read_only_sql", side_effect=lambda sql, _: sql), \
                 patch.object(agent, "inspect_rejection", inspect):
-            asyncio.run(run_recovery_contract(state, record, tool, complete, p1_attestor=attestor))
+            asyncio.run(run_recovery_contract(state, record, tool, complete, p1_attestor=attestor, p1_zero_shot=False))
         observed = state.pop("p1_semantic_attestations", None)
         return {"calls": calls, "prompts": prompts, "state": state}, observed
 

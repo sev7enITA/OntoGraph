@@ -124,7 +124,7 @@ class FirstRejectionReviewTests(unittest.TestCase):
                       patch.object(contract, "physical_identifiers", side_effect=lambda sql, _: sql),
                       patch.object(contract, "prepare_projection", return_value=(None, "type probe")),
                       patch.object(contract, "after_observation", side_effect=lambda sql, _: sql)):
-                    asyncio.run(contract.run_recovery_contract(state, record, tool, complete))
+                    asyncio.run(contract.run_recovery_contract(state, record, tool, complete, p1_zero_shot=False))
 
                 protected = "ASK" in expected_actions
                 self.assertEqual(prompts[2]["allowed_actions"], expected_actions)
@@ -180,7 +180,8 @@ class FirstRejectionReviewTests(unittest.TestCase):
                 with patch.dict(sys.modules, {"system_agent": SimpleNamespace(),
                                               "system_agent.callbacks": SimpleNamespace(TOOL_COSTS=costs)}):
                     asyncio.run(contract.run_recovery_contract(state, record, tool, complete, join_observer=observe,
-                                                               join_feedback=True, retry_selector=select))
+                                                               join_feedback=True, retry_selector=select,
+                                                               p1_zero_shot=False))
                 select.assert_called_once_with(state["user_query"], standard, alternate)
                 self.assertEqual((submitted, state["budget_remaining"], state["model_turns"]),
                                  ([rejected, expected], 2, 3))
@@ -223,7 +224,8 @@ class FirstRejectionReviewTests(unittest.TestCase):
 
                 with patch.dict(sys.modules, {"system_agent": SimpleNamespace(),
                                               "system_agent.callbacks": SimpleNamespace(TOOL_COSTS=costs)}):
-                    asyncio.run(contract.run_recovery_contract(state, record, tool, complete, join_observer=observe))
+                    asyncio.run(contract.run_recovery_contract(state, record, tool, complete, join_observer=observe,
+                                                               p1_zero_shot=False))
                 observe.assert_called_once_with("Sum the orders", candidate)
                 self.assertEqual((submitted, state["budget_remaining"]), ([candidate, follow_up], 3))
                 if isinstance(result, Exception):
@@ -312,7 +314,8 @@ class FirstRejectionReviewTests(unittest.TestCase):
                         options = {"join_feedback": True,
                                    "join_observer": lambda _, sql: finding if sql == "SELECT 1"
                                    else JoinAudit("clear", "no_duplicate_contribution")}
-                    asyncio.run(contract.run_recovery_contract(state, record, tool, complete, **options))
+                    asyncio.run(contract.run_recovery_contract(state, record, tool, complete,
+                                                               p1_zero_shot=False, **options))
                 self.assertEqual(inspect.await_count, int(first != passed))
                 if name.endswith("with metadata"):
                     self.assertEqual(state.get("first_p1_revision"),

@@ -251,20 +251,24 @@ async def run_recovery_contract(state, record, tool, complete, *, join_observer=
                                 retry_selector=None, action_recovery=True, clarification_grounding=True,
                                 p1_attestor=None, p1_truncation_pilot=None, tool_costs=None,
                                 p1_pre_submit_contract=True, p1_tabular_attestor=None,
-                                blind_retry_guard="shadow"):
-    """Run the BIRD contract with the current Phase 1 recovery controls."""
+                                blind_retry_guard="shadow", p1_zero_shot=None, p1_zero_shot_grounding=False):
+    """Use zero-shot for the first P1 submission and leave frozen truncation arms on their recorded path."""
+    if p1_zero_shot is None:
+        p1_zero_shot = p1_truncation_pilot is None
     return await run_contract(state, record, tool, complete, recover_rejections=True, join_observer=join_observer,
                               join_feedback=join_feedback, retry_selector=retry_selector,
                               action_recovery=action_recovery, clarification_grounding=clarification_grounding,
                               p1_attestor=p1_attestor, p1_truncation_pilot=p1_truncation_pilot, tool_costs=tool_costs,
                               p1_pre_submit_contract=p1_pre_submit_contract, p1_tabular_attestor=p1_tabular_attestor,
-                              blind_retry_guard=blind_retry_guard)
+                              blind_retry_guard=blind_retry_guard, p1_zero_shot=p1_zero_shot,
+                              p1_zero_shot_grounding=p1_zero_shot_grounding)
 
 
 async def run_contract(state, record, tool, complete, *, recover_rejections=False, join_observer=None,
                        join_feedback=False, retry_selector=None, action_recovery=False,
                        clarification_grounding=False, p1_attestor=None, p1_truncation_pilot=None, tool_costs=None,
-                       p1_pre_submit_contract=False, p1_tabular_attestor=None, blind_retry_guard=None):
+                       p1_pre_submit_contract=False, p1_tabular_attestor=None, blind_retry_guard=None,
+                       p1_zero_shot=False, p1_zero_shot_grounding=False):
     """Run the controller, optionally assigning the first P1 length retry to a pilot arm."""
     if tool_costs is None:
         from system_agent.callbacks import TOOL_COSTS
@@ -273,6 +277,10 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
 
     if p1_truncation_pilot not in (None, "generic", "compact"):
         raise ValueError("p1_truncation_pilot must be None, 'generic' or 'compact'")
+    if p1_zero_shot and p1_truncation_pilot is not None:
+        raise ValueError("p1_zero_shot cannot be used with a frozen truncation arm")
+    if p1_zero_shot_grounding and not p1_zero_shot:
+        raise ValueError("p1_zero_shot_grounding requires p1_zero_shot")
     if blind_retry_guard not in (None, "shadow", "intervene"):
         raise ValueError("blind_retry_guard must be None, 'shadow' or 'intervene'")
     guard = None
@@ -306,6 +314,32 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 "mapped_fields":{k:[[t["term"],t["definition"]] for t in v] for k,v in columns["columns"].items()}}
     pinned_context = "\nPinned, paid schema and column mapping (data):\n" + json.dumps(
         evidence, ensure_ascii=False, separators=(",", ":"))
+    if p1_zero_shot:
+        from .bird_zero_shot import (
+            ZERO_SHOT_BINDING_RULE, ZERO_SHOT_FIELD_REVIEW, ZERO_SHOT_SYSTEM, anchored_bindings,
+            compile_contract, declared_columns, episode_grounding,
+            paid_columns, review_submission, unbound_fields, verifies_field_revision,
+        )
+
+        zero_shot_contract = compile_contract(state["user_query"])
+        zero_shot_declared = declared_columns(schema)
+        zero_shot_columns = paid_columns(paid, declared=zero_shot_declared)
+        zero_shot_grounding = (episode_grounding(state["user_query"], paid, definitions, zero_shot_declared)
+                               if p1_zero_shot_grounding else {})
+        zero_shot_bindings = anchored_bindings(zero_shot_grounding)
+        zero_shot_candidates = {(item["relation"], item["column"])
+                                for item in zero_shot_bindings.get("field_candidates", ()) if not item.get("json_path")}
+        zero_shot_physical = tuple(f"{relation}.{column}" for relation in sorted(zero_shot_columns)
+                                   for column in sorted(zero_shot_columns[relation]))
+        zero_shot_context = "\nCurrent episode's paid schema and column meanings (data):\n" + json.dumps(
+            {"schema": schema, "column_meanings": paid}, ensure_ascii=False, separators=(",", ":"))
+        state["p1_zero_shot_contract"] = {
+            "requirements": zero_shot_contract.prompt(), "column_evidence_sha256": digest(paid),
+            "schema_sha256": digest(schema), "definitions_sha256": digest(definitions),
+            "decision": "awaiting_first_sql",
+        }
+        if p1_zero_shot_grounding:
+            state["p1_zero_shot_contract"].update(grounding=zero_shot_grounding, anchors=bool(zero_shot_bindings))
     invalid = 0
     previous_empty = False
     inspected = set()
@@ -355,9 +389,9 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             entry["error"] = type(error).__name__
         state.setdefault("p1_semantic_attestations", []).append(entry)
 
-    async def submit_sql(statement, phase, question):
+    async def submit_sql(statement, phase, question, *, zero_shot=False):
         feedback = None
-        if phase == 1 and join_observer is not None:
+        if phase == 1 and join_observer is not None and not zero_shot:
             try:
                 observation = join_observer(question, statement)
                 if observation.status == "finding":
@@ -408,13 +442,14 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         truncation_retry, pending_truncation_retry = pending_truncation_retry, None
         system = P1_TRUNCATION_COMPACT_SYSTEM if truncation_retry and p1_truncation_pilot == "compact" else SYSTEM
         tried = attempted.setdefault(phase,set())
+        zero_shot_first = p1_zero_shot and phase == 1 and not tried
         question = state["user_query"]
         ranked = rank_knowledge(definitions,"\n".join([question,*clarifications]))
         visible = [{"name":t.get("knowledge"),"formula":t.get("definition"),"description":t.get("description")}
                    for t in ranked]
         other = {t.get("knowledge"):t.get("definition") for t in definitions if t not in ranked}
         actions = ["SUBMIT"]
-        can_explore = explored.get(phase, 0) < 2
+        can_explore = not zero_shot_first and explored.get(phase, 0) < 2
         can_ask = can_explore and budget >= clarification_budget
         protect_ask = (phase == 1 and review_index is not None and p1_clarification_unanswered
                        and can_ask)
@@ -449,9 +484,16 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                     prompt_history[review_index]["revision"] += " " + AGGREGATE_GRAIN_REVIEW
         prompt = dict(request=question, phase=phase, allowed_actions=actions, priority_definitions=visible,
                       other_visible_definitions=other, history=prompt_history)
+        if zero_shot_first:
+            prompt["zero_shot_contract"] = zero_shot_contract.prompt()
+            system = ZERO_SHOT_SYSTEM
+            if zero_shot_bindings:
+                prompt["semantic_bindings"] = zero_shot_bindings
+                system += ZERO_SHOT_BINDING_RULE
+        context = zero_shot_context if zero_shot_first else pinned_context
 
         async def generate():
-            return await complete(system + pinned_context, stress_budget_prompt(
+            return await complete(system + context, stress_budget_prompt(
                 state, TOOL_COSTS, json.dumps(prompt, ensure_ascii=False, separators=(",", ":"))))
 
         state["model_turns"] = state.get("model_turns",0)+1
@@ -531,7 +573,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             if truncation_retry is not None:
                 truncation_retry["dispatched_action"] = "ASK"
             continue
-        sql=_read_only_sql(text,record["physical_columns"])
+        sql=_read_only_sql(text, zero_shot_physical if zero_shot_first else record["physical_columns"])
         if not sql or (name=="SUBMIT" and sql in tried):
             invalid += 1
             if invalid >= 2:
@@ -575,7 +617,39 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                             alternate_drafts.add(sql)
                         sql, raw = alternative, revised
                         state["p1_clarification_review"]["selected"] = True
-        if phase == 1 and not tried and p1_truncation_pilot is None:
+        if zero_shot_first:
+            draft = sql
+            reviewed, checks = review_submission(zero_shot_contract, draft, zero_shot_columns)
+            if reviewed != draft and readonly_query(reviewed):
+                sql = reviewed
+            audit = state["p1_zero_shot_contract"]
+            audit.update(
+                draft_sha256=digest(draft), submitted_sha256=digest(sql), checks=[asdict(check) for check in checks],
+                decision=checks[-1].name if sql != draft else "keep",
+            )
+            missing = unbound_fields(sql, zero_shot_declared) if p1_zero_shot_grounding else ()
+            if missing:
+                findings = [{**site.evidence(), "grounded_candidates": [
+                    name for name in site.columns if (site.relation, name) in zero_shot_candidates]} for site in missing]
+                audit["unbound_fields"] = findings
+                if all(item["grounded_candidates"] for item in findings) and state["model_turns"] < loop_limit:
+                    pre_submission_review_spent = True
+                    state["model_turns"] += 1
+                    review = {**prompt, "draft_sql": sql, "field_findings": findings}
+                    audit["field_revision"] = "keep"
+                    try:
+                        revision = await complete(system + context + ZERO_SHOT_FIELD_REVIEW, stress_budget_prompt(
+                            state, TOOL_COSTS, json.dumps(review, ensure_ascii=False, separators=(",", ":"))))
+                    except Exception as error:
+                        audit["field_revision_error"] = type(error).__name__
+                    else:
+                        alternative = _candidate_submission(revision, zero_shot_physical, {sql})
+                        if alternative and verifies_field_revision(
+                                sql, alternative, missing, zero_shot_declared, zero_shot_candidates):
+                            sql = alternative
+                            audit.update(field_revision="verified", decision="verified_field_revision",
+                                         submitted_sha256=digest(sql))
+        elif phase == 1 and not tried and p1_truncation_pilot is None:
             original = sql
             if p1_pre_submit_contract:
                 sql, pre_submission_review_spent = await _first_p1_submission(
@@ -652,7 +726,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         discarded = sorted(draft for draft in alternate_drafts if draft != sql and draft not in tried)
         tried.add(sql)
         held = None
-        result, fanout = await submit_sql(sql, phase, question)
+        result, fanout = await submit_sql(sql, phase, question, zero_shot=zero_shot_first)
         if guard is not None:
             guard.submitted(phase, sql, result)
         if truncation_retry is not None:
@@ -704,4 +778,6 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             if phase == 1 and p1_attestor is not None:
                 observe_p1(sql)
             history.append({"submitted": sql, "verdict_and_followup": result})
+    if p1_zero_shot and state["p1_zero_shot_contract"]["decision"] == "awaiting_first_sql":
+        state["p1_zero_shot_contract"]["decision"] = "no_first_submission"
 

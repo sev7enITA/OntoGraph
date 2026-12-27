@@ -162,6 +162,7 @@ class RunnerGuardTests(unittest.IsolatedAsyncioTestCase):
                    patch.object(contract, "prepare_projection", return_value=None)]
         if revision:
             patches.append(patch.object(contract, "inspect_rejection", inspect))
+        options.setdefault("p1_zero_shot", False)
         with patches[0], patches[1]:
             if revision:
                 with patches[2]:

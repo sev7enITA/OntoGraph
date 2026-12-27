@@ -109,7 +109,7 @@ class PostgresTabularTests(unittest.IsolatedAsyncioTestCase):
                 return json.dumps({"action": "SUBMIT", "value": SQL})
 
             await run_recovery_contract(state, record, tool, complete, tool_costs=costs,
-                                        p1_tabular_attestor=attestor)
+                                        p1_tabular_attestor=attestor, p1_zero_shot=False)
             self.assertEqual(len(submitted), 1)
             self.assertEqual(state["model_turns"], 1)
             self.assertEqual(state["budget_remaining"], 4)

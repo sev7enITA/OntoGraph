@@ -231,7 +231,7 @@ class ClarificationGroundingTests(unittest.TestCase):
                 with patch.dict(sys.modules, {"system_agent": SimpleNamespace(),
                                               "system_agent.callbacks": SimpleNamespace(TOOL_COSTS=tools)}):
                     asyncio.run(contract.run_recovery_contract(
-                        state, record, tool, complete, clarification_grounding=enabled))
+                        state, record, tool, complete, clarification_grounding=enabled, p1_zero_shot=False))
                 self.assertEqual(submissions, [prefix, expected])
                 self.assertEqual(len(reviews), review_count)
                 self.assertEqual(state["budget_remaining"], 0)

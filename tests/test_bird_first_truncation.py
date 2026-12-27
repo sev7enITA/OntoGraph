@@ -69,7 +69,10 @@ class FirstTruncationPilotTests(unittest.IsolatedAsyncioTestCase):
               patch.object(contract, "physical_identifiers", side_effect=lambda sql, _: sql),
               patch.object(contract, "readonly_query", side_effect=lambda sql: sql.startswith("SELECT ")),
               patch.object(contract, "prepare_projection", return_value=None)):
-            await entry(state, record, tool, complete, p1_truncation_pilot=arm)
+            if arm is None:
+                await entry(state, record, tool, complete, p1_zero_shot=False)
+            else:
+                await entry(state, record, tool, complete, p1_truncation_pilot=arm)
         return state, prompts, calls
 
     async def test_first_p1_retry_changes_only_the_compact_system_instruction(self):

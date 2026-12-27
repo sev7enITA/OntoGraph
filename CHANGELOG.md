@@ -1,5 +1,11 @@
 # OnToGraPh changelog
 
+## 1.0.0rc1 · Source-bound zero-shot SQL
+
+The next major release leads with a SQL contract built from the current request and the sources the caller is authorized to see. The engine can use an episode's metadata or a pinned OnToGraPh glossary. It separates directly named definitions from related concepts and exposes exact mapped columns and nested JSON paths with their documented meanings. The PostgreSQL development adapter checks the first submission locally and can repair a qualified field reference within the same SQL structure.
+
+The structural zero-shot contract is the default for the first P1 submission in the recovery runner. Source-bound grounding is available as an experimental profile. The release gate requires 350 of 410 correct first submissions in the zero-shot protocol and zero first-pass losses in the paired promotion comparison. [Zero-shot SQL contract](docs/sql-semantic-contract.md#zero-shot-first-submission)
+
 ## 0.3.0 · Semantic release review
 
 OnToGraPh 0.2.0 helped teams prioritize application verification after a rule change. Version 0.3.0 adds evidence before approval and carries the relevant checks through activation and restoration.
