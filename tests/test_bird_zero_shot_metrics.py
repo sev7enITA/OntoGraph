@@ -69,9 +69,59 @@ PHRS_SUBMIT_DRAFT = (
     "JOIN environmentandhealth e ON e.env_dist_ref = d.distregistry "
     f"WHERE ({PHRS_SCORE}) > 70 ORDER BY risk DESC"
 )
+SHOW_REQUEST = "Show each show's ID, name, rating value, and category based on its score."
+SHOW_PAID = {
+    "sample|core|content_key": "Primary key identifying a show.",
+    "sample|core|content_title": "Title.",
+    "sample|core|genreclass": {"fields_meaning": {"User_Score": "User rating stored as text."}},
+}
+SHOW_COVERAGE = [{"knowledge": "TieredUserScoreCoverage", "definition": "Counts shows by score ranges."}]
+SHOW_DRAFT = (
+    "WITH ratings AS (SELECT content_key, content_title, (genreclass ->> 'User_Score')::numeric AS rating "
+    "FROM core) SELECT content_key, content_title, rating, "
+    "CASE WHEN rating < 2 THEN 'Low' WHEN rating < 4 THEN 'Medium' ELSE 'High' END AS band "
+    "FROM ratings ORDER BY content_key"
+)
 
 
 class ZeroShotMetricTests(unittest.TestCase):
+    def test_rating_coverage_does_not_authorize_per_show_thresholds(self):
+        contract = compile_metric_contract(SHOW_REQUEST, SHOW_PAID, SHOW_COVERAGE)
+        self.assertFalse(contract.has_band_source)
+        self.assertIn("Unresolved", contract.prompt()["band_source"])
+        self.assertIn("User_Score", contract.prompt()["rating_source"])
+        sql, checks = review_metric_submission(contract, SHOW_DRAFT)
+        self.assertIn("rating, CAST(NULL AS TEXT) AS band", sql)
+        self.assertIn("ORDER BY content_key", sql)
+        self.assertNotIn("rating < 2", sql)
+        self.assertEqual((checks[-1].name, checks[-1].status), ("show_rating_unresolved_band", VERIFIED))
+        self.assertEqual(review_metric_submission(contract, sql)[0], sql)
+        guarded = SHOW_DRAFT.replace("CASE WHEN", "CASE WHEN rating IS NULL THEN 'Unknown' WHEN")
+        self.assertEqual(review_metric_submission(contract, guarded)[0], sql)
+
+    def test_rating_rewrites_respect_scope_and_independent_band_authority(self):
+        provided = compile_metric_contract(SHOW_REQUEST, SHOW_PAID, SHOW_COVERAGE + [
+            {"knowledge": "Episode Rating Band", "definition": "The caller's explicit episode band rubric."},
+        ])
+        self.assertTrue(provided.has_band_source)
+        self.assertEqual(review_metric_submission(provided, SHOW_DRAFT)[0], SHOW_DRAFT)
+        explicit = compile_metric_contract(SHOW_REQUEST + " Use a low band below 2.5.", SHOW_PAID, SHOW_COVERAGE)
+        self.assertTrue(explicit.has_band_source)
+        self.assertEqual(review_metric_submission(explicit, SHOW_DRAFT)[0], SHOW_DRAFT)
+        ranges = compile_metric_contract(SHOW_REQUEST + " The first band covers 0–2.5.", SHOW_PAID, SHOW_COVERAGE)
+        self.assertTrue(ranges.has_band_source)
+        self.assertIsNone(compile_metric_contract("How many shows are in each rating band?", SHOW_PAID, SHOW_COVERAGE))
+        unresolved = compile_metric_contract(SHOW_REQUEST, SHOW_PAID, SHOW_COVERAGE)
+        unsupported = SHOW_DRAFT.replace("'User_Score'", "'user_score'")
+        sql, checks = review_metric_submission(unresolved, unsupported)
+        self.assertEqual(sql, unsupported)
+        self.assertIn(("show_rating_json_path", CONTRADICTED), {(item.name, item.status) for item in checks})
+        for draft in (SHOW_DRAFT.replace("ORDER BY content_key", "ORDER BY band"),
+                      SHOW_DRAFT.replace("ORDER BY content_key", "ORDER BY 4"),
+                      SHOW_DRAFT.replace("ORDER BY content_key", "ORDER BY content_key LIMIT 10")):
+            with self.subTest(draft=draft):
+                self.assertEqual(review_metric_submission(unresolved, draft)[0], draft)
+
     def test_advt_binds_formula_and_returns_only_venue(self):
         # The paid catalog can contain either escaped LaTeX or a decoded tab.
         decoded = [{"knowledge": ETF_DEFINITIONS[0]["knowledge"], "definition":

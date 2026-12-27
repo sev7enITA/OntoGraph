@@ -4,6 +4,7 @@
 
 from dataclasses import dataclass
 import re
+from typing import ClassVar
 
 from sqlglot import exp
 from sqlglot.errors import SqlglotError
@@ -32,6 +33,9 @@ INJURIES = ("disasterevents", "impact_summary", "population_impact", "injured")
 HEALTH = ("environmentandhealth", "health_environment_profile")
 DISEASE = (*HEALTH, "health", "disease_risk")
 ENVIRONMENT = {(*HEALTH, "environment", "sanitation_coverage"), (*HEALTH, "environment", "water_quality_index")}
+SHOW_ID = ("core", "content_key")
+SHOW_TITLE = ("core", "content_title")
+USER_SCORE = ("core", "genreclass", "User_Score")
 
 _ADVT_REQUEST = re.compile(
     r"(?:please\s+)?(?:which\s+(?:(?:stock|trading)\s+)?(?:venue|exchange)\s+is\s+(?:the\s+)?most liquid"
@@ -48,6 +52,42 @@ _PHRS_OPERATION_LIST = re.compile(
     re.I,
 )
 _NUMERIC_TYPES = ("DECIMAL", "FLOAT", "DOUBLE")
+_SHOW_GRAIN = re.compile(r"\b(?:each|every|per)\s+show\b", re.I)
+_SHOW_BOUNDS = re.compile(
+    r"\b(?:threshold|cut[- ]?off|boundary|between|below|above|under|over|at least|at most)\b[^.!?]{0,28}\d"
+    r"|(?:<=|>=|<|>)\s*\d|\b\d+(?:\.\d+)?\s*(?:[-–]|\bto\b|\bthrough\b)\s*\d",
+    re.I,
+)
+
+
+@dataclass(frozen=True)
+class ShowRatingContract:
+    kind: ClassVar[str] = "show_rating_band"
+    band_definition: str | None
+    bounds_in_request: bool
+    coverage_definition_present: bool
+
+    @property
+    def has_band_source(self):
+        return bool(self.band_definition or self.bounds_in_request)
+
+    def prompt(self):
+        guidance = {
+            "metric": self.kind,
+            "grain": "One row per show, identified by core.content_key.",
+            "outputs": ("show ID", "show title", "user rating", "rating band"),
+            "rating_source": "Use the case-sensitive paid path core.genreclass ->> 'User_Score'.",
+            "units": "Keep the documented rating scale. Currency and basis points require a separate conversion rule.",
+        }
+        if self.band_definition:
+            guidance["band_source"] = {"name": "Episode Rating Band", "definition": self.band_definition}
+        elif self.bounds_in_request:
+            guidance["band_source"] = "Check explicit request boundaries and endpoint inclusivity."
+        else:
+            guidance["band_source"] = "Unresolved. Return a NULL text band when no classification rule is established."
+        if self.coverage_definition_present:
+            guidance["coverage"] = "TieredUserScoreCoverage describes a coverage metric. Its ranges do not establish this band."
+        return guidance
 
 
 @dataclass(frozen=True)
@@ -110,6 +150,15 @@ def _meaning(fields, path):
 def compile_metric_contract(request, paid, definitions):
     """Recognize bounded intents with independent formula and physical sources."""
     fields = _fields(paid)
+    if (_SHOW_GRAIN.search(request)
+            and all(re.search(pattern, request, re.I) for pattern in (
+                r"\b(?:id|identifier)\b", r"\b(?:name|title)\b", r"\b(?:rating|score)\b",
+                r"\b(?:category|band)\b",
+            ))
+            and all(_meaning(fields, path) for path in (SHOW_ID, SHOW_TITLE, USER_SCORE))
+            and "primary key" in _meaning(fields, SHOW_ID).casefold()):
+        return ShowRatingContract(_definition(definitions, "Episode Rating Band"), bool(_SHOW_BOUNDS.search(request)),
+                                  bool(_definition(definitions, "TieredUserScoreCoverage")))
     if _ADVT_REQUEST.fullmatch(request.strip()):
         definition = _definition(definitions, "Average Daily Value Traded (3M)")
         # Some catalog observations decode the LaTeX multiplication command's leading \t as a tab.
@@ -272,7 +321,7 @@ def _venue_review(sql, statement, scope):
         "advt_revision", VERIFIED, "Bound price and volume, enforced input coverage, and projected only the venue."))
 
 
-def _phrs_operands(expression, scope):
+def _metric_json_inputs(expression, scope):
     queue = [(expression, scope)]
     seen = set()
     paths = set()
@@ -290,6 +339,76 @@ def _phrs_operands(expression, scope):
     return paths
 
 
+def _unbound_rating_case(projection, scope):
+    case = projection.unalias()
+    if not isinstance(projection, exp.Alias) or not isinstance(case, exp.Case) or case.this is not None:
+        return False
+    branches = case.args.get("ifs", ())
+    labels = [branch.args.get("true") for branch in branches]
+    if case.args.get("default") is not None:
+        labels.append(case.args["default"])
+    if not all(isinstance(label, exp.Literal) and label.is_string for label in labels):
+        return False
+    comparisons = (exp.LT, exp.LTE, exp.GT, exp.GTE)
+    has_threshold = False
+    for branch in branches:
+        predicate = branch.this
+        threshold = (isinstance(predicate, comparisons) and isinstance(predicate.right, exp.Literal)
+                     and predicate.right.is_number)
+        missing_score = (isinstance(predicate, exp.Is) and isinstance(predicate.expression, exp.Null)
+                         and not predicate.args.get("negate"))
+        if not (threshold or missing_score) or _metric_json_inputs(predicate.this, scope) != {USER_SCORE}:
+            return False
+        has_threshold |= threshold
+    return has_threshold
+
+
+def _rating_projection_is_independent(statement, scope, alias):
+    supported = {"expressions", "from_", "with_", "where", "order"}
+    for current in _live_scopes(scope):
+        if (not isinstance(current.expression, exp.Select)
+                or {key for key, value in current.expression.args.items() if value} - supported
+                or len(current.selected_sources) != 1):
+            return False
+    order = statement.args.get("order")
+    if order is not None:
+        for item in order.expressions:
+            key = item.this
+            if isinstance(key, exp.Column) and key.name.casefold() != alias.casefold():
+                continue
+            if isinstance(key, exp.Literal) and key.is_int and key.this in {"1", "2", "3"}:
+                continue
+            return False
+    return True
+
+
+def _show_rating_review(sql, statement, scope, contract):
+    projections = statement.selects
+    complete = (len(projections) == 4 and _field(projections[0], scope) == SHOW_ID
+                and _field(projections[1], scope) == SHOW_TITLE)
+    paths = _metric_json_inputs(projections[2], scope) if complete else set()
+    source_status = (VERIFIED if paths == {USER_SCORE} else CONTRADICTED
+                     if any(path[:2] == USER_SCORE[:2] and path != USER_SCORE for path in paths) else UNKNOWN)
+    checks = [
+        ZeroShotCheck("show_rating_projection", VERIFIED if complete else UNKNOWN,
+                      "Check the four output positions and the show identifier and title."),
+        ZeroShotCheck("show_rating_json_path", source_status, "The documented path is core.genreclass.User_Score."),
+    ]
+    if contract.has_band_source:
+        return sql, (*checks, ZeroShotCheck("show_rating_thresholds", UNKNOWN,
+                     "A candidate authority is visible. Its thresholds and endpoint rules require verification."))
+    checks.append(ZeroShotCheck("show_rating_thresholds", UNKNOWN, "No supported per-show thresholds are available."))
+    if (not complete or source_status != VERIFIED or not _unbound_rating_case(projections[3], scope)
+            or not _rating_projection_is_independent(statement, scope, projections[3].alias_or_name)):
+        return sql, tuple(checks)
+    updated = statement.copy()
+    unknown_band = projections[3].copy()
+    unknown_band.set("this", exp.cast(exp.Null(), "TEXT"))
+    updated.set("expressions", [item.copy() for item in projections[:3]] + [unknown_band])
+    return updated.sql(dialect="postgres"), (*checks, ZeroShotCheck(
+        "show_rating_unresolved_band", VERIFIED, "Retained the show, score and category column with an unresolved band."))
+
+
 def _phrs_rewrite_allowed(contract, statement, scopes):
     if not contract.phrs_lower_bound or contract.threshold is None:
         return False
@@ -298,7 +417,7 @@ def _phrs_rewrite_allowed(contract, statement, scopes):
     if not isinstance(cutoff, exp.GT) or _number(cutoff.right) != _number(exp.Literal.number(contract.threshold)):
         return False
     inputs = {STAFF, CASUALTIES, INJURIES, DISEASE, *ENVIRONMENT}
-    if _phrs_operands(cutoff.left, scopes[0]) != inputs:
+    if _metric_json_inputs(cutoff.left, scopes[0]) != inputs:
         return False
     order = statement.args.get("order")
     if order:
@@ -308,7 +427,7 @@ def _phrs_rewrite_allowed(contract, statement, scopes):
         key = keys[0].this
         ranking = [item for item in statement.selects if isinstance(key, exp.Column)
                    and not key.table and key.name == item.alias_or_name]
-        if len(ranking) != 1 or _phrs_operands(ranking[0], scopes[0]) != inputs:
+        if len(ranking) != 1 or _metric_json_inputs(ranking[0], scopes[0]) != inputs:
             return False
     physical = set()
     supported = {"expressions", "from_", "joins", "group", "where", "order", "with_"}
@@ -432,6 +551,8 @@ def review_metric_submission(contract, sql):
         if scope is not None:
             if contract.kind == "venue_advt":
                 return _venue_review(sql, statement, scope)
+            if contract.kind == "show_rating_band":
+                return _show_rating_review(sql, statement, scope, contract)
             return _phrs_review(sql, statement, scope, contract)
     except (SqlglotError, ValueError, RecursionError):
         pass
