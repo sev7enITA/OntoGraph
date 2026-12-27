@@ -279,7 +279,7 @@ async def run_recovery_contract(state, record, tool, complete, *, join_observer=
                                 blind_retry_guard="shadow", p1_zero_shot=None, p1_zero_shot_grounding=False,
                                 p1_case_metrics=False, p1_plan_first=False, p1_deterministic_plan=False,
                                 p1_prediction_store=None, p1_prediction_namespace=None, p1_plan_fallback=False,
-                                p1_obligation_recovery=False, p1_compact_recovery_plan=True):
+                                p1_obligation_recovery=False, p1_compact_recovery_plan=True, p1_join_repair=True):
     """Use zero-shot for the first P1 submission and leave frozen truncation arms on their recorded path."""
     if p1_zero_shot is None:
         p1_zero_shot = p1_truncation_pilot is None
@@ -293,7 +293,7 @@ async def run_recovery_contract(state, record, tool, complete, *, join_observer=
                               p1_plan_first=p1_plan_first, p1_deterministic_plan=p1_deterministic_plan,
                               p1_prediction_store=p1_prediction_store, p1_prediction_namespace=p1_prediction_namespace,
                               p1_plan_fallback=p1_plan_fallback, p1_obligation_recovery=p1_obligation_recovery,
-                              p1_compact_recovery_plan=p1_compact_recovery_plan)
+                              p1_compact_recovery_plan=p1_compact_recovery_plan, p1_join_repair=p1_join_repair)
 
 
 async def run_contract(state, record, tool, complete, *, recover_rejections=False, join_observer=None,
@@ -302,7 +302,8 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                        p1_pre_submit_contract=False, p1_tabular_attestor=None, blind_retry_guard=None,
                        p1_zero_shot=False, p1_zero_shot_grounding=False, p1_case_metrics=False, p1_plan_first=False,
                        p1_deterministic_plan=False, p1_prediction_store=None, p1_prediction_namespace=None,
-                       p1_plan_fallback=False, p1_obligation_recovery=False, p1_compact_recovery_plan=True):
+                       p1_plan_fallback=False, p1_obligation_recovery=False, p1_compact_recovery_plan=True,
+                       p1_join_repair=True):
     """Run the controller, optionally assigning the first P1 length retry to a pilot arm."""
     if tool_costs is None:
         from system_agent.callbacks import TOOL_COSTS
@@ -454,7 +455,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
     clarification_context = None
     clarification_review_attempted = False
     pre_submission_review_spent = False
-    guard_turns = 0
+    extra_turns = 0
     held = None
     pending_truncation_retry = None
     obligation_recovery = None
@@ -554,7 +555,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         phase = state["current_phase"]
         budget = state["budget_remaining"]
         if (state.get("task_done") or budget < TOOL_COSTS["submit_sql"]
-                or iteration + pre_submission_review_spent + guard_turns >= loop_limit):
+                or iteration + pre_submission_review_spent + extra_turns >= loop_limit):
             break
         truncation_retry, pending_truncation_retry = pending_truncation_retry, None
         system = P1_TRUNCATION_COMPACT_SYSTEM if truncation_retry and p1_truncation_pilot == "compact" else SYSTEM
@@ -807,25 +808,76 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         name,text = response
         compiled_recovery = False
         if guided_compact and name == "SUBMIT":
-            from .bird_recovery_plan import compact_plan, compile_recovery_plan
+            from .bird_plan_sql import PlanJoinError
+            from .bird_recovery_plan import (
+                JOIN_REPAIR_SYSTEM, apply_bridge_repair, bridge_repair_evidence, compact_plan, compile_recovery_plan,
+            )
 
             plan = compact_plan(text)
+
+            def compile_candidate(candidate):
+                statement = compile_recovery_plan(candidate, plan_catalog, question, definitions,
+                                                  clarifications=recovery_evidence.replies)
+                witness = recovery_evidence.value_witness
+                if witness:
+                    normalized = witness.patch(statement)
+                    if normalized == statement or not readonly_query(normalized):
+                        raise PlanError(f"Keep the witnessed equality on {'.'.join(witness.field)}")
+                    obligation_recovery["literal_probe"]["applied"] = True
+                    return normalized
+                return statement
+
+            audit_plans = obligation_recovery.setdefault("compiled_plans", [])
             try:
                 if plan is None:
                     raise PlanError("Return a compact plan object instead of answer SQL")
-                text = compile_recovery_plan(plan, plan_catalog, question, definitions,
-                                             clarifications=recovery_evidence.replies)
-                witness = recovery_evidence.value_witness
-                if witness:
-                    normalized = witness.patch(text)
-                    if normalized == text or not readonly_query(normalized):
-                        raise PlanError(f"Keep the witnessed equality on {'.'.join(witness.field)}")
-                    text = normalized
-                    obligation_recovery["literal_probe"]["applied"] = True
+                text = compile_candidate(plan)
+            except PlanJoinError as failure:
+                reason = str(failure)
+                rejected = {"decision": "rejected", "reason": reason, "path": list(failure.path),
+                            "plan": plan, "plan_sha256": digest(plan)}
+                audit_plans.append(rejected)
+                if not p1_join_repair:
+                    obligation_recovery["plan_feedback"] = reason
+                    invalid += 1
+                    if invalid >= 2:
+                        break
+                    continue
+                evidence = bridge_repair_evidence(plan, failure, plan_catalog)
+                if evidence is None:
+                    rejected["repair"] = "unverified_join_intent"
+                    break
+                if ("join_repair" in obligation_recovery
+                        or iteration + 1 + pre_submission_review_spent + extra_turns >= loop_limit):
+                    rejected["repair"] = "no_repair_turn_available"
+                    break
+                location, hints, bridges, edges = evidence
+                payload = {"phase": 1, "allowed_actions": ["SUBMIT"], "error": reason,
+                           "path": list(failure.path), "joins": hints, "catalog_equalities": edges}
+                state["model_turns"] += 1
+                extra_turns += 1
+                repair = {"turn": state["model_turns"], "rejected_plan_sha256": digest(plan), "status": "attempted"}
+                obligation_recovery["join_repair"] = repair
+                raw = await complete(JOIN_REPAIR_SYSTEM, stress_budget_prompt(
+                    state, TOOL_COSTS, json.dumps(payload, ensure_ascii=False, separators=(",", ":"))))
+                action = parse_action(raw) or plan_action(raw)
+                proposal = compact_plan(action[1]) if action and action[0] == "SUBMIT" else None
+                try:
+                    plan = apply_bridge_repair(plan, location, proposal, bridges)
+                    text = compile_candidate(plan)
+                except (ValueError, RecursionError) as error:
+                    repair.update(status="rejected", reason=str(error) if isinstance(error, PlanError)
+                                  else "Plan exceeds supported expression bounds", proposal=proposal)
+                    break
+                repair.update(status="compiled", repaired_plan_sha256=digest(plan))
+                invalid = 0
             except (ValueError, RecursionError) as error:
                 reason = str(error) if isinstance(error, PlanError) else "Plan exceeds supported expression bounds"
                 obligation_recovery["plan_feedback"] = reason
-                obligation_recovery.setdefault("compiled_plans", []).append({"decision": "rejected", "reason": reason})
+                rejected = {"decision": "rejected", "reason": reason}
+                if plan is not None:
+                    rejected.update(plan=plan, plan_sha256=digest(plan))
+                audit_plans.append(rejected)
                 if reason.startswith("Unresolved:") and "ASK" in actions:
                     salvage = reason.removeprefix("Unresolved:").strip()
                     if not guard.known_question(salvage):
@@ -838,7 +890,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 continue
             compiled_recovery = True
             obligation_recovery.pop("plan_feedback", None)
-            obligation_recovery.setdefault("compiled_plans", []).append({
+            audit_plans.append({
                 "decision": "compiled", "plan_sha256": digest(plan), "draft_sql_sha256": digest(text),
             })
         if plan_phase and name == "SUBMIT":
@@ -924,7 +976,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             rejected, asked, reply = clarification_context
             findings = review_clarification_predicates(sql, paid, reply, prior_sql=rejected)
             if (guided_retry and "ASK" in actions and "enum_clarification" not in obligation_recovery
-                    and iteration + 1 + pre_submission_review_spent + guard_turns < loop_limit):
+                    and iteration + 1 + pre_submission_review_spent + extra_turns < loop_limit):
                 question_for_domain = clarification_for_enum_conflict(findings, reply)
                 if question_for_domain and not guard.known_question(question_for_domain):
                     outcome = await ask(phase, question_for_domain)
@@ -1044,7 +1096,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         if guard is not None:
             decision = guard.review(
                 phase, sql, state["budget_remaining"], allowed=actions,
-                turn_available=iteration + 2 + pre_submission_review_spent + guard_turns < loop_limit,
+                turn_available=iteration + 2 + pre_submission_review_spent + extra_turns < loop_limit,
                 verified=("verified_revision_claim",) if (
                     checked_revision in ("verified_revision", "witnessed_value", "compiled_evidence_bound_plan")
                     or not guided_retry and description is not None) else (),
@@ -1057,7 +1109,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 if not plan_phase and (blind_retry_guard == "intervene" or guided_retry) and decision.status == "hold":
                     # One bounded turn inside the envelope. The coins of the held submission stay reserved.
                     guard.spent.add(phase)
-                    guard_turns += 1
+                    extra_turns += 1
                     state["model_turns"] += 1
                     review = {**prompt, "allowed_actions": list(decision.actions), "history": [
                         *prompt["history"], {"held_submission": sql, "revision": BLIND_RETRY_REVIEW}]}
@@ -1115,7 +1167,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             defer_diagnostic = False
             if (p1_obligation_recovery and needs_review and resolution.unresolved
                     and not state.get("task_done")
-                    and iteration + 1 + pre_submission_review_spent + guard_turns < loop_limit):
+                    and iteration + 1 + pre_submission_review_spent + extra_turns < loop_limit):
                 # If any gap is semantic, a data probe cannot establish the intended meaning.
                 preferred = _first_obligation_action(resolution.unresolved)
                 evidence_tool = "execute_sql" if preferred == "PROBE" else "ask_user"

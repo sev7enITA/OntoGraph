@@ -22,6 +22,15 @@ SCHEMA = """CREATE TABLE stocks (
 CREATE TABLE options (
     description text
 );
+CREATE TABLE shipment (
+    shipment_id integer PRIMARY KEY,
+    price numeric,
+    warehouse_id integer REFERENCES warehouse(id)
+);
+CREATE TABLE warehouse (
+    id integer PRIMARY KEY,
+    region text
+);
 """
 PAID = {
     "demo|stocks|region": "Warehouse region.",
@@ -29,7 +38,9 @@ PAID = {
     "demo|options|description": "Unrelated free-text note.",
 }
 RECORD = {"glossary": {"release": "demo", "terms": []}, "column_meanings_sha256": digest(PAID),
-          "physical_columns": ("stocks.item", "stocks.region", "stocks.price", "options.description")}
+          "physical_columns": ("stocks.item", "stocks.region", "stocks.price", "options.description",
+                               "shipment.shipment_id", "shipment.price", "shipment.warehouse_id",
+                               "warehouse.id", "warehouse.region")}
 METADATA = {"get_schema": SCHEMA, "get_all_column_meanings": json.dumps(PAID),
             "get_all_knowledge_definitions": "[]"}
 COSTS = dict.fromkeys(METADATA, 1) | {"submit_sql": 3, "execute_sql": 1, "ask_user": 2}
@@ -44,7 +55,7 @@ RETRY_PLAN = {
 class P1ObligationRecoveryTests(unittest.IsolatedAsyncioTestCase):
     async def episode(self, actions, *, budget, reply=OUT_OF_SCOPE_REPLY, reason="population_predicate_not_selected",
                       request="What is the average sale price in the relevant warehouse area?",
-                      observation="region\n------\nNorth\nSouth", compact=True):
+                      observation="region\n------\nNorth\nSouth", compact=True, join_repair=True):
         submissions, trace, prompts = [], [], []
         model = iter(actions)
         replies = iter(reply) if isinstance(reply, tuple) else None
@@ -84,6 +95,7 @@ class P1ObligationRecoveryTests(unittest.IsolatedAsyncioTestCase):
             await run_recovery_contract(
                 state, RECORD, tool, complete, tool_costs=COSTS, p1_plan_first=True, p1_deterministic_plan=True,
                 p1_plan_fallback=True, p1_obligation_recovery=True, p1_compact_recovery_plan=compact,
+                p1_join_repair=join_repair,
             )
         self.assertIsNone(next(model, None))
         self.assertEqual(["SUBMIT"], prompts[0]["allowed_actions"])
@@ -199,6 +211,50 @@ class P1ObligationRecoveryTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("compiled_plans", state["p1_obligation_recovery"])
         self.assertTrue(state["p1_obligation_recovery"]["literal_probe"]["applied"])
         self.assertIn("LOWER(TRIM(region))", submitted[-1])
+
+    async def test_truncation_leaves_one_join_repair_turn(self):
+        broken = {"from": "shipment", "joins": ["warehouse", "warehouse"],
+                  "project": [{"name": "price", "expr": ["avg", "shipment.price"]}],
+                  "where": [["eq", "warehouse.region", "North"]]}
+        state, prompts, trace, submitted = await self.episode(
+            [("SUBMIT", "SELECT AVG(price) FROM shipment"), ("ASK", "Which warehouse region?"),
+             None, ("SUBMIT", broken), ("SUBMIT", {"joins": ["warehouse"]})],
+            budget=12, reply="Use only North.",
+        )
+        audit = state["p1_obligation_recovery"]
+        self.assertEqual(1, audit["compact_retries"])
+        self.assertEqual("compiled", audit["join_repair"]["status"])
+        self.assertEqual(broken, audit["compiled_plans"][0]["plan"])
+        self.assertEqual(["joins", 1], prompts[-1]["path"])
+        self.assertEqual([*METADATA, "submit_sql", "ask_user", "submit_sql"], [x[0] for x in trace])
+        self.assertIn('JOIN "warehouse" ON "shipment"."warehouse_id" = "warehouse"."id"', submitted[-1])
+        self.assertIn('"warehouse"."region" = \'North\'', submitted[-1])
+
+    async def test_repair_cannot_change_population_or_consume_another_turn(self):
+        broken = {"from": "shipment", "joins": [["warehouse"]],
+                  "project": [{"name": "price", "expr": ["avg", "shipment.price"]}],
+                  "where": [["eq", "warehouse.region", "North"]]}
+        state, _, _, submitted = await self.episode(
+            [("SUBMIT", "SELECT AVG(price) FROM shipment"), ("ASK", "Which warehouse region?"),
+             None, ("SUBMIT", broken), ("SUBMIT", {"joins": ["warehouse"], "where": []})],
+            budget=12, reply="Use only North.",
+        )
+        self.assertEqual(1, len(submitted))
+        self.assertEqual("rejected", state["p1_obligation_recovery"]["join_repair"]["status"])
+
+    async def test_join_repair_control_keeps_compact_plan_and_rejection_audit(self):
+        broken = {"from": "shipment", "joins": [["warehouse"]],
+                  "project": [{"name": "price", "expr": ["avg", "shipment.price"]}],
+                  "where": [["eq", "warehouse.region", "North"]]}
+        state, prompts, _, submitted = await self.episode(
+            [("SUBMIT", "SELECT AVG(price) FROM shipment"), ("ASK", "Which warehouse region?"),
+             None, ("SUBMIT", broken)], budget=12, reply="Use only North.", join_repair=False,
+        )
+        self.assertIn("plan_evidence", prompts[-1])
+        self.assertEqual(1, len(submitted))
+        audit = state["p1_obligation_recovery"]
+        self.assertNotIn("join_repair", audit)
+        self.assertEqual(broken, audit["compiled_plans"][0]["plan"])
 
     def test_grouped_compilation_requires_both_scale_and_common_key_evidence(self):
         catalog = build_plan_catalog(

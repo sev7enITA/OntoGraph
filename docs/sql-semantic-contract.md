@@ -129,6 +129,16 @@ Set `p1_compact_recovery_plan=False` for a paired control that keeps the guided
 recovery and the probe reservation while using the existing SQL generation
 path. Both profiles share the same initial zero-shot submission.
 
+A malformed bridge hint can receive one repair generation per P1, independently
+of earlier truncations. The compiler identifies the exact list or element. The
+repair response supplies only that bridge list. The engine requires the same
+relations in the same order, accepts explicit equalities only for unique
+catalogue edges, and recompiles the rest of the original plan verbatim. It
+records the rejected structured payload, its digest, the failed element and
+the repair outcome in the private episode audit. Set `p1_join_repair=False` for
+a paired control with the same compact planner, compiler and audit. The control
+uses the standard retry limit after a compiler rejection.
+
 When a rejected SQL compares a granted textual column to a value named in the
 request, the controller reserves one exploration slot and its tariff for a
 read-only probe. An initial ASK requires enough coins for the probe and the

@@ -117,6 +117,15 @@ class PlanError(ValueError):
     """The plan cannot be compiled from the available evidence."""
 
 
+class PlanJoinError(PlanError):
+    """A malformed bridge hint with a precise location in the recovery plan."""
+
+    def __init__(self, reason, root, path):
+        super().__init__(reason)
+        self.root = root
+        self.path = path
+
+
 @dataclass(frozen=True)
 class Field:
     reference: str
@@ -459,7 +468,20 @@ def _contribution_graph(plan, catalog, *, recovery=False):
     root = next(iter(roots)) if len(roots) == 1 else explicit
     if not isinstance(root, str) or root not in roots:
         raise PlanError("No unique contributing table from the bound fields")
-    bridges = _list(plan, "joins", 8)
+    if recovery:
+        bridges = plan.get("joins", [])
+        if not isinstance(bridges, list) or len(bridges) > 8:
+            raise PlanJoinError("Expected a list of at most eight bridge table names", root, ("joins",))
+        seen = set()
+        for index, table in enumerate(bridges):
+            position = ("joins", index)
+            if not isinstance(table, str) or not table:
+                raise PlanJoinError("Expected a physical bridge table name", root, position)
+            if table in seen:
+                raise PlanJoinError(f"Repeated bridge table {table[:100]!r}", root, position)
+            seen.add(table)
+    else:
+        bridges = _list(plan, "joins", 8)
     if any(not isinstance(table, str) for table in bridges) or len(bridges) != len(set(bridges)):
         raise PlanError("Repeated or invalid joined table")
     targets = set(bridges).union(relations) - {root}
