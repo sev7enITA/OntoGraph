@@ -41,6 +41,7 @@ _COLUMNS = re.compile(r"\s*(?:(?:return|show|select|list)\s+(?:(?:only|the|these
 _WIDTH = re.compile(r"\bexactly\s+([1-9]\d{0,2})\s+(?:columns|fields)\b", re.I)
 _POPULATION = re.compile(r"\b(?:only|where|whose|who have|who've|that have|excluding|ignoring)\b[^.;?!\n]{0,135}", re.I)
 _MEASURE = re.compile(r"\b(?:average|total|sum|count|percentage|ratio|rate|score|cost|share|median|minimum|maximum)\b[^,.;?!\n]{0,70}", re.I)
+_AVERAGE = re.compile(r"\b(?:average|mean)\b", re.I)
 _ORDER = re.compile(r"\b(?:top|bottom|rank(?:ed)?|sort(?:ed)?|order(?:ed)?|highest|lowest|fastest|latest)\b[^.;?!\n]{0,100}", re.I)
 _TABLE = re.compile(r"\b(?:one row|list each|list all|their ids|each [^.;?!\n]{0,40}(?:id|name)|top \d+ \w+)\b", re.I)
 _IDENTIFIER = re.compile(r'"(?:[^"\n]|"")+"|[a-z_][a-z0-9_]*', re.I)
@@ -65,12 +66,16 @@ class ZeroShotContract:
     ordering: tuple[str, ...]
     explicit_columns: tuple[str, ...]
     expected_width: int | None
+    paired_averages: bool = False
 
     def prompt(self):
         return {"source": "request", **({"tabular_intent": True} if self.table_intent else {}),
                 "population": self.population, "grain": self.grain, "outputs": self.outputs,
                 "measures": self.measures, "ordering": self.ordering, "explicit_columns": self.explicit_columns,
-                "explicit_width": self.expected_width}
+                "explicit_width": self.expected_width,
+                **({"aggregate_coverage": "For averages requested on the same cohort, establish the common "
+                    "qualifying records and NULL mask. Keep each denominator explicit when their populations differ. "
+                    "Verify formula authority and join grain independently."} if self.paired_averages else {})}
 
 
 def _phrases(pattern, request):
@@ -94,7 +99,7 @@ def compile_contract(request):
     table = bool(grain or _TABLE.search(request) or (width and width > 1)
                  or any(clause.count(",") >= 1 for clause in lists))
     return ZeroShotContract(table, _phrases(_POPULATION, request), grain, lists, _phrases(_MEASURE, request),
-                            _phrases(_ORDER, request), explicit_names, width)
+                            _phrases(_ORDER, request), explicit_names, width, len(_AVERAGE.findall(request)) >= 2)
 
 
 def declared_columns(schema):
@@ -360,6 +365,61 @@ def _expand_explicit_star(contract, statement, sql, columns):
     return None
 
 
+def _conjuncts(node):
+    while isinstance(node, exp.Paren):
+        node = node.this
+    if isinstance(node, exp.And):
+        yield from _conjuncts(node.left)
+        yield from _conjuncts(node.right)
+    elif node is not None:
+        yield node
+
+
+def _nonnull_values(predicate):
+    for item in _conjuncts(predicate):
+        negated = isinstance(item, exp.Not) and isinstance(item.this, exp.Is)
+        check = item.this if negated else item
+        if (isinstance(check, exp.Is) and isinstance(check.expression, exp.Null)
+                and negated != bool(check.args.get("negate"))):
+            yield check.this
+
+
+def _average(projection):
+    value = projection.this if isinstance(projection, exp.Alias) else projection
+    predicate = value.expression.this if isinstance(value, exp.Filter) else None
+    average = value.this if isinstance(value, exp.Filter) else value
+    return (average.this, predicate) if isinstance(average, exp.Avg) else None
+
+
+def _mask_input(node):
+    if isinstance(node, exp.Column):
+        return True
+    if isinstance(node, (exp.Cast, exp.Paren)):
+        return _mask_input(node.this)
+    if isinstance(node, (exp.Add, exp.Sub, exp.Mul)):
+        return _mask_input(node.left) and _mask_input(node.right)
+    if isinstance(node, (exp.RegexpReplace, exp.Substring)):
+        return _mask_input(node.this) and all(isinstance(arg, exp.Literal)
+                                             for arg in node.iter_expressions() if arg is not node.this)
+    return False
+
+
+def _paired_average_check(statement):
+    """Prove a common explicit mask for two AVG inputs, independently of join grain or intent."""
+    averages = [pair for item in statement.selects if (pair := _average(item)) is not None]
+    where = statement.args.get("where")
+    predicates = tuple(_nonnull_values(where.this if where is not None else None))
+    matched = False
+    if len(averages) == 2:
+        (first, left_filter), (second, right_filter) = averages
+        if first != second and _mask_input(first) and _mask_input(second) and left_filter == right_filter:
+            predicates += tuple(_nonnull_values(left_filter))
+            matched = first in predicates and second in predicates
+    return ZeroShotCheck("aggregate_common_nonnull_mask", VERIFIED if matched else UNKNOWN,
+                         "Check that both AVG expressions use an identical explicit complete-case mask. "
+                         "This check covers aggregate inputs, independently of formula and join multiplicity.")
+
+
 def review_submission(contract, sql, columns):
     """Return the SQL to dispatch and evidence for the narrow checks actually made."""
     if len(sql) > _SQL_LIMIT:
@@ -370,6 +430,8 @@ def review_submission(contract, sql, columns):
         if not isinstance(statement, exp.Query):
             return sql, (ZeroShotCheck("parse", UNKNOWN, "not one query"),)
         checks = []
+        if contract.paired_averages and isinstance(statement, exp.Select):
+            checks.append(_paired_average_check(statement))
         widths = _widths(statement)
         known_widths = {width for width in widths if width is not None}
         if None in widths:

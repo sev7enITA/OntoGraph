@@ -7,7 +7,7 @@ import unittest
 from examples.sql_benchmark.bird_contract_agent import GENERIC_PHASE_ONE_REJECTION, run_recovery_contract
 from examples.sql_benchmark.bird_zero_shot_metrics import compile_metric_contract, review_metric_submission
 from ontograph.model import digest
-from ontograph.semantic_contract import CONTRADICTED, UNKNOWN, VERIFIED
+from ontograph.semantic_contract import UNKNOWN, VERIFIED
 
 
 TRANSPLANT_REQUEST = (
@@ -63,8 +63,8 @@ class TestEvidenceContracts(unittest.TestCase):
                   " JOIN risk_evaluation r ON r.risk_eval_registry = m.match_rec_registry"
                   " WHERE m.match_status = 'Completed' AND l.trans_method IS NOT NULL")
         group = " GROUP BY l.trans_method"
-        raw = "SELECT l.trans_method, AVG(c.exp_isch_time::numeric), AVG(r.egs_val)"
-        both = " AND c.exp_isch_time::numeric IS NOT NULL AND r.egs_val IS NOT NULL"
+        raw = "SELECT l.trans_method, AVG(regexp_replace(c.exp_isch_time, '[^0-9.]', '', 'g')::numeric), AVG(r.egs_val)"
+        both = " AND regexp_replace(c.exp_isch_time, '[^0-9.]', '', 'g')::numeric IS NOT NULL AND r.egs_val IS NOT NULL"
         cases = {
             "independent averages": (raw + source + group, UNKNOWN),
             "shared null mask": (raw + source + both + group, VERIFIED),
@@ -72,14 +72,14 @@ class TestEvidenceContracts(unittest.TestCase):
                 raw.replace("AVG(r.egs_val)", "AVG(r.egs_val) FILTER (WHERE r.egs_val > 0)") + source + both + group,
                 UNKNOWN),
             "disjunction": (
-                raw + source + " AND (c.exp_isch_time::numeric IS NOT NULL OR r.egs_val IS NOT NULL)" + group, UNKNOWN),
+                raw + source + " AND (regexp_replace(c.exp_isch_time, '[^0-9.]', '', 'g')::numeric IS NOT NULL OR r.egs_val IS NOT NULL)" + group, UNKNOWN),
             "imputed time": (
-                raw.replace("AVG(c.exp_isch_time::numeric)", "AVG(COALESCE(c.exp_isch_time::numeric, 0))")
+                raw.replace("AVG(regexp_replace(c.exp_isch_time, '[^0-9.]', '', 'g')::numeric)", "AVG(COALESCE(regexp_replace(c.exp_isch_time, '[^0-9.]', '', 'g')::numeric, 0))")
                 + source + both + group, UNKNOWN),
             "identical filter on both aggregates": (
-                ("SELECT l.trans_method, AVG(c.exp_isch_time::numeric) FILTER (WHERE r.egs_val IS NOT NULL "
-                 "AND c.exp_isch_time::numeric IS NOT NULL), AVG(r.egs_val) FILTER (WHERE r.egs_val IS NOT NULL "
-                 "AND c.exp_isch_time::numeric IS NOT NULL)") + source + group, VERIFIED),
+                ("SELECT l.trans_method, AVG(regexp_replace(c.exp_isch_time, '[^0-9.]', '', 'g')::numeric) FILTER (WHERE r.egs_val IS NOT NULL "
+                 "AND regexp_replace(c.exp_isch_time, '[^0-9.]', '', 'g')::numeric IS NOT NULL), AVG(r.egs_val) FILTER (WHERE r.egs_val IS NOT NULL "
+                 "AND regexp_replace(c.exp_isch_time, '[^0-9.]', '', 'g')::numeric IS NOT NULL)") + source + group, VERIFIED),
         }
         for label, (sql, status) in cases.items():
             with self.subTest(label=label):
@@ -107,14 +107,19 @@ class TestEvidenceContracts(unittest.TestCase):
         sql = ("SELECT f.fac_key, COUNT(*) FROM facilities f"
                " JOIN clinicians c ON c.fac_connect = f.fac_key GROUP BY f.fac_key")
         self.assertEqual(checks(contract, sql), {
-            "facility_encounter_attribution": CONTRADICTED, "facility_strain_criteria": UNKNOWN,
+            "facility_encounter_attribution": UNKNOWN, "facility_strain_criteria": UNKNOWN,
         })
 
 
 class TestEvidenceRecovery(unittest.IsolatedAsyncioTestCase):
     async def test_unresolved_metric_reserves_clarification_after_first_rejection(self):
+        for budget in (11, 14):
+            with self.subTest(budget=budget):
+                await self._check_clarification_budget(budget)
+
+    async def _check_clarification_budget(self, budget):
         request = "Average vehicle breakdown rate in very difficult situations?"
-        state = {"user_query": request, "current_phase": 1, "initial_budget": 11, "budget_remaining": 11}
+        state = {"user_query": request, "current_phase": 1, "initial_budget": budget, "budget_remaining": budget}
         definitions = [{"knowledge": "Average Vehicle Breakdown Rate", "definition": "Mean vehicle breakdown percentage."}]
         record = {"column_meanings_sha256": digest(BREAKDOWN), "physical_columns": (),
                   "glossary": {"release": "catalog", "terms": []}}
@@ -148,9 +153,9 @@ class TestEvidenceRecovery(unittest.IsolatedAsyncioTestCase):
                              if "unresolved_metric_clarification" in item]
                 self.assertEqual(questions, ["Which transport-access categories qualify for the population?"])
                 return json.dumps({"action": "ASK", "value": questions[0]})
-            self.assertEqual(body["allowed_actions"], ["SUBMIT"])
+            self.assertIn("SUBMIT", body["allowed_actions"])
             return json.dumps({"action": "SUBMIT", "value": first + " WHERE 1=1"})
 
-        await run_recovery_contract(state, record, tool, complete, tool_costs=costs)
+        await run_recovery_contract(state, record, tool, complete, tool_costs=costs, p1_case_metrics=True)
         self.assertEqual(actions, [*observations, "submit_sql", "ask_user", "submit_sql"])
-        self.assertEqual(state["budget_remaining"], 0)
+        self.assertEqual(state["budget_remaining"], budget - 11)

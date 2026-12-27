@@ -18,6 +18,19 @@ PAID = {"store|orders|id": "identifier", "store|orders|amount": "amount"}
 
 
 class ZeroShotContractTests(unittest.TestCase):
+    def test_paired_average_guard_is_domain_independent_and_keeps_sql(self):
+        request = "For each supplier, show average transit time and average defect rate."
+        contract = compile_contract(request)
+        self.assertIn("aggregate_coverage", contract.prompt())
+        source = ("SELECT supplier, AVG(transit), AVG(defects) FROM shipments "
+                  "WHERE transit IS NOT NULL AND defects IS NOT NULL GROUP BY supplier")
+        for draft, expected in ((source, VERIFIED), (source.replace(" AND ", " OR "), UNKNOWN)):
+            with self.subTest(draft=draft):
+                sql, checks = review_submission(contract, draft, {})
+                self.assertEqual(sql, draft)
+                self.assertEqual(checks[0].name, "aggregate_common_nonnull_mask")
+                self.assertEqual(checks[0].status, expected)
+
     def test_a_natural_language_list_does_not_authorize_trimming_fields(self):
         contract = compile_contract("For each region, show ID, volume, and net revenue, sorted by revenue.")
         self.assertTrue(contract.table_intent)

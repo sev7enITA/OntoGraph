@@ -251,7 +251,8 @@ async def run_recovery_contract(state, record, tool, complete, *, join_observer=
                                 retry_selector=None, action_recovery=True, clarification_grounding=True,
                                 p1_attestor=None, p1_truncation_pilot=None, tool_costs=None,
                                 p1_pre_submit_contract=True, p1_tabular_attestor=None,
-                                blind_retry_guard="shadow", p1_zero_shot=None, p1_zero_shot_grounding=False):
+                                blind_retry_guard="shadow", p1_zero_shot=None, p1_zero_shot_grounding=False,
+                                p1_case_metrics=False):
     """Use zero-shot for the first P1 submission and leave frozen truncation arms on their recorded path."""
     if p1_zero_shot is None:
         p1_zero_shot = p1_truncation_pilot is None
@@ -261,14 +262,14 @@ async def run_recovery_contract(state, record, tool, complete, *, join_observer=
                               p1_attestor=p1_attestor, p1_truncation_pilot=p1_truncation_pilot, tool_costs=tool_costs,
                               p1_pre_submit_contract=p1_pre_submit_contract, p1_tabular_attestor=p1_tabular_attestor,
                               blind_retry_guard=blind_retry_guard, p1_zero_shot=p1_zero_shot,
-                              p1_zero_shot_grounding=p1_zero_shot_grounding)
+                              p1_zero_shot_grounding=p1_zero_shot_grounding, p1_case_metrics=p1_case_metrics)
 
 
 async def run_contract(state, record, tool, complete, *, recover_rejections=False, join_observer=None,
                        join_feedback=False, retry_selector=None, action_recovery=False,
                        clarification_grounding=False, p1_attestor=None, p1_truncation_pilot=None, tool_costs=None,
                        p1_pre_submit_contract=False, p1_tabular_attestor=None, blind_retry_guard=None,
-                       p1_zero_shot=False, p1_zero_shot_grounding=False):
+                       p1_zero_shot=False, p1_zero_shot_grounding=False, p1_case_metrics=False):
     """Run the controller, optionally assigning the first P1 length retry to a pilot arm."""
     if tool_costs is None:
         from system_agent.callbacks import TOOL_COSTS
@@ -279,8 +280,8 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         raise ValueError("p1_truncation_pilot must be None, 'generic' or 'compact'")
     if p1_zero_shot and p1_truncation_pilot is not None:
         raise ValueError("p1_zero_shot cannot be used with a frozen truncation arm")
-    if p1_zero_shot_grounding and not p1_zero_shot:
-        raise ValueError("p1_zero_shot_grounding requires p1_zero_shot")
+    if (p1_zero_shot_grounding or p1_case_metrics) and not p1_zero_shot:
+        raise ValueError("experimental first-SQL profiles require p1_zero_shot")
     if blind_retry_guard not in (None, "shadow", "intervene"):
         raise ValueError("blind_retry_guard must be None, 'shadow' or 'intervene'")
     guard = None
@@ -321,16 +322,18 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             compile_contract, declared_columns, episode_grounding,
             paid_columns, review_submission, unbound_fields, verifies_field_revision,
         )
-        from .bird_zero_shot_evidence import EvidenceContract
-        from .bird_zero_shot_metrics import compile_metric_contract, review_metric_submission
-
         zero_shot_contract = compile_contract(state["user_query"])
-        zero_shot_metric = compile_metric_contract(state["user_query"], paid, definitions)
         zero_shot_requirements = zero_shot_contract.prompt()
-        if zero_shot_metric is not None:
-            zero_shot_requirements["metric_contract"] = zero_shot_metric.prompt()
-            if isinstance(zero_shot_metric, EvidenceContract):
-                metric_clarification = zero_shot_metric.clarification
+        zero_shot_metric = None
+        if p1_case_metrics:
+            from .bird_zero_shot_evidence import EvidenceContract
+            from .bird_zero_shot_metrics import compile_metric_contract, review_metric_submission
+
+            zero_shot_metric = compile_metric_contract(state["user_query"], paid, definitions)
+            if zero_shot_metric is not None:
+                zero_shot_requirements["metric_contract"] = zero_shot_metric.prompt()
+                if isinstance(zero_shot_metric, EvidenceContract):
+                    metric_clarification = zero_shot_metric.clarification
         zero_shot_declared = declared_columns(schema)
         zero_shot_columns = paid_columns(paid, declared=zero_shot_declared)
         zero_shot_grounding = (episode_grounding(state["user_query"], paid, definitions, zero_shot_declared)
@@ -346,6 +349,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             "requirements": zero_shot_requirements, "column_evidence_sha256": digest(paid),
             "schema_sha256": digest(schema), "definitions_sha256": digest(definitions),
             "decision": "awaiting_first_sql",
+            "profile": "case-metrics" if p1_case_metrics else "anchored" if p1_zero_shot_grounding else "zero-shot",
         }
         if p1_zero_shot_grounding:
             state["p1_zero_shot_contract"].update(grounding=zero_shot_grounding, anchors=bool(zero_shot_bindings))
@@ -761,12 +765,15 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 result.startswith("SQL failed Phase 1.") and not state.get("task_done")):
             inspected.add(phase)
             needs_review = result.partition("\n")[0] == GENERIC_PHASE_ONE_REJECTION
-            reserve_clarification = (needs_review and state["budget_remaining"] >= clarification_budget
-                                     and ((p1_clarification_unanswered and can_explore)
-                                          or (zero_shot_first and metric_clarification is not None and not clarifications)))
-            revised, evidence = await inspect_rejection(
-                state, question, sql, tool, TOOL_COSTS, reserve_clarification=reserve_clarification,
-            )
+            metric_ask_available = (needs_review and zero_shot_first and metric_clarification is not None
+                                    and state["budget_remaining"] >= clarification_budget)
+            revised, evidence = None, {}
+            if not metric_ask_available:
+                reserve_clarification = (needs_review and p1_clarification_unanswered and can_explore
+                                         and state["budget_remaining"] >= clarification_budget)
+                revised, evidence = await inspect_rejection(
+                    state, question, sql, tool, TOOL_COSTS, reserve_clarification=reserve_clarification,
+                )
             if evidence:
                 history.append(evidence)
                 if guard is not None and "rejected_query_output_sample" in evidence:

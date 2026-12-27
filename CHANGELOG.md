@@ -2,7 +2,7 @@
 
 ## 1.0.0rc2 · Evidence for first-SQL decisions
 
-The PostgreSQL benchmark adapter preserves source-specific metric definitions, records common-cohort coverage for paired averages and distinguishes a verified contribution path from an unresolved population. Supported first-SQL rewrites cover ADVT projection, a PHRS lower bound and ungrounded per-show rating bands. An unresolved semantic requirement can guide a clarification after a first Phase 1 rejection. The zero-shot first submission uses the initial request and metadata, and the 350/410 promotion criterion stays in effect.
+The PostgreSQL benchmark adapter preserves source-specific metric definitions, records common-cohort coverage for paired averages and distinguishes a verified contribution path from an unresolved population. The default checks common non-NULL masks across paired aggregates. The optional case-metrics research profile includes ADVT projection, a PHRS lower bound, ungrounded per-show rating bands and a focused clarification after an initial rejection. The benchmark profile keeps that experiment disabled. The zero-shot first submission uses the initial request and metadata, and the 350/410 promotion criterion stays in effect.
 
 ## 1.0.0rc1 · Source-bound zero-shot SQL
 

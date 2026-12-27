@@ -7,9 +7,9 @@ import re
 
 from sqlglot import exp
 
-from ontograph.semantic_contract import CONTRADICTED, UNKNOWN, VERIFIED
+from ontograph.semantic_contract import UNKNOWN, VERIFIED
 from .bird_p1_semantic_contract import _declared_links, _definition, _field, _join_edges, _live_scopes
-from .bird_zero_shot import ZeroShotCheck
+from .bird_zero_shot import ZeroShotCheck, _average, _conjuncts, _nonnull_values, _paired_average_check
 
 MATCH = ("transplant_matching", "match_rec_registry")
 STATUS = ("transplant_matching", "match_status")
@@ -72,7 +72,7 @@ def compile_evidence_contract(request, fields, meaning, definitions):
             ("measure", f"{breakdown} Use {'.'.join(BREAK_RATE)}."),
             ("event_link", "Use the declared transportation.transportdistref to disasterevents.distregistry link "
              "for conditions defined on the disaster."),
-            ("transport_access", f"{'.'.join(ACCESS)}. {access}"),
+            ("possible_transport_access", f"If the intended difficulty is route access, see {'.'.join(ACCESS)}. {access}"),
             ("population", "Use the category or categories established by the question. A vague severity adjective "
              "leaves the category boundary unresolved. Operation severity is a different field."),
         ), None if named else "Which transport-access categories qualify for the population?")
@@ -84,8 +84,8 @@ def compile_evidence_contract(request, fields, meaning, definitions):
                                          (ENCOUNTER_FACILITY, CLINICIAN_FACILITY, FACILITY_ID))
             and _declared_links(fields, (ASSESSMENT_LINK,), {})):
         return EvidenceContract("facility_strain_population", (
-            ("grain", "Use one result per facility. Attribute encounter assessments to the encounter location. "
-             "Check alignment of the local encounter facility identifier with the facility key."),
+            ("grain", "Use one result per facility. Distinguish the encounter location from primary practice. "
+             "If attribution is by encounter, prove that its local identifier aligns with the facility key."),
             ("gap_definition", gap),
             ("related_attrition_definition", attrition),
             ("population", strain or "Serious system strain remains unresolved. The paid attrition rule "
@@ -93,32 +93,6 @@ def compile_evidence_contract(request, fields, meaning, definitions):
             ("outputs", "Facility identifier and requested gap score. Apply only a grounded numeric limit."),
         ), None if strain else "What composite conditions qualify as serious system strain?")
     return None
-
-
-def _conjuncts(node):
-    while isinstance(node, exp.Paren):
-        node = node.this
-    if isinstance(node, exp.And):
-        yield from _conjuncts(node.left)
-        yield from _conjuncts(node.right)
-    elif node is not None:
-        yield node
-
-
-def _nonnull_values(predicate):
-    for item in _conjuncts(predicate):
-        negated = isinstance(item, exp.Not) and isinstance(item.this, exp.Is)
-        check = item.this if negated else item
-        if (isinstance(check, exp.Is) and isinstance(check.expression, exp.Null)
-                and negated != bool(check.args.get("negate"))):
-            yield check.this
-
-
-def _average(projection):
-    value = projection.this if isinstance(projection, exp.Alias) else projection
-    predicate = value.expression.this if isinstance(value, exp.Filter) else None
-    average = value.this if isinstance(value, exp.Filter) else value
-    return (average.this, predicate) if isinstance(average, exp.Avg) else None
 
 
 def _transplant_checks(statement, scope):
@@ -135,17 +109,8 @@ def _transplant_checks(statement, scope):
         _field(left, scope) == STATUS and isinstance(right, exp.Literal) and right.is_string
         and right.this == "Completed" for left, right in ((item.left, item.right), (item.right, item.left)))
         for item in _conjuncts(predicate))
-    documented_time = (_field(time, scope) in {OBSERVED_COLD, EXPECTED_COLD}
-                       or (isinstance(time, exp.Add)
-                           and {_field(time.left, scope), _field(time.right, scope)}
-                           == {OBSERVED_COLD, EXPECTED_TRANSPORT}))
-    paired = (len(averages) == 2 and documented_time and _field(method, scope) == METHOD
-              and method in where_nonnull and completed
-              and (all(condition is None and all(value in where_nonnull for value in (time, egs))
-                       for _, condition in averages)
-                   or (averages[0][1] is not None and averages[0][1] == averages[1][1]
-                       and all(value in (*where_nonnull, *_nonnull_values(averages[0][1]))
-                               for value in (time, egs)))))
+    paired = (_field(method, scope) == METHOD and method in where_nonnull and completed
+              and _paired_average_check(statement).status == VERIFIED)
     return (
         ZeroShotCheck("transplant_time_formula", UNKNOWN,
                       "Draft uses expected cold time only. Total ischemia needs its own interval definition."
@@ -179,9 +144,10 @@ def evidence_checks(contract, statement, scope, json_path):
     primary_practice = any(CLINICIAN_FACILITY in edge and FACILITY_ID in edge for edge in edges)
     encounter_attribution = any(ENCOUNTER_FACILITY in edge and FACILITY_ID in edge for edge in edges)
     return (
-        ZeroShotCheck("facility_encounter_attribution", CONTRADICTED if primary_practice and not encounter_attribution
-                      else UNKNOWN, "Primary practice and encounter site identify different roles. "
-                      "Check encounter location coverage on the facility key."),
+        ZeroShotCheck("facility_encounter_attribution", UNKNOWN,
+                      "The draft uses primary practice for attribution. Confirm whether encounter site is intended "
+                      "and whether its local ID matches the facility key." if primary_practice and not encounter_attribution
+                      else "Verify the encounter-location attribution, key mapping and coverage."),
         ZeroShotCheck("facility_strain_criteria", UNKNOWN,
                       "The related attrition indicator only supplies its own criteria. Verify the stress composite, "
                       "its component definitions, and any requested numeric limit separately."),

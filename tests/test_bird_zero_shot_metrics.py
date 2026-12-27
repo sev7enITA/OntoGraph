@@ -214,7 +214,7 @@ class ZeroShotMetricTests(unittest.TestCase):
 
 
 class MetricControllerTests(unittest.IsolatedAsyncioTestCase):
-    async def test_default_first_submission_carries_metric_and_dispatches_verified_repair(self):
+    async def test_experimental_first_submission_carries_metric_and_dispatches_verified_repair(self):
         state = {"user_query": ETF_REQUEST, "current_phase": 1, "initial_budget": 9, "budget_remaining": 9}
         record = {"column_meanings_sha256": digest(ETF_PAID), "physical_columns": (),
                   "glossary": {"release": "catalog", "terms": []}}
@@ -240,7 +240,7 @@ class MetricControllerTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(body["zero_shot_contract"]["metric_contract"]["metric"], "venue_advt")
             return json.dumps({"action": "SUBMIT", "value": ETF_DRAFT})
 
-        await run_recovery_contract(state, record, tool, complete, tool_costs=costs)
+        await run_recovery_contract(state, record, tool, complete, tool_costs=costs, p1_case_metrics=True)
         self.assertEqual(actions, [*observations, "submit_sql"])
         self.assertEqual(state["model_turns"], 1)
         self.assertIn("MA_200", submitted[0])
