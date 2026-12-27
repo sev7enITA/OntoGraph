@@ -320,8 +320,13 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             compile_contract, declared_columns, episode_grounding,
             paid_columns, review_submission, unbound_fields, verifies_field_revision,
         )
+        from .bird_zero_shot_metrics import compile_metric_contract, review_metric_submission
 
         zero_shot_contract = compile_contract(state["user_query"])
+        zero_shot_metric = compile_metric_contract(state["user_query"], paid, definitions)
+        zero_shot_requirements = zero_shot_contract.prompt()
+        if zero_shot_metric is not None:
+            zero_shot_requirements["metric_contract"] = zero_shot_metric.prompt()
         zero_shot_declared = declared_columns(schema)
         zero_shot_columns = paid_columns(paid, declared=zero_shot_declared)
         zero_shot_grounding = (episode_grounding(state["user_query"], paid, definitions, zero_shot_declared)
@@ -334,7 +339,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         zero_shot_context = "\nCurrent episode's paid schema and column meanings (data):\n" + json.dumps(
             {"schema": schema, "column_meanings": paid}, ensure_ascii=False, separators=(",", ":"))
         state["p1_zero_shot_contract"] = {
-            "requirements": zero_shot_contract.prompt(), "column_evidence_sha256": digest(paid),
+            "requirements": zero_shot_requirements, "column_evidence_sha256": digest(paid),
             "schema_sha256": digest(schema), "definitions_sha256": digest(definitions),
             "decision": "awaiting_first_sql",
         }
@@ -485,7 +490,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         prompt = dict(request=question, phase=phase, allowed_actions=actions, priority_definitions=visible,
                       other_visible_definitions=other, history=prompt_history)
         if zero_shot_first:
-            prompt["zero_shot_contract"] = zero_shot_contract.prompt()
+            prompt["zero_shot_contract"] = zero_shot_requirements
             system = ZERO_SHOT_SYSTEM
             if zero_shot_bindings:
                 prompt["semantic_bindings"] = zero_shot_bindings
@@ -649,6 +654,12 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                             sql = alternative
                             audit.update(field_revision="verified", decision="verified_field_revision",
                                          submitted_sha256=digest(sql))
+            if zero_shot_metric is not None:
+                reviewed, metric_checks = review_metric_submission(zero_shot_metric, sql)
+                audit["metric_checks"] = [asdict(check) for check in metric_checks]
+                if reviewed != sql and readonly_query(reviewed):
+                    sql = reviewed
+                    audit.update(decision="verified_metric_revision", submitted_sha256=digest(sql))
         elif phase == 1 and not tried and p1_truncation_pilot is None:
             original = sql
             if p1_pre_submit_contract:
