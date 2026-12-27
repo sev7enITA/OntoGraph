@@ -13,6 +13,7 @@ from sqlglot.optimizer.scope import build_scope
 from ontograph.semantic_contract import CONTRADICTED, UNKNOWN, VERIFIED
 from .bird_p1_semantic_contract import _declared_links, _definition, _field, _join_edges, _lineage, _live_scopes, _number
 from .bird_zero_shot import ZeroShotCheck, _parsed_select
+from .bird_zero_shot_evidence import EvidenceContract, compile_evidence_contract, evidence_checks
 
 
 VENUE = ("exchanges", "tradingvenue")
@@ -194,7 +195,7 @@ def compile_metric_contract(request, paid, definitions):
             return MetricContract("public_health_risk", ("Public Health Risk Score (PHRS)", "Medical Support Ratio (MSR)",
                                                           "Public Health Emergency", "paid event and operation links"),
                                   limit[1], lower_bound)
-    return None
+    return compile_evidence_contract(request, fields, _meaning, definitions)
 
 
 def _json_path(node, scope):
@@ -549,6 +550,8 @@ def review_metric_submission(contract, sql):
         statement = _parsed_select(sql)
         scope = build_scope(statement) if isinstance(statement, exp.Select) else None
         if scope is not None:
+            if isinstance(contract, EvidenceContract):
+                return sql, evidence_checks(contract, statement, scope, _json_path)
             if contract.kind == "venue_advt":
                 return _venue_review(sql, statement, scope)
             if contract.kind == "show_rating_band":

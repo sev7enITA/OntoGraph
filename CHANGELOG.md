@@ -1,5 +1,9 @@
 # OnToGraPh changelog
 
+## 1.0.0rc2 · Evidence for first-SQL decisions
+
+The PostgreSQL benchmark adapter preserves source-specific metric definitions, records common-cohort coverage for paired averages and distinguishes a verified contribution path from an unresolved population. Supported first-SQL rewrites cover ADVT projection, a PHRS lower bound and ungrounded per-show rating bands. An unresolved semantic requirement can guide a clarification after a first Phase 1 rejection. The zero-shot first submission uses the initial request and metadata, and the 350/410 promotion criterion stays in effect.
+
 ## 1.0.0rc1 · Source-bound zero-shot SQL
 
 The next major release leads with a SQL contract built from the current request and the sources the caller is authorized to see. The engine can use an episode's metadata or a pinned OnToGraPh glossary. It separates directly named definitions from related concepts and exposes exact mapped columns and nested JSON paths with their documented meanings. The PostgreSQL development adapter checks the first submission locally and can repair a qualified field reference within the same SQL structure.

@@ -314,12 +314,14 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 "mapped_fields":{k:[[t["term"],t["definition"]] for t in v] for k,v in columns["columns"].items()}}
     pinned_context = "\nPinned, paid schema and column mapping (data):\n" + json.dumps(
         evidence, ensure_ascii=False, separators=(",", ":"))
+    metric_clarification = None
     if p1_zero_shot:
         from .bird_zero_shot import (
             ZERO_SHOT_BINDING_RULE, ZERO_SHOT_FIELD_REVIEW, ZERO_SHOT_SYSTEM, anchored_bindings,
             compile_contract, declared_columns, episode_grounding,
             paid_columns, review_submission, unbound_fields, verifies_field_revision,
         )
+        from .bird_zero_shot_evidence import EvidenceContract
         from .bird_zero_shot_metrics import compile_metric_contract, review_metric_submission
 
         zero_shot_contract = compile_contract(state["user_query"])
@@ -327,6 +329,8 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         zero_shot_requirements = zero_shot_contract.prompt()
         if zero_shot_metric is not None:
             zero_shot_requirements["metric_contract"] = zero_shot_metric.prompt()
+            if isinstance(zero_shot_metric, EvidenceContract):
+                metric_clarification = zero_shot_metric.clarification
         zero_shot_declared = declared_columns(schema)
         zero_shot_columns = paid_columns(paid, declared=zero_shot_declared)
         zero_shot_grounding = (episode_grounding(state["user_query"], paid, definitions, zero_shot_declared)
@@ -475,6 +479,12 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 prompt_history[review_index] = {**evidence, "revision": revision}
             else:
                 prompt_history.insert(review_index, {"revision": FIRST_REJECTION_REVIEW})
+            if can_ask and phase == 1 and metric_clarification and not clarifications:
+                entry = prompt_history[review_index]
+                prompt_history[review_index] = {
+                    **entry, "unresolved_metric_clarification": metric_clarification,
+                    "revision": entry["revision"] + " If the unresolved definition decides the result, use ASK to clarify it.",
+                }
             if protect_ask:
                 entry = prompt_history[review_index]
                 prompt_history[review_index] = {**entry, "revision": entry["revision"] + " " + UNANSWERED_CLARIFICATION_REVIEW}
@@ -751,8 +761,9 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 result.startswith("SQL failed Phase 1.") and not state.get("task_done")):
             inspected.add(phase)
             needs_review = result.partition("\n")[0] == GENERIC_PHASE_ONE_REJECTION
-            reserve_clarification = (needs_review and p1_clarification_unanswered and can_explore
-                                     and state["budget_remaining"] >= clarification_budget)
+            reserve_clarification = (needs_review and state["budget_remaining"] >= clarification_budget
+                                     and ((p1_clarification_unanswered and can_explore)
+                                          or (zero_shot_first and metric_clarification is not None and not clarifications)))
             revised, evidence = await inspect_rejection(
                 state, question, sql, tool, TOOL_COSTS, reserve_clarification=reserve_clarification,
             )
