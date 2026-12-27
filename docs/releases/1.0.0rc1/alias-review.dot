@@ -1,0 +1,18 @@
+digraph alias_review {
+  graph [rankdir=TB, bgcolor="#f8fbfb", pad="0.28", nodesep="0.48", ranksep="0.43",
+         fontname="Helvetica", fontcolor="#14324b", labelloc=t, fontsize=22,
+         label="Evidence for rewriting an outer SQL qualifier"];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=12,
+        color="#9ab4bd", fillcolor="white", fontcolor="#14324b", margin="0.18,0.12"];
+  edge [color="#638b94", arrowsize=0.7, fontname="Helvetica", fontsize=10];
+  draft [label="Draft refers to an alias outside its SELECT scope", fillcolor="#dcefee"];
+  match [label="One visible derived source exports all referenced fields?"];
+  lineage [label="Its inner scope binds that exact alias and directly\nprojects every referenced field under its original name?"];
+  keep [label="Preserve the draft and record a scope diagnostic", fillcolor="#f8ede3"];
+  rewrite [label="Replace only the qualifier tokens\nRecord the decision and both SQL digests", fillcolor="#dcefee"];
+  draft -> match;
+  match -> keep [label="No"];
+  match -> lineage [label="Yes"];
+  lineage -> keep [label="No"];
+  lineage -> rewrite [label="Yes"];
+}

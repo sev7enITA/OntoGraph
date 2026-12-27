@@ -1,0 +1,16 @@
+digraph evidence {
+  graph [bgcolor="#f8fbfb", pad="0.23", fontname="Helvetica"];
+  node [shape=plain, fontname="Helvetica"];
+  chart [label=<
+    <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7" BGCOLOR="#f8fbfb">
+      <TR><TD COLSPAN="3" ALIGN="LEFT"><FONT COLOR="#14324b" POINT-SIZE="20"><B>Historical Full Query and release target</B></FONT></TD></TR>
+      <TR><TD COLSPAN="3" ALIGN="LEFT"><FONT COLOR="#475f70" POINT-SIZE="11">Bars use the same denominator of 410 episodes.</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">0.3.0 strict first SQL</TD><TD ALIGN="LEFT"><TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD BGCOLOR="#38798a" WIDTH="27" HEIGHT="16"></TD><TD BGCOLOR="#e1ecef" WIDTH="383"></TD></TR></TABLE></TD><TD ALIGN="RIGHT">27 / 410</TD></TR>
+      <TR><TD ALIGN="LEFT">0.3.0 first SQL, any opening</TD><TD ALIGN="LEFT"><TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD BGCOLOR="#38798a" WIDTH="55" HEIGHT="16"></TD><TD BGCOLOR="#e1ecef" WIDTH="355"></TD></TR></TABLE></TD><TD ALIGN="RIGHT">55 / 410</TD></TR>
+      <TR><TD ALIGN="LEFT">0.3.0 Phase 1</TD><TD ALIGN="LEFT"><TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD BGCOLOR="#38798a" WIDTH="85" HEIGHT="16"></TD><TD BGCOLOR="#e1ecef" WIDTH="325"></TD></TR></TABLE></TD><TD ALIGN="RIGHT">85 / 410</TD></TR>
+      <TR><TD ALIGN="LEFT">0.3.0 Phase 2</TD><TD ALIGN="LEFT"><TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD BGCOLOR="#38798a" WIDTH="54" HEIGHT="16"></TD><TD BGCOLOR="#e1ecef" WIDTH="356"></TD></TR></TABLE></TD><TD ALIGN="RIGHT">54 / 410</TD></TR>
+      <TR><TD ALIGN="LEFT">1.0.0rc1 strict first SQL target</TD><TD ALIGN="LEFT"><TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD BGCOLOR="#b47742" WIDTH="350" HEIGHT="16"></TD><TD BGCOLOR="#e1ecef" WIDTH="60"></TD></TR></TABLE></TD><TD ALIGN="RIGHT">350 / 410</TD></TR>
+      <TR><TD COLSPAN="3" ALIGN="LEFT"><FONT COLOR="#475f70" POINT-SIZE="11">Blue: archived 0.3.0 outcomes. Orange: promotion target, pending a matched Full run.</FONT></TD></TR>
+    </TABLE>
+  >];
+}
