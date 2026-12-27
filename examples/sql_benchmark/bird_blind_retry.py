@@ -88,6 +88,10 @@ class BlindRetryGuard:
     def known_statement(self, sql):
         return sql in self.statements
 
+    def relevant_probe(self, sql, context):
+        """Reject a repeated probe or a probe with no symbol in the recovery context."""
+        return not self.known_statement(sql) and bool(_identifiers(sql) & _identifiers(context))
+
     def asked(self, phase, question, reply):
         self.questions.add(" ".join(question.casefold().split()))
         if not answered(reply):

@@ -93,6 +93,28 @@ action set. After an initial submission, the normal recovery path applies. The a
 records `plan-first-hybrid` and the selected first route. An empty evidence store is
 suitable for a benchmark of this profile.
 
+### Recovery guided by unresolved obligations
+
+Enable `p1_obligation_recovery=True` with the hybrid plan-first profile in
+`run_recovery_contract`. The initial strict zero-shot submission stays the same.
+After its generic P1 rejection, the controller carries the initial plan's open
+obligations into recovery. It prioritizes clarification of intent, measure,
+population and grain. When every remaining initial gap concerns a physical field
+or a documented value, it prioritizes a related data probe. The evidence action
+must leave enough coins for another submission.
+
+The guided initial action takes precedence over routine type probes and automatic
+resubmission. Requests may use a second evidence action within the existing
+exploration limit. Partial replies stay in the history. When an enum filter
+contains both an out-of-domain value and an unconfirmed category, the controller
+can ask for the exact documented category before submitting again. Previously
+seen questions and unrelated or repeated probe statements are skipped. A bounded
+review may hold a blind candidate for an evidence action. The existing held-SQL
+fallback preserves it if that action fails to return a useful fact.
+The `p1_obligation_recovery` audit records the initial gaps, the preferred action,
+the reserved coins and any exact-domain clarification. This opt-in profile
+leaves the frozen benchmark configuration available for comparison.
+
 ### Local predictive buffer
 
 A governed application can pass `p1_prediction_store=PredictionStore(path)` and
@@ -203,6 +225,15 @@ Offline replay of archived runs, no model or benchmark call: guard off, shadow a
 启用 `p1_deterministic_plan=True` 后，控制器使用有限的英语分析语法确定度量、总体、粒度和覆盖规则。它按照当前数据字典绑定字段、校验显式筛选值，并记录无法解析的条件。该模式在第一阶段无需模型生成。离线对照只证明所检查的解释在特定快照上的结果是否相同。
 
 混合模式还设置 `p1_plan_fallback=True`。计划完整时编译 SQL，语义未决时用相同的初始元数据生成结构化 SQL，且首次仅允许提交。首次提交后恢复常规纠错流程。
+
+#### 依据未决条件恢复
+
+在混合计划模式下启用 `p1_obligation_recovery=True`。首次严格零样本提交保持原有
+行为。首次查询在第一阶段被拒绝后，控制器将初始计划的未决条件带入恢复流程，
+优先澄清总体、度量、公式或粒度。未决条件只涉及字段或已有值时，优先执行相关的
+只读探测。每个证据动作保留再次提交所需的预算。查询中的枚举值超出文档范围且
+其他类别未确认时，可以再次询问具体类别。新证据不可用时，原有暂存查询机制仍提供
+回退。默认冻结评测配置保留原有行为。
 
 #### 本地预测缓冲区
 

@@ -256,6 +256,22 @@ def review_clarification_predicates(sql, column_meanings, clarification, *, prio
     return tuple(findings)
 
 
+def clarification_for_enum_conflict(findings, reply):
+    """Ask for authoritative categories when a draft mixes invalid and unconfirmed values."""
+    alternatives = {tuple(item["field"]) for item in findings
+                    if item["reason"] == "enum_alternative_not_confirmed"}
+    for item in findings:
+        field = tuple(item["field"])
+        if item["reason"] != "enum_outside_declared_domain" or field not in alternatives:
+            continue
+        declared = item["declared_values"]
+        if not _exclusive_literals(field, declared, reply):
+            labels = ", ".join(declared)
+            name = ".".join(field[:2]) + ("/" + "/".join(field[2:]) if len(field) > 2 else "")
+            return f"Which exact documented values of {name} should be included: {labels}?"
+    return None
+
+
 def _where_snapshot(sql, targets):
     """Keep structural identity outside the reported positive WHERE predicates."""
     statements = parse(sql, dialect=_DIALECT)
