@@ -18,8 +18,9 @@ PLAN_SYSTEM = (
     "Resolve this request against its paid schema, column meanings and definitions. "
     "Produce a new relational plan for this request. Return the normal JSON action object. "
     "For SUBMIT, value must be a JSON plan object, never SQL or a JSON-encoded string. "
-    "Select the exact contributing relation in from. joins is an ordered list of related table names. "
-    "Use only uniquely supported joins. project is an array of objects with name and expr, in requested order. "
+    "Bind measures to exact contributing fields. The compiler derives the contribution relation when those "
+    "fields are from one relation. Use from as a hint for plans with multiple possible roots. "
+    "joins can name bridge tables needed for the plan. Use only uniquely supported joins. project is an array of objects with name and expr, in requested order. "
     "Field references are table.column or table.column/CaseSensitive/JSON/key. "
     "An expression is a field reference or [operation, operand, ...]. Supported operations: "
     "number, sum, avg, min, max, count, add, sub, mul, div. "
@@ -33,7 +34,7 @@ PLAN_SYSTEM = (
     "with unresolved containing a single focused question string. Keep the plan compact. "
     'Example plan structure: {"from":"sales","joins":["shops"],"project":[{"name":"shop","expr":"shops.id"},'
     '{"name":"total","expr":["sum","sales.amount"]}],"group":["shops.id"]}. '
-    '"joins" contains table names. Output names are plain aliases. Always include from and project for a ready plan.'
+    '"joins" contains table names. Output names are plain aliases. Always include project for a ready plan.'
 )
 
 
@@ -48,16 +49,30 @@ def planner_response_schema(allowed_actions=("SUBMIT",), evidence=None):
     field_name = {"type": "string", "enum": fields} if fields else text
     table_name = {"type": "string", "enum": tables} if tables else text
     formula_name = {"type": "string", "enum": sources} if sources else text
-    expression = {"$ref": "#/$defs/expression"}
+    expression = {"$ref": "#/$defs/expression_5"}
+    levels = {"expression_0": field_name}
+    for level in range(1, 6):
+        operand = {"$ref": f"#/$defs/expression_{level - 1}"}
+        levels[f"expression_{level}"] = {"anyOf": [field_name, {
+            "type": "array", "minItems": 2, "maxItems": 2, "prefixItems": [
+                {"type": "string", "enum": ["number", *_AGGREGATE]}, operand,
+            ],
+        }, {
+            "type": "array", "minItems": 3, "maxItems": 3, "prefixItems": [
+                {"type": "string", "enum": list(_ARITHMETIC)}, operand, operand,
+            ],
+        }]}
+
     def array(items):
         return {"type": "array", "items": items}
 
     order = {"type": "object", "properties": {"expr": expression, "desc": {"type": "boolean"}},
              "required": ["expr", "desc"], "additionalProperties": False}
-    projection = {"type": "object", "properties": {"name": text, "expr": expression},
+    projection = {"type": "object", "properties": {"name": {"type": "string", "pattern": _OUTPUT.pattern},
+                                                  "expr": expression},
                   "required": ["name", "expr"], "additionalProperties": False}
     ready = {
-        "type": "object", "additionalProperties": False, "required": ["from", "project"],
+        "type": "object", "additionalProperties": False, "required": ["project"],
         "properties": {"from": table_name, "joins": array(table_name), "project": array(projection),
                        "group": array(expression), "order": array(order), "complete": array(expression),
                        "where": array({"type": "array", "minItems": 3, "maxItems": 3, "prefixItems": [
@@ -70,10 +85,7 @@ def planner_response_schema(allowed_actions=("SUBMIT",), evidence=None):
                   "required": ["unresolved"], "additionalProperties": False}
     return {
         "type": "object",
-        "$defs": {"expression": {"anyOf": [field_name, {
-            "type": "array", "minItems": 2, "maxItems": 3,
-            "prefixItems": [{"type": "string", "enum": ["number", *_AGGREGATE, *_ARITHMETIC]}, expression, expression],
-        }]}},
+        "$defs": levels,
         "properties": {
             "action": {"type": "string", "enum": list(allowed_actions)},
             "value": {"anyOf": [ready, unresolved] + ([text] if "ASK" in allowed_actions else [])},
@@ -319,6 +331,53 @@ def _expression(value, catalog, active, authority, *, depth=0):
     raise PlanError(f"Unsupported operation or nonnumeric input: {operation[:100]}")
 
 
+def _bound_relations(value, catalog, *, in_aggregate=False, depth=0):
+    if depth > 8:
+        raise PlanError("Expression depth exceeded")
+    if isinstance(value, str) and value in catalog.fields:
+        yield catalog.fields[value].table, in_aggregate
+    elif isinstance(value, list) and value and isinstance(value[0], str):
+        for operand in value[1:]:
+            yield from _bound_relations(operand, catalog, in_aggregate=in_aggregate or value[0] in _AGGREGATE,
+                                        depth=depth+1)
+
+
+def _contribution_graph(plan, catalog):
+    result = [item["expr"] for key in ("project", "order") for item in _list(plan, key, 16)
+              if isinstance(item, dict) and "expr" in item]
+    predicates = [item[1] for item in _list(plan, "where", 12) if isinstance(item, list) and len(item) == 3]
+    needed = result + predicates + _list(plan, "group", 8) + _list(plan, "complete", 12)
+    bound = {item for value in needed for item in _bound_relations(value, catalog)}
+    relations = {relation for relation, _ in bound}
+    aggregate_roots = {relation for relation, aggregate in bound if aggregate}
+    roots = aggregate_roots or relations
+    root = next(iter(roots)) if len(roots) == 1 else plan.get("from")
+    if not isinstance(root, str) or root not in roots:
+        raise PlanError("No unique contributing table from the bound fields")
+    bridges = _list(plan, "joins", 8)
+    if any(not isinstance(table, str) for table in bridges) or len(bridges) != len(set(bridges)):
+        raise PlanError("Repeated or invalid joined table")
+    targets = set(bridges).union(relations) - {root}
+    if len(targets) > 8:
+        raise PlanError("The plan requires too many joined tables")
+    edges = []
+    active = {root}
+    while targets:
+        reachable = {edge.right[0] for edge in catalog.joins if edge.left[0] in active and edge.right[0] in targets}
+        if not reachable:
+            raise PlanError(f"No unique key-preserving join for {', '.join(sorted(targets))[:100]}")
+        round_edges = []
+        for target in sorted(reachable):
+            choices = [edge for edge in catalog.joins if edge.left[0] in active and edge.right[0] == target]
+            if len(choices) != 1:
+                raise PlanError(f"No unique key-preserving join for {target[:100]}")
+            round_edges.append(choices[0])
+        edges.extend(round_edges)
+        active.update(reachable)
+        targets.difference_update(reachable)
+    return root, active, edges
+
+
 def compile_plan(plan, catalog, request, definitions, *, clarifications=()):
     """Build read-only SQL by construction. Evidence binds structure, not inferred user intent."""
     if not isinstance(plan, dict):
@@ -329,22 +388,13 @@ def compile_plan(plan, catalog, request, definitions, *, clarifications=()):
         raise PlanError(f"Unresolved: {plan['unresolved'].strip()[:240]}")
     if set(plan) - {"from", "joins", "project", "group", "where", "order", "complete", "sources", "limit"}:
         raise PlanError("Unsupported plan keys")
-    root = plan.get("from")
-    if not isinstance(root, str) or not any(field.table == root for field in catalog.fields.values()):
-        raise PlanError("Unknown contributing table")
+    root, active, edges = _contribution_graph(plan, catalog)
     statement = exp.select().from_(exp.Table(this=_identifier(root)))
-    active = {root}
     uniqueness_checks = []
-    for target in _list(plan, "joins", 8):
-        if not isinstance(target, str) or target in active:
-            raise PlanError("Repeated or invalid joined table")
-        edges = [edge for edge in catalog.joins if edge.left[0] in active and edge.right[0] == target]
-        if len(edges) != 1:
-            raise PlanError(f"No unique key-preserving join for {target[:100]}")
-        edge = edges[0]
+    for edge in edges:
+        target = edge.right[0]
         statement = statement.join(exp.Table(this=_identifier(target)),
                                    on=exp.EQ(this=_column(*edge.left), expression=_column(*edge.right)))
-        active.add(target)
         if edge.check_uniqueness:
             key = _column(*edge.right)
             duplicated = (exp.select(exp.Literal.number(1)).from_(exp.Table(this=_identifier(target)))

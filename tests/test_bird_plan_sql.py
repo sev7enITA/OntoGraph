@@ -56,7 +56,7 @@ class PlanCompilerTests(unittest.TestCase):
         ready = response["properties"]["value"]["anyOf"][0]
         self.assertIn("deliveries", ready["properties"]["from"]["enum"])
         self.assertEqual(ready["properties"]["sources"]["items"]["enum"], ["Fuel Use"])
-        fields = response["$defs"]["expression"]["anyOf"][0]["enum"]
+        fields = response["$defs"]["expression_0"]["enum"]
         self.assertIn("deliveries.metrics/FuelRate", fields)
         self.assertNotIn("deliveries.metrics/fuelrate", fields)
 
@@ -90,6 +90,13 @@ class PlanCompilerTests(unittest.TestCase):
         catalog = build_plan_catalog(ambiguous_schema, PAID)
         with self.assertRaisesRegex(PlanError, "No unique key-preserving join for routes"):
             compile_plan(total_plan(), catalog, REQUEST, DEFINITIONS)
+
+    def test_derives_contribution_grain_and_join_from_bound_measures(self):
+        plan = total_plan()
+        plan["from"] = "routes"
+        plan["joins"] = ["deliveries"]
+        sql = compile_plan(plan, self.catalog, REQUEST, DEFINITIONS)
+        self.assertIn('FROM "deliveries" JOIN "routes"', sql)
 
     def test_metadata_only_uniqueness_adds_a_runtime_guard(self):
         schema = SCHEMA.replace("id int PRIMARY KEY,\n    region", "id int NOT NULL,\n    region", 1)
