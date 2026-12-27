@@ -38,9 +38,9 @@ PHRS_PAID = {
     "sample|humanresources|hr_ops_ref": "Foreign key to Operations.",
     "sample|environmentandhealth|env_dist_ref": "Foreign key to DisasterEvents.",
     "sample|operations|opsregistry": "Operation primary key.",
-    "sample|humanresources|staffing_details": {"fields_meaning": {"staff_counts": {"medical": "Medical headcount."}}},
+    "sample|humanresources|staffing_details": {"fields_meaning": {"staff_counts": {"medical": "Number of medical staff."}}},
     "sample|disasterevents|impact_summary": {"fields_meaning": {"population_impact": {
-        "casualties": "Casualties.", "injured": "Injuries.",
+        "casualties": "Number of casualties.", "injured": "Number of injuries.",
     }}},
     "sample|environmentandhealth|health_environment_profile": {"fields_meaning": {
         "health": {"disease_risk": "Disease risk class."},
@@ -48,12 +48,27 @@ PHRS_PAID = {
     }},
 }
 PHRS_DEFINITIONS = [
-    {"knowledge": "Public Health Risk Score (PHRS)", "definition": "((1 - MSR) * 40) + (disease_risk_score * 10)"
+    {"knowledge": "Public Health Risk Score (PHRS)", "definition": "Disease risk (High=3, Medium=2, else 1). "
+        "((1 - MSR) * 40) + (disease_risk_score * 10)"
         " + (sanitation_risk * 0.15) + (water_quality_risk * 0.15)."},
     {"knowledge": "Medical Support Ratio (MSR)", "definition": "medical_personnel / (casualties + injured)."},
     {"knowledge": "Public Health Emergency", "definition": "An emergency exists when the score (PHRS) exceeds "
         "a critical threshold of 70."},
 ]
+PHRS_PLAIN = "List the operations with a high public health risk score."
+PHRS_SCORE = """(1 - (h.staffing_details #>> '{staff_counts,medical}')::numeric /
+NULLIF((d.impact_summary #>> '{population_impact,casualties}')::numeric +
+       (d.impact_summary #>> '{population_impact,injured}')::numeric, 0)) * 40 +
+CASE e.health_environment_profile #>> '{health,disease_risk}' WHEN 'High' THEN 3 WHEN 'Medium' THEN 2 ELSE 1 END * 10 +
+(100 - (e.health_environment_profile #>> '{environment,sanitation_coverage}')::numeric) * 0.15 +
+(100 - REPLACE(e.health_environment_profile #>> '{environment,water_quality_index}', ' WQI', '')::numeric) * 0.15"""
+PHRS_SUBMIT_DRAFT = (
+    f"SELECT h.hr_ops_ref, {PHRS_SCORE} AS risk "
+    "FROM humanresources h "
+    "JOIN disasterevents d ON h.hrdistref = d.distregistry "
+    "JOIN environmentandhealth e ON e.env_dist_ref = d.distregistry "
+    f"WHERE ({PHRS_SCORE}) > 70 ORDER BY risk DESC"
+)
 
 
 class ZeroShotMetricTests(unittest.TestCase):
@@ -117,6 +132,35 @@ class ZeroShotMetricTests(unittest.TestCase):
         self.assertEqual(by_name["phrs_null_policy"].status, UNKNOWN)
         self.assertIn("sanitation_coverage", by_name["phrs_null_policy"].detail)
         self.assertNotIn("100", by_name["phrs_null_policy"].detail)
+
+    def test_phrs_rewrite_guards_contribution_grain_and_labels_missing_counts_as_bounds(self):
+        contract = compile_metric_contract(PHRS_PLAIN, PHRS_PAID, PHRS_DEFINITIONS)
+        self.assertTrue(contract.phrs_lower_bound)
+        sql, checks = review_metric_submission(contract, PHRS_SUBMIT_DRAFT)
+        self.assertEqual((checks[-1].name, checks[-1].status), ("phrs_lower_bound_revision", VERIFIED))
+        self.assertIn("COUNT(*) OVER (PARTITION BY hr.hr_ops_ref)", sql)
+        self.assertIn("contribution_count = 1", sql)
+        self.assertIn("WHEN injured_text IS NULL THEN 0", sql)
+        self.assertNotIn("COALESCE", sql)
+        self.assertIn("public_health_risk_score_lower_bound", sql)
+        self.assertTrue(sql.endswith("ORDER BY public_health_risk_score_lower_bound DESC"))
+
+    def test_phrs_preserves_drafts_with_other_constraints_or_unproved_count_domains(self):
+        contract = compile_metric_contract(PHRS_PLAIN, PHRS_PAID, PHRS_DEFINITIONS)
+        restricted = PHRS_SUBMIT_DRAFT.replace(" > 70 ORDER", " > 70 AND d.distregistry = 'd1' ORDER")
+        for draft in (restricted, PHRS_SUBMIT_DRAFT.replace(" > 70 ORDER", " > 75 ORDER")):
+            with self.subTest(draft=draft):
+                self.assertEqual(review_metric_submission(contract, draft)[0], draft)
+        explicit = compile_metric_contract(PHRS_PLAIN + " Include the staffing details.", PHRS_PAID, PHRS_DEFINITIONS)
+        self.assertFalse(explicit.phrs_lower_bound)
+        self.assertEqual(review_metric_submission(explicit, PHRS_SUBMIT_DRAFT)[0], PHRS_SUBMIT_DRAFT)
+        changed_impact = {"fields_meaning": {
+            "population_impact": {"casualties": "Number of casualties.", "injured": "Net adjustment to injuries."}
+        }}
+        incomplete = compile_metric_contract(
+            PHRS_PLAIN, PHRS_PAID | {"sample|disasterevents|impact_summary": changed_impact}, PHRS_DEFINITIONS,
+        )
+        self.assertFalse(incomplete.phrs_lower_bound)
 
 
 class MetricControllerTests(unittest.IsolatedAsyncioTestCase):

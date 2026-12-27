@@ -10,7 +10,7 @@ from sqlglot.errors import SqlglotError
 from sqlglot.optimizer.scope import build_scope
 
 from ontograph.semantic_contract import CONTRADICTED, UNKNOWN, VERIFIED
-from .bird_p1_semantic_contract import _declared_links, _definition, _field, _join_edges, _lineage, _live_scopes
+from .bird_p1_semantic_contract import _declared_links, _definition, _field, _join_edges, _lineage, _live_scopes, _number
 from .bird_zero_shot import ZeroShotCheck, _parsed_select
 
 
@@ -40,6 +40,13 @@ _ADVT_REQUEST = re.compile(
     re.I,
 )
 _PHRS_REQUEST = re.compile(r"\b(?:list|show|return)\b[^.!?]{0,90}\boperations\b", re.I)
+_PHRS_OPERATION_LIST = re.compile(
+    r"(?:(?:i (?:need|want) to see|show me) (?:which|the) operations (?:are )?facing a health crisis[.!?]\s+)?"
+    r"(?:(?:can you|please)\s+)?(?:list|show(?: me)?|return)\s+(?:all\s+)?(?:the\s+)?"
+    r"operations with (?:a\s+)?high (?:public health\s+)?risk score[.!?]?"
+    r"(?:\s+(?:please\s+)?show me their information[.!?]?)?",
+    re.I,
+)
 _NUMERIC_TYPES = ("DECIMAL", "FLOAT", "DOUBLE")
 
 
@@ -48,6 +55,7 @@ class MetricContract:
     kind: str
     sources: tuple[str, ...]
     threshold: str | None = None
+    phrs_lower_bound: bool = False
 
     def prompt(self):
         if self.kind == "venue_advt":
@@ -58,7 +66,7 @@ class MetricContract:
                 "grain": "Group by exchanges.tradingvenue via funds.listingvenue = exchanges.marketcode.",
                 "output": "Return only the top venue name. Use ADVT for ordering, not as an output column.",
             }
-        return {
+        guidance = {
             "metric": self.kind, "sources": self.sources,
             "measure": "Use the documented PHRS and MSR formulas. Compute PHRS once and filter on the unrounded score.",
             "population": f"Public Health Emergency requires PHRS > {self.threshold}.",
@@ -68,6 +76,13 @@ class MetricContract:
             "null_policy": "Prevent division by zero. The paid formulas give no imputation for missing environmental "
                            "values or undefined MSR. Require an explicit policy before imputing them.",
         }
+        if self.phrs_lower_bound:
+            guidance["supported_result"] = (
+                "For a generic list, return only operations with one unambiguous contribution and a provably high "
+                "PHRS lower bound. If a nonnegative casualty or injury count is missing, use its lower endpoint "
+                "only to calculate that bound. Label the score as a lower bound. Keep other missing inputs unknown."
+            )
+        return guidance
 
 
 def _fields(paid):
@@ -83,18 +98,13 @@ def _fields(paid):
     return fields
 
 
-def _has_field(fields, path):
+def _meaning(fields, path):
     value = fields.get(path[:2])
-    if len(path) == 2:
-        return isinstance(value, str) and bool(value.strip())
-    if not isinstance(value, dict):
-        return False
-    value = value.get("fields_meaning")
-    for key in path[2:]:
-        if not isinstance(value, dict) or key not in value:
-            return False
-        value = value[key]
-    return isinstance(value, str) and bool(value.strip())
+    if len(path) > 2:
+        value = value.get("fields_meaning") if isinstance(value, dict) else None
+        for key in path[2:]:
+            value = value.get(key) if isinstance(value, dict) else None
+    return value.strip() if isinstance(value, str) else ""
 
 
 def compile_metric_contract(request, paid, definitions):
@@ -107,12 +117,12 @@ def compile_metric_contract(request, paid, definitions):
         if (re.search(r"average daily volume \(3m\).*?(?:\btimes\b|×|[*]).*?average share price",
                       formula, re.I | re.S)
                 and re.search(r"200-day\s+ma\b", definition, re.I)
-                and all(_has_field(fields, path) for path in (VENUE, VOLUME, PRICE))
+                and all(_meaning(fields, path) for path in (VENUE, VOLUME, PRICE))
                 and _declared_links(fields, (VENUE_LINK,), {})
                 and "unique" in fields[VENUE_LINK[1]].casefold()):
             return MetricContract("venue_advt", ("Average Daily Value Traded (3M)", "paid fund and exchange fields"))
     text = request.casefold()
-    if (_PHRS_REQUEST.search(request) and re.search(r"\b(?:health crisis|public health emergency|phrs)\b", text)
+    if (_PHRS_REQUEST.search(request) and re.search(r"\b(?:health crisis|public health (?:emergency|risk score)|phrs)\b", text)
             and re.search(r"\b(?:high(?: public health)? risk(?: score)?|phrs)\b", text)):
         score = _definition(definitions, "Public Health Risk Score")
         msr = _definition(definitions, "Medical Support Ratio")
@@ -120,14 +130,21 @@ def compile_metric_contract(request, paid, definitions):
         limit = re.search(r"\bphrs\)\s+exceeds\s+(?:a critical threshold of\s+)?(\d+(?:\.\d+)?)\b",
                           emergency or "", re.I)
         if (score and msr and limit
-                and all(_has_field(fields, path) for path in (STAFF, CASUALTIES, INJURIES, DISEASE, *ENVIRONMENT))
+                and all(_meaning(fields, path) for path in (STAFF, CASUALTIES, INJURIES, DISEASE, *ENVIRONMENT))
                 and all(term in score.casefold() for term in ("(1 - msr) * 40", "disease_risk_score * 10",
                     "sanitation_risk * 0.15", "water_quality_risk * 0.15"))
                 and "medical_personnel / (casualties + injured)" in msr.casefold()
                 and _declared_links(fields, HEALTH_LINKS, {})):
+            lower_bound = (
+                bool(_PHRS_OPERATION_LIST.fullmatch(request.strip()))
+                and re.search(r"high\s*=\s*3\s*,\s*medium\s*=\s*2\s*,\s*else\s+1\b", score, re.I) is not None
+                and "number of medical staff" in _meaning(fields, STAFF).casefold()
+                and "number of casualties" in _meaning(fields, CASUALTIES).casefold()
+                and "number of injuries" in _meaning(fields, INJURIES).casefold()
+            )
             return MetricContract("public_health_risk", ("Public Health Risk Score (PHRS)", "Medical Support Ratio (MSR)",
                                                           "Public Health Emergency", "paid event and operation links"),
-                                  limit[1])
+                                  limit[1], lower_bound)
     return None
 
 
@@ -255,7 +272,116 @@ def _venue_review(sql, statement, scope):
         "advt_revision", VERIFIED, "Bound price and volume, enforced input coverage, and projected only the venue."))
 
 
-def _phrs_review(statement, scope):
+def _phrs_operands(expression, scope):
+    queue = [(expression, scope)]
+    seen = set()
+    paths = set()
+    while queue:
+        part, binding = _lineage(*queue.pop())
+        key = (id(part), id(binding))
+        if key in seen:
+            continue
+        seen.add(key)
+        path = _json_path(part, binding)
+        if path is not None:
+            paths.add(path)
+        elif not isinstance(part, exp.Query):
+            queue.extend((child, binding) for child in part.iter_expressions())
+    return paths
+
+
+def _phrs_rewrite_allowed(contract, statement, scopes):
+    if not contract.phrs_lower_bound or contract.threshold is None:
+        return False
+    where = statement.args.get("where")
+    cutoff, _ = _lineage(where.this, scopes[0]) if where else (None, None)
+    if not isinstance(cutoff, exp.GT) or _number(cutoff.right) != _number(exp.Literal.number(contract.threshold)):
+        return False
+    inputs = {STAFF, CASUALTIES, INJURIES, DISEASE, *ENVIRONMENT}
+    if _phrs_operands(cutoff.left, scopes[0]) != inputs:
+        return False
+    order = statement.args.get("order")
+    if order:
+        keys = order.expressions
+        if len(keys) != 1 or not keys[0].args.get("desc"):
+            return False
+        key = keys[0].this
+        ranking = [item for item in statement.selects if isinstance(key, exp.Column)
+                   and not key.table and key.name == item.alias_or_name]
+        if len(ranking) != 1 or _phrs_operands(ranking[0], scopes[0]) != inputs:
+            return False
+    physical = set()
+    supported = {"expressions", "from_", "joins", "group", "where", "order", "with_"}
+    allowed_edges = set(map(frozenset, HEALTH_LINKS))
+    for current in scopes:
+        query = current.expression
+        if (not isinstance(query, exp.Select)
+                or {key for key, value in query.args.items() if value} - supported
+                or (current is not scopes[0] and (query.args.get("where") or query.args.get("order")))):
+            return False
+        for _, source in current.selected_sources.values():
+            if isinstance(source, exp.Table):
+                if source.db not in ("", "public") or source.catalog or source.alias_column_names:
+                    return False
+                physical.add(source.name)
+        for join in query.args.get("joins", ()):
+            on = join.args.get("on")
+            if (join.side or join.kind not in ("", "INNER") or join.method or not isinstance(on, exp.EQ)
+                    or frozenset((_field(on.left, current), _field(on.right, current))) not in allowed_edges):
+                return False
+    # Keep draft filters beyond the documented threshold, unusual projections and out-of-scope
+    # base tables on the original path. This compiler only handles the generic operation list.
+    return (physical in ({"humanresources", "environmentandhealth", "disasterevents"},
+                         {"humanresources", "environmentandhealth", "disasterevents", "operations"})
+            and all(frozenset(edge) in _join_edges(scopes) for edge in HEALTH_LINKS[:2])
+            and any(_field(item, scopes[0]) in {OPERATION, OPERATION_ID} for item in statement.selects))
+
+
+def _phrs_lower_bound_sql(threshold, *, ordered):
+    # The window is evaluated on all contributions before any coverage filter.
+    # Counts of people are nonnegative. Taking zero as their lower endpoint makes MSR as high
+    # as it can be, hence PHRS as low as it can be, for a positive denominator and known staff.
+    sql = f"""WITH contributions AS (
+    SELECT hr.hr_ops_ref AS opsregistry,
+           COUNT(*) OVER (PARTITION BY hr.hr_ops_ref) AS contribution_count,
+           hr.staffing_details #>> '{{staff_counts,medical}}' AS staff_text,
+           de.impact_summary #>> '{{population_impact,casualties}}' AS casualties_text,
+           de.impact_summary #>> '{{population_impact,injured}}' AS injured_text,
+           eh.health_environment_profile #>> '{{health,disease_risk}}' AS disease,
+           eh.health_environment_profile #>> '{{environment,sanitation_coverage}}' AS sanitation_text,
+           eh.health_environment_profile #>> '{{environment,water_quality_index}}' AS water_text
+    FROM humanresources AS hr
+    JOIN disasterevents AS de ON hr.hrdistref = de.distregistry
+    JOIN environmentandhealth AS eh ON eh.env_dist_ref = de.distregistry
+), components AS (
+    SELECT opsregistry,
+           CASE WHEN staff_text ~ '^[0-9]+([.][0-9]+)?$' THEN staff_text::numeric END AS staff,
+           CASE WHEN casualties_text IS NULL THEN 0
+                WHEN casualties_text ~ '^[0-9]+([.][0-9]+)?$' THEN casualties_text::numeric END AS casualties_lower,
+           CASE WHEN injured_text IS NULL THEN 0
+                WHEN injured_text ~ '^[0-9]+([.][0-9]+)?$' THEN injured_text::numeric END AS injured_lower,
+           CASE disease WHEN 'High' THEN 3 WHEN 'Medium' THEN 2
+                ELSE CASE WHEN disease IS NOT NULL AND disease <> '' THEN 1 END END AS disease_risk,
+           CASE WHEN sanitation_text ~ '^[0-9]+([.][0-9]+)?$' THEN sanitation_text::numeric END AS sanitation,
+           CASE WHEN water_text ~ '^[0-9]+([.][0-9]+)?( WQI)?$'
+                THEN REPLACE(water_text, ' WQI', '')::numeric END AS water
+    FROM contributions
+    WHERE opsregistry IS NOT NULL AND contribution_count = 1
+), scored AS (
+    SELECT opsregistry,
+           (1 - staff / NULLIF(casualties_lower + injured_lower, 0)) * 40
+             + disease_risk * 10 + (100 - sanitation) * 0.15 + (100 - water) * 0.15 AS risk_lower
+    FROM components
+)
+SELECT opsregistry, ROUND(risk_lower, 2) AS public_health_risk_score_lower_bound
+FROM scored
+WHERE risk_lower > {threshold}"""
+    if ordered:
+        sql += "\nORDER BY public_health_risk_score_lower_bound DESC"
+    return sql
+
+
+def _phrs_review(sql, statement, scope, contract):
     scopes = _live_scopes(scope)
     edges = _join_edges(scopes)
     event_path = all(frozenset(edge) in edges for edge in HEALTH_LINKS[:2])
@@ -279,7 +405,7 @@ def _phrs_review(statement, scope):
                         and {CASUALTIES, INJURIES} <= {_json_path(part, source) for part in denominator.this.walk()}):
                     protected_denominator = True
     projection = any(_field(item, scope) in {OPERATION, OPERATION_ID} for item in statement.selects)
-    return (
+    checks = (
         ZeroShotCheck("phrs_event_links", VERIFIED if event_path else UNKNOWN, "Link staffing and health by disaster."),
         ZeroShotCheck("phrs_grain", UNKNOWN, "Staffing is summed before scoring; equivalence is unproven."
                       if preaggregated else "Paid links alone do not prove one contribution per operation and disaster."),
@@ -291,17 +417,22 @@ def _phrs_review(statement, scope):
         ZeroShotCheck("phrs_projection_shape", VERIFIED if projection and len(statement.selects) == 2 else UNKNOWN,
                       "Check for the operation identifier and one other output; shape does not establish the formula."),
     )
+    if not _phrs_rewrite_allowed(contract, statement, scopes):
+        return sql, checks
+    return _phrs_lower_bound_sql(contract.threshold, ordered=bool(statement.args.get("order"))), (*checks, ZeroShotCheck(
+        "phrs_lower_bound_revision", VERIFIED,
+        "Emit only uniquely supported operations above the lower-bound threshold; other missing inputs stay unknown."))
 
 
 def review_metric_submission(contract, sql):
-    """Repair only a bounded ADVT draft. Report unresolved PHRS assumptions without guessing."""
+    """Repair a bounded metric draft or record which obligations remain unproved."""
     try:
         statement = _parsed_select(sql)
         scope = build_scope(statement) if isinstance(statement, exp.Select) else None
         if scope is not None:
             if contract.kind == "venue_advt":
                 return _venue_review(sql, statement, scope)
-            return sql, _phrs_review(statement, scope)
+            return _phrs_review(sql, statement, scope, contract)
     except (SqlglotError, ValueError, RecursionError):
         pass
     return sql, (ZeroShotCheck("metric_scope", UNKNOWN, "The AST shape does not establish a metric binding."),)
