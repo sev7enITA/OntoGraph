@@ -5,7 +5,7 @@ import json
 import unittest
 
 from examples.sql_benchmark.bird_contract_agent import run_recovery_contract
-from examples.sql_benchmark.bird_plan_sql import PlanError, build_plan_catalog, compile_plan
+from examples.sql_benchmark.bird_plan_sql import PlanError, build_plan_catalog, compile_plan, planner_evidence, planner_response_schema
 from ontograph.model import digest
 
 
@@ -49,6 +49,16 @@ def total_plan(field="deliveries.metrics/FuelRate"):
 class PlanCompilerTests(unittest.TestCase):
     def setUp(self):
         self.catalog = build_plan_catalog(SCHEMA, PAID)
+
+    def test_response_grammar_is_projected_from_episode_evidence(self):
+        evidence = planner_evidence(REQUEST, self.catalog, DEFINITIONS)
+        response = planner_response_schema(evidence=evidence)
+        ready = response["properties"]["value"]["anyOf"][0]
+        self.assertIn("deliveries", ready["properties"]["from"]["enum"])
+        self.assertEqual(ready["properties"]["sources"]["items"]["enum"], ["Fuel Use"])
+        fields = response["$defs"]["expression"]["anyOf"][0]["enum"]
+        self.assertIn("deliveries.metrics/FuelRate", fields)
+        self.assertNotIn("deliveries.metrics/fuelrate", fields)
 
     def test_computes_a_new_plan_over_the_declared_join(self):
         sql = compile_plan(total_plan(), self.catalog, REQUEST, DEFINITIONS)

@@ -37,9 +37,17 @@ PLAN_SYSTEM = (
 )
 
 
-def planner_response_schema(allowed_actions=("SUBMIT",)):
-    """Constrain nested plan structure where the selected model supports JSON schemas."""
+def planner_response_schema(allowed_actions=("SUBMIT",), evidence=None):
+    """Constrain model symbols using the current episode's projected catalog."""
     text = {"type": "string"}
+    fields = [entry[0] for entry in evidence["fields"]] if evidence else []
+    tables = sorted({field.split(".", 1)[0] for field in fields} | {
+        endpoint.split(".", 1)[0] for edge in (evidence or {}).get("joins", ()) for endpoint in edge[:2]
+    })
+    sources = [entry[0] for entry in evidence["definitions"]] if evidence else []
+    field_name = {"type": "string", "enum": fields} if fields else text
+    table_name = {"type": "string", "enum": tables} if tables else text
+    formula_name = {"type": "string", "enum": sources} if sources else text
     expression = {"$ref": "#/$defs/expression"}
     def array(items):
         return {"type": "array", "items": items}
@@ -50,17 +58,22 @@ def planner_response_schema(allowed_actions=("SUBMIT",)):
                   "required": ["name", "expr"], "additionalProperties": False}
     ready = {
         "type": "object", "additionalProperties": False, "required": ["from", "project"],
-        "properties": {"from": text, "joins": array(text), "project": array(projection),
+        "properties": {"from": table_name, "joins": array(table_name), "project": array(projection),
                        "group": array(expression), "order": array(order), "complete": array(expression),
-                       "where": array(array({"anyOf": [expression, {"type": "number"}]})),
-                       "sources": array(text), "limit": {"type": "integer"}},
+                       "where": array({"type": "array", "minItems": 3, "maxItems": 3, "prefixItems": [
+                           {"type": "string", "enum": list(_COMPARE)}, expression,
+                           {"anyOf": [text, {"type": "number"}]},
+                       ]}),
+                       "sources": array(formula_name), "limit": {"type": "integer"}},
     }
     unresolved = {"type": "object", "properties": {"unresolved": text},
                   "required": ["unresolved"], "additionalProperties": False}
     return {
         "type": "object",
-        "$defs": {"expression": {"anyOf": [text, {"type": "array", "items": expression,
-                                                  "minItems": 2, "maxItems": 3}]}},
+        "$defs": {"expression": {"anyOf": [field_name, {
+            "type": "array", "minItems": 2, "maxItems": 3,
+            "prefixItems": [{"type": "string", "enum": ["number", *_AGGREGATE, *_ARITHMETIC]}, expression, expression],
+        }]}},
         "properties": {
             "action": {"type": "string", "enum": list(allowed_actions)},
             "value": {"anyOf": [ready, unresolved] + ([text] if "ASK" in allowed_actions else [])},
