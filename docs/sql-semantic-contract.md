@@ -82,6 +82,10 @@ The `p1_plan_first=True` research profile builds each Phase 1 query from a fresh
 
 Templates, task IDs and archived SQL supply no first-submission SQL in this profile. A malformed plan receives a bounded retry. An unresolved first plan can end without a submission. After a rejection the actor can clarify within the existing budget and submit a new plan. The path skips automatic SQL rewrites, query probes and the native first-submission attestor in Phase 1. Audits identify the profile and record plan and compiled SQL digests. The profile is separate from case-specific research and frozen benchmark scoring.
 
+The deterministic variant uses `p1_plan_first=True, p1_deterministic_plan=True`. A bounded English analytical grammar binds the requested measure, population, result grain, outputs and coverage to the current catalog. It supports explicit aggregation, ranked groups, a documented two-input product, shared-cohort averages and explicit numeric bands. A filter literal needs a request span and must agree with the documented domain when one is available. The resolver records unresolved clauses and checks the resulting contribution graph before dispatch. Phase 1 uses no model completion in this variant. The first dispatch can be withheld when an obligation is open. The dedicated audit records the resolution separately from SQL compilation.
+
+Offline contrastive checks can run independently compiled interpretations on an approved read-only snapshot. A different result disproves equivalence on that snapshot. An identical result certifies only the alternatives checked on that snapshot. Those checks do not run inside the controller.
+
 ### Tabular PostgreSQL evidence
 
 The recovery runner can also take a `p1_tabular_attestor` bound to the task and catalog release. The governed caller declares projected names and PostgreSQL types, result key positions, any required order and, for an eligible `SUM` or `COUNT`, the source entity key. It supplies approved base relations and a time-bounded read-only PostgreSQL snapshot. The adapter checks output metadata, requested ordering and duplicate output keys. For a supported grouped inner join, it compares the result with an `EXISTS` rewrite using both directions of `EXCEPT ALL`. The rewrite keeps the original join and filter conditions and contributes the left entity once. The runner dispatches the rewrite only when the comparison finds a difference. Equal results, unsupported shapes, binding mismatches and read failures preserve the original.
@@ -153,6 +157,8 @@ Offline replay of archived runs, no model or benchmark call: guard off, shadow a
 #### 动态查询计划
 
 `p1_plan_first=True` 研究模式为每次请求构建新的关系查询计划。模型选择字段、总体、粒度和投影，适配器使用当前已授权的模式与字段含义生成只读 SQL。适配器检查键保持连接、字段路径、分组和筛选常量的证据。已有查询、任务编号与预编译模板不参与生成。首次计划缺少必要语义时可以结束而不提交。此模式与冻结的基准配置及专用指标实验分开。
+
+启用 `p1_deterministic_plan=True` 后，控制器使用有限的英语分析语法确定度量、总体、粒度和覆盖规则。它按照当前数据字典绑定字段、校验显式筛选值，并记录无法解析的条件。该模式在第一阶段无需模型生成。离线对照只证明所检查的解释在特定快照上的结果是否相同。
 
 #### PostgreSQL 表格结果证据
 

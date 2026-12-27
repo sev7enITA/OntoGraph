@@ -278,6 +278,7 @@ _ARITHMETIC_EVIDENCE = {
 _NUMERIC = re.compile(r"^(?:SMALLINT|BIGINT|INT(?:EGER)?|DECIMAL|NUMERIC|REAL|DOUBLE|FLOAT)(?:[ (]|$)", re.I)
 _OUTPUT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,62}$")
 _NUMBER_TEXT = r"^[+-]?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+)$"
+_MINUTE_TEXT = r"^[[:space:]]*([0-9]+(?:[.][0-9]+)?)(?:[[:space:]]+(?:minutes?|mins?)(?:[[:space:]]+[[:alpha:]]+){0,3})?[[:space:]]*$"
 
 
 def _present(value, text):
@@ -305,11 +306,32 @@ def _expression(value, catalog, active, authority, *, depth=0):
             operation = exp.JSONExtractScalar if i == len(field.path) - 1 else exp.JSONExtract
             expression = operation(this=expression, expression=exp.Literal.string(key), only_json_types=True)
         return expression, bool(_NUMERIC.search(field.kind))
+    if isinstance(value, list) and len(value) == 7 and value[0] == "band":
+        argument, low, first, middle, second, high = value[1:]
+        if not all(isinstance(item, str) and _present(item, authority) for item in (low, first, middle, second, high)):
+            raise PlanError("Classification thresholds and labels require a source")
+        if not all(re.fullmatch(r"[0-9]+(?:[.][0-9]+)?", edge) for edge in (first, second)):
+            raise PlanError("Invalid classification boundary")
+        if not float(first) < float(second):
+            raise PlanError("Classification boundaries are not strictly increasing")
+        operand, numeric = _expression(argument, catalog, active, authority, depth=depth+1)
+        if not numeric:
+            raise PlanError("Classification needs a numeric measure")
+        return exp.Case(ifs=[
+            exp.If(this=exp.Is(this=operand.copy(), expression=exp.Null()), true=exp.Null()),
+            exp.If(this=exp.LT(this=operand.copy(), expression=exp.Literal.number(first)), true=exp.Literal.string(low)),
+            exp.If(this=exp.LT(this=operand, expression=exp.Literal.number(second)), true=exp.Literal.string(middle)),
+        ], default=exp.Literal.string(high)), False
     if not isinstance(value, list) or len(value) not in (2, 3) or not isinstance(value[0], str):
         raise PlanError("Invalid expression")
     operation, *operands = value
     compiled = [_expression(arg, catalog, active, authority, depth=depth+1) for arg in operands]
     left, numeric = compiled[0]
+    if operation == "minutes" and len(compiled) == 1 and isinstance(operands[0], str):
+        if not re.search(r"\btime in minutes\b|\bduration in minutes\b", catalog.fields[operands[0]].meaning, re.I):
+            raise PlanError("Duration unit needs paid evidence")
+        parsed = exp.Substring(this=exp.cast(left, "text"), start=exp.Literal.string(_MINUTE_TEXT))
+        return exp.cast(parsed, "numeric"), True
     if operation == "number" and len(compiled) == 1:
         if numeric:
             return left, True
@@ -351,6 +373,9 @@ def _contribution_graph(plan, catalog):
     relations = {relation for relation, _ in bound}
     aggregate_roots = {relation for relation, aggregate in bound if aggregate}
     roots = aggregate_roots or relations
+    population_roots = {relation for value in predicates for relation, _ in _bound_relations(value, catalog)}
+    if len(roots) > 1 and len(population_roots) == 1:
+        roots = population_roots
     root = next(iter(roots)) if len(roots) == 1 else plan.get("from")
     if not isinstance(root, str) or root not in roots:
         raise PlanError("No unique contributing table from the bound fields")
