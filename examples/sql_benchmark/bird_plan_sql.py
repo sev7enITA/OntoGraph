@@ -116,6 +116,11 @@ def plan_action(raw):
 class PlanError(ValueError):
     """The plan cannot be compiled from the available evidence."""
 
+    def __init__(self, message, *, code="plan_compile_error", path=None):
+        super().__init__(message)
+        self.code = code
+        self.path = path
+
 
 class PlanJoinError(PlanError):
     """A malformed bridge hint with a precise location in the recovery plan."""
@@ -436,7 +441,7 @@ def _expression(value, catalog, active, authority, *, depth=0, recovery=False):
             left = exp.cast(left, "numeric")
             right = exp.Nullif(this=right, expression=exp.Literal.number(0))
         return _ARITHMETIC[operation](this=left, expression=right), True
-    raise PlanError(f"Unsupported operation or nonnumeric input: {operation[:100]}")
+    raise PlanError(f"Unsupported operation or nonnumeric input: {operation[:100]}", code="operator_type_mismatch")
 
 
 def _bound_relations(value, catalog, *, in_aggregate=False, depth=0):
@@ -550,14 +555,18 @@ def compile_plan(plan, catalog, request, definitions, *, clarifications=(), reco
 
     projections = []
     aliases = set()
-    for item in _list(plan, "project", 16):
+    for index, item in enumerate(_list(plan, "project", 16)):
         if not isinstance(item, dict) or set(item) != {"name", "expr"}:
             raise PlanError("Each output requires a name and expression")
         name = item["name"]
         if not isinstance(name, str) or not _OUTPUT.fullmatch(name) or name in aliases:
             raise PlanError("Invalid or duplicate output name")
         aliases.add(name)
-        projections.append(exp.Alias(this=expression(item["expr"]), alias=_identifier(name)))
+        try:
+            value = expression(item["expr"])
+        except PlanError as error:
+            raise PlanError(str(error), code=error.code, path=f"/project/{index}/expr") from error
+        projections.append(exp.Alias(this=value, alias=_identifier(name)))
     if not projections:
         raise PlanError("No outputs")
     groups = [expression(item) for item in _list(plan, "group", 8)]
@@ -566,17 +575,18 @@ def compile_plan(plan, catalog, request, definitions, *, clarifications=(), reco
         if not isinstance(item, dict) or set(item) != {"expr", "desc"} or type(item["desc"]) is not bool:
             raise PlanError("Invalid order specification")
         orders.append(exp.Ordered(this=expression(item["expr"]), desc=item["desc"], nulls_first=False))
-    result_expressions = [item.this for item in (*projections, *orders)]
-    if groups or any(item.find(exp.AggFunc) for item in result_expressions):
-        for item in result_expressions:
+    result_expressions = [(f"/{slot}/{index}/expr", item.this) for slot, items in (
+        ("project", projections), ("order", orders)) for index, item in enumerate(items)]
+    if groups or any(item.find(exp.AggFunc) for _, item in result_expressions):
+        for path, item in result_expressions:
             if item in groups:
                 continue
             if any(not column.find_ancestor(exp.AggFunc) for column in item.find_all(exp.Column)):
-                raise PlanError("An output or order expression escapes the grouping grain")
+                raise PlanError("An output or order expression escapes the grouping grain", code="grain_mismatch", path=path)
     if any(group.find(exp.AggFunc) for group in groups):
         raise PlanError("Group expressions cannot aggregate")
 
-    def predicate(item, resolve):
+    def predicate(item, resolve, path=None):
         if (recovery and isinstance(item, list) and len(item) == 3 and item[0] == "in_ci"):
             _, field, values = item
             if (not isinstance(field, str) or not isinstance(values, list) or not 1 <= len(values) <= 20
@@ -593,12 +603,13 @@ def compile_plan(plan, catalog, request, definitions, *, clarifications=(), reco
         op, field, value = item
         # A proposed literal must be in the request or clarification, even when it exists in the database.
         if (type(value) is float and not isfinite(value)) or not _present(value, supplied):
-            raise PlanError(f"Unresolved population cutoff for {str(field)[:100]}: {str(value)[:80]!r} has no request source")
+            raise PlanError(f"Unresolved population cutoff for {str(field)[:100]}: {str(value)[:80]!r} has no request source",
+                            code="unbound_literal", path=path)
         left = resolve(field)
         right = exp.Literal.string(value) if isinstance(value, str) else exp.Literal.number(value)
         return _COMPARE[op](this=left, expression=right)
 
-    predicates = [predicate(item, expression) for item in _list(plan, "where", 12)]
+    predicates = [predicate(item, expression, f"/where/{index}/2") for index, item in enumerate(_list(plan, "where", 12))]
     for item in _list(plan, "complete", 12):
         predicates.append(exp.Not(this=exp.Is(this=expression(item), expression=exp.Null())))
     if any(predicate.find(exp.AggFunc) for predicate in predicates):
@@ -629,6 +640,6 @@ def compile_plan(plan, catalog, request, definitions, *, clarifications=(), reco
     if limit is not None:
         singular = limit == 1 and orders and re.search(r"\b(?:which|highest|lowest|most|least|top one)\b", supplied, re.I)
         if type(limit) is not int or not 1 <= limit <= 10000 or not (singular or _present(limit, supplied)):
-            raise PlanError("Limit has no request source")
+            raise PlanError("Limit has no request source", code="unbound_limit", path="/limit")
         statement = statement.limit(limit)
     return statement.sql(dialect="postgres")

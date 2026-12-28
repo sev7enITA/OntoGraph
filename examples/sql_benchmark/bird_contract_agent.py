@@ -328,6 +328,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         raise ValueError("The plan fallback requires the deterministic resolver")
     if p1_intent_profile is not None:
         from .bird_intent import INTENT_PROFILES, INTENT_SYSTEM, decide_intent, scoped_catalog
+        from .bird_intent_contract import request_obligations
         from .bird_intent_language import ground_language
 
         if p1_intent_profile not in INTENT_PROFILES or not (p1_zero_shot and p1_plan_fallback):
@@ -411,6 +412,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             intent_catalog = scoped_catalog(build_plan_catalog(schema, paid), record["physical_columns"])
             intent_language = ground_language(state["user_query"], intent_catalog, record["glossary"])
             intent_hints = intent_language.prompt_hints()
+            intent_obligations = request_obligations(state["user_query"], intent_catalog, record["glossary"])
     if p1_zero_shot:
         from .bird_zero_shot import (
             ZERO_SHOT_BINDING_RULE, ZERO_SHOT_FIELD_REVIEW, ZERO_SHOT_SYSTEM, anchored_bindings,
@@ -721,6 +723,8 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             if intent_first:
                 # All typed arms receive the very same proposal prompt. Their contrast runs locally.
                 system += INTENT_SYSTEM
+                if semantic_contract := intent_obligations.prompt():
+                    prompt["request_obligations"] = semantic_contract
                 if intent_hints:
                     prompt["request_field_bindings"] = intent_hints
                     system += " Match multilingual request phrases to the supplied fields; keep literals verbatim."
@@ -945,8 +949,8 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             })
         if intent_first:
             outcome = decide_intent(p1_intent_profile, text, question, intent_catalog, definitions, zero_shot_columns,
-                                    language=intent_language)
-            state["p1_intent"] = {**outcome.audit, "response_sha256": digest(raw)}
+                                    language=intent_language, obligations=intent_obligations)
+            state["p1_intent"] = {**outcome.audit, "proposal": text, "response_sha256": digest(raw)}
             if outcome.sql is None:
                 break
             text = outcome.sql

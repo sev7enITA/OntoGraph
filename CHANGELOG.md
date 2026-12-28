@@ -1,5 +1,14 @@
 # OnToGraPh changelog
 
+## 1.0.0rc8 · Evidence-bound first-SQL repair
+
+- Derive supported grain, category and non-NULL obligations from the request and its authorized metadata. Check them against the first typed proposal before dispatch.
+- Remove redundant scalar limits and normalize quoted category codes when the source confirms the literal. Keep explicit ranked limits and leave unresolved cases open.
+- Evaluate competing interpretations per field. Record the original typed proposal, the applied revisions and the stage and path of a compiler rejection.
+- Preregister an independently authored, sealed multilingual holdout and separate false abstentions from justified ambiguity handling.
+
+[Candidate workflow and frozen gate](docs/releases/1.0.0rc8/README.md)
+
 ## 1.0.0rc7 · Multilingual first-SQL disambiguation
 
 - Match Italian, English and French request phrases to authorized catalog roles and pinned glossary aliases. Keep the original text, offsets and concept evidence for audit.

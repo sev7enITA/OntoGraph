@@ -2,6 +2,14 @@
 
 [简体中文](README.zh-Hans.md)
 
+## Candidate implementation
+
+The RC8 benchmark adapter uses `p1_intent_profile="contrastive"` with the typed plan-first and zero-shot options. Within the first call envelope it extracts narrow request obligations from authorized field labels and glossary aliases. It forwards clear grouping, documented category and presence constraints to the planner, then reconciles the returned proposal against the same evidence. It removes an inoperative scalar cap, retains explicit top limits, and canonicalizes SQL-quoted category tokens where their exact stored value is documented and requested. The planner and compiler continue to enforce the existing read-only and key-preserving join rules.
+
+The final guard resolves rival evidence per binding. `ignore NULL` modifies coverage. It does not erase the named measure. The adapter keeps the original proposal, records auditable edit codes and source spans, and distinguishes invalid action, compile rejection, contract mismatch and disambiguation. The first dispatch remains a single compiled query.
+
+A local development check reused the exact archived RC7 proposals. The compiled RC8 results matched the references on all 23 previously rejected proposals and on all eight prior RC7 first-SQL passes tested. Those exposed fixtures establish coverage of the proposed repairs. The sealed cohort measures performance on unseen inputs.
+
 ## Independent holdout
 
 An independent author creates the questions and schemas without receiving the RC6 or RC7 development fixtures, prompts, outcomes or gold SQL. The author and the evaluator who holds the seal are distinct from the people developing RC8. The custodian checks provenance against the team's development and pilot inventory. Translations, paraphrases and renamings of previously used cases or database families are ineligible. The novelty claim concerns the project's recorded exposure and does not attest to a model's training corpus.
@@ -27,7 +35,7 @@ The 47/54 gate is the smallest integer threshold on this sample that reaches the
 
 ## Evaluation handoff
 
-Current state is **HOLD** pending independent authorship, custody and the sealed holdout. The gate is fixed before scoring. The assessor exports one row per intent and language with `intent`, `family`, `language`, `kind` and `outcomes` keyed by `0.3.0`, `RC7` and `RC8`. The packet carries each family's `schema_sha256` and a `provenance` object with author, custodian, developers, seal digest, RC8 commit and attestation of independent review and blind freeze. These attestations come from the custodian. The scorer validates their presence and the case structure.
+Execution requires the custodian's independent seal receipt and the exact candidate commit. The gate is fixed before scoring. The assessor exports one row per intent and language with `intent`, `family`, `language`, `kind` and `outcomes` keyed by `0.3.0`, `RC7` and `RC8`. The packet carries each family's `schema_sha256` and a `provenance` object with author, custodian, developers, seal digest, RC8 commit and attestation of independent review and blind freeze. These attestations come from the custodian. The scorer validates their presence and the case structure.
 
 ```sh
 python tools/score_rc8_holdout.py adjudications.json

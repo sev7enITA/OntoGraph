@@ -28,11 +28,14 @@ _ROLES = (
                         "date de mise à jour")),
     ("revenue", "gross", ("gross revenue", "ricavi lordi", "chiffre d’affaires brut", "revenus bruts")),
     ("revenue", "net", ("net revenue", "ricavi netti", "chiffre d’affaires net", "revenus nets")),
+    ("duration", "worked", ("actual minutes", "elapsed working time", "minuti effettivi", "minutes effectives")),
+    ("duration", "billed", ("billable minutes", "billed minutes", "minuti fatturabili", "minutes facturables")),
 )
 _AXES = {
     "region": ("region", "regions", "regione", "regioni", "région", "régions"),
     "date": ("date", "dates", "data"),
     "revenue": ("revenue", "ricavi", "revenus", "chiffre d’affaires"),
+    "duration": ("minutes", "minuti"),
 }
 _WORD = re.compile(r"[^\W_]+(?:[\u0300-\u036f][^\W_]*)*")
 _QUOTED = re.compile(r'''(?<!\w)'(?:[^'\n]|'')*'(?!\w)|"[^"\n]*"|«[^»\n]*»|“[^”\n]*”|‘[^’\n]*’''')
@@ -51,8 +54,8 @@ _DATE_OPERATORS = tuple((op, re.compile(pattern, re.I)) for op, pattern in (
 ))
 _ITALIAN = frozenset("calcola ciascun consegna creazione fatturazione mostra ogni per regione residenza restituisci spedizione".split())
 _PHRASE_SEPARATOR = re.compile(r"[\s_'’\-]+\Z")
-_NON_EXCLUSIVE = frozenset({("not", "null"), ("non", "null"), ("non", "nullo"), ("non", "nulla"),
-                            ("non", "nul"), ("non", "nulle"), ("non", "nuls"), ("non", "nulles")})
+_NULL_WORDS = frozenset({"null", "nullo", "nulla", "nul", "nulle", "nuls", "nulles"})
+_COVERAGE_PREFIXES = frozenset({"not", "non", "ignore", "ignora", "ignorez", "excluding", "escludi", "sans"})
 _CONTRAST = frozenset((word,) for word in "avoid except excluding ignore instead neither not rather without versus vs "
                       "non senza tranne eccetto escludi escludendo invece anziché pas sans sauf hors plutôt".split())
 _CONTRAST |= frozenset({("au", "lieu"), ("a", "l", "exclusion"), ("al", "posto"), ("plutot",)})
@@ -175,6 +178,12 @@ def _partial_numbers(request):
                      if re.search(r"(?<![\w.+-])" + re.escape(part) + r"(?!\w|\.\d)", standalone) is None)
 
 
+def _coverage_modifier(words, index):
+    tail = words[index + 1:index + 4]
+    tail = tuple(word for word in tail if word not in ("i", "il", "le", "les", "the", "valori", "values", "valeurs"))
+    return words[index] in _COVERAGE_PREFIXES and bool(tail) and tail[0] in _NULL_WORDS
+
+
 def ground_language(request, catalog, glossary=None):
     """Use phrase evidence across languages, with no request translation or locale inference."""
     entries = defaultdict(dict)
@@ -193,7 +202,7 @@ def ground_language(request, catalog, glossary=None):
     tokens, blocked, quotes = _request_tokens(request)
     plain = tuple(token[0] for token in tokens)
     contrast = any(plain[start:start + size] in _CONTRAST
-                   and plain[start:start + 2] not in _NON_EXCLUSIVE and start not in blocked
+                   and not _coverage_modifier(plain, start) and start not in blocked
                    for start in range(len(plain)) for size in (1, 2, 3))
     spans = {}
     for form, span in _matches(request, tokens, blocked, set(entries) | set(generic_lookup)):

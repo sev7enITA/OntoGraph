@@ -1,0 +1,104 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
+
+import unittest
+
+from examples.sql_benchmark.bird_intent import decide_intent
+from examples.sql_benchmark.bird_intent_contract import request_obligations
+from examples.sql_benchmark.bird_intent_language import ground_language
+from examples.sql_benchmark.bird_plan_sql import build_plan_catalog
+from examples.sql_benchmark.bird_zero_shot import paid_columns
+
+
+DDL = """CREATE TABLE desk_log (
+    id INT PRIMARY KEY,
+    station TEXT,
+    intake_site TEXT,
+    completion_site TEXT,
+    status TEXT,
+    refund_amount INT,
+    actual_minutes INT,
+    billable_minutes INT
+);"""
+PAID = {"test|desk_log|status": "Exact values CLEARED for cleared and QUEUED for queued.",
+        "test|desk_log|refund_amount": "Recorded refund amount. NULL means no recorded amount."}
+GLOSSARY = {"release": "test", "terms": [
+    {"id": "completion_site", "term": "Completion site", "aliases": ["site de clôture"],
+     "columns": ["desk_log.completion_site"]},
+    {"id": "intake_site", "term": "Intake site", "aliases": ["site de réception"],
+     "columns": ["desk_log.intake_site"]},
+]}
+
+
+class FirstSQLContractTests(unittest.TestCase):
+    def setUp(self):
+        self.catalog = build_plan_catalog(DDL, PAID)
+        self.columns = paid_columns(PAID, DDL)
+
+    def decision(self, question, plan):
+        return decide_intent("contrastive", plan, question, self.catalog, [], self.columns,
+                             language=ground_language(question, self.catalog, GLOSSARY),
+                             obligations=request_obligations(question, self.catalog, GLOSSARY))
+
+    def test_scoped_literal_and_scalar_limit_preserve_a_true_countable_set(self):
+        question = "Return the average billable minutes of CLEARED jobs. Keep recorded zero values and ignore NULL."
+        plan = {"project": [{"name": "average", "expr": ["avg", "desk_log.billable_minutes"]}],
+                "where": [["eq", "desk_log.status", "'CLEARED'"]], "limit": 1}
+        outcome = self.decision(question, plan)
+        self.assertIn('AVG("desk_log"."billable_minutes")', outcome.sql)
+        self.assertIn(" = 'CLEARED'", outcome.sql)
+        self.assertNotIn("LIMIT", outcome.sql)
+        self.assertEqual({"literal_delimiters", "scalar_limit_redundant"},
+                         {item["code"] for item in outcome.audit["plan_revisions"]})
+        self.assertEqual("'CLEARED'", plan["where"][0][2])
+
+    def test_repair_a_clear_count_and_non_null_filter(self):
+        question = "Return the number of CLEARED jobs with a non-NULL refund amount."
+        plan = {"project": [{"name": "status", "expr": "desk_log.status"},
+                            {"name": "number", "expr": ["sum", "desk_log.refund_amount"]}],
+                "where": [["eq", "desk_log.refund_amount", 0]], "group": ["desk_log.status"], "limit": 1}
+        outcome = self.decision(question, plan)
+        self.assertIn('COUNT("desk_log"."refund_amount")', outcome.sql)
+        self.assertIn('NOT "desk_log"."refund_amount" IS NULL', outcome.sql)
+        self.assertIn(" = 'CLEARED'", outcome.sql)
+        self.assertNotIn("GROUP BY", outcome.sql)
+        self.assertNotIn(" = 0", outcome.sql)
+
+    def test_evidenced_group_and_category_keep_explicit_ranked_cap(self):
+        question = "For each station, return station and total actual minutes of CLEARED jobs. Order by total minutes descending and keep the top 1."
+        plan = {"project": [{"name": "station", "expr": "desk_log.station"},
+                            {"name": "minutes", "expr": ["sum", "desk_log.actual_minutes"]}],
+                "order": [{"expr": ["sum", "desk_log.actual_minutes"], "desc": True}], "limit": 1}
+        outcome = self.decision(question, plan)
+        self.assertIn('GROUP BY "desk_log"."station"', outcome.sql)
+        self.assertIn(" = 'CLEARED'", outcome.sql)
+        self.assertIn("LIMIT 1", outcome.sql)
+
+    def test_two_different_binding_axes_do_not_veto_explicit_roles(self):
+        question = "Pour les interventions CLEARED, donnez le site de clôture et le total des minutes effectives par site de clôture."
+        plan = {"project": [{"name": "site", "expr": "desk_log.completion_site"},
+                            {"name": "minutes", "expr": ["sum", "desk_log.actual_minutes"]}],
+                "group": ["desk_log.completion_site"], "order": [{"expr": "desk_log.intake_site", "desc": True}]}
+        outcome = self.decision(question, plan)
+        self.assertIn('SUM("desk_log"."actual_minutes")', outcome.sql)
+        self.assertIn('GROUP BY "desk_log"."completion_site"', outcome.sql)
+        self.assertIn(" = 'CLEARED'", outcome.sql)
+        self.assertNotIn("ORDER BY", outcome.sql)
+        self.assertEqual({"desk_log.actual_minutes", "desk_log.completion_site"}, set(outcome.audit["confirmed_bindings"]))
+
+    def test_generic_minutes_still_has_material_ambiguity(self):
+        outcome = self.decision("Return the total minutes of CLEARED jobs.", {
+            "project": [{"name": "minutes", "expr": ["sum", "desk_log.actual_minutes"]}]})
+        self.assertIsNone(outcome.sql)
+        self.assertEqual("material_binding_ambiguous", outcome.audit["contrast"])
+        self.assertEqual("disambiguation", outcome.audit["stage"])
+
+    def test_negated_category_is_not_inferred_and_rejection_has_path(self):
+        request = "Return station and average actual minutes for jobs that are not CLEARED."
+        self.assertFalse(request_obligations(request, self.catalog, GLOSSARY).categories)
+        outcome = self.decision(request, {"project": [{"name": "station", "expr": "desk_log.station"},
+                                                      {"name": "minutes", "expr": ["avg", "desk_log.actual_minutes"]}]})
+        self.assertIsNone(outcome.sql)
+        self.assertEqual("compile", outcome.audit["stage"])
+        self.assertEqual("grain_mismatch", outcome.audit["error_code"])
+        self.assertEqual("/project/0/expr", outcome.audit["error_path"])
