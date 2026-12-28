@@ -1,10 +1,12 @@
 <!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+     SPDX-License-Identifier: MIT -->
 <html lang="zh-Hans">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>开发者发布 | OnToGraPh</title>
-  <meta name="description" content="1.0.0rc3 提供类型化首次 SQL 计划、处理未决请求的结构化生成及可审计的本地预测缓冲区。">
+  <meta name="description" content="OnToGraPh 1.0.0rc4 — 基于证据追踪的 P1 恢复，提供拒绝后义务账本、定向澄清或单次保留规范化探针、受保护重试及独立有界 JOIN 语法修复。">
   <link rel="canonical" href="https://openontograph.org/zh/dev/">
   <link rel="alternate" hreflang="en" href="https://openontograph.org/dev/">
   <link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/dev/">
@@ -21,8 +23,12 @@
   <a href="/dev/" lang="en">English</a> <a href="/zh/dev/" lang="zh-Hans">简体中文</a>
 </nav>
 
-<header><p>OnToGraPh 1.0.0rc3</p><h1>开发者发布</h1><p>1.0.0rc3 提供类型化首次 SQL 计划、处理未决请求的结构化生成及可审计的本地预测缓冲区。</p></header>
-<section class="release-evidence"><p>晋级目标为 410 条中至少 350 条严格首次 SQL 正确，且配对比较无通过损失。完整基准结果与 Raw DB 资格待确认。</p>
+<header><p>OnToGraPh 1.0.0rc4 · 2026 年 12 月 28 日</p><h1>开发者发布</h1><p>OnToGraPh 1.0.0rc4 — 基于证据追踪的 P1 恢复，提供拒绝后类型化证据义务账本、定向澄清或单次保留的地理／文本规范化探针、受保护重试编译以及独立的有界 <code>JOIN</code> 语法修复。</p></header>
+<section class="release-evidence" id="rc4"><p>RC4 为待评测候选版本，尚无 RC4 完整评测结果，无 RC4 的 BIRD 官方提交或榜单排名，RC4 的 Raw DB 资格仍未确定。离线门控验证了 410/410 归档首次 SQL 回放不变（保留全部 55 条已接受首次 SQL）、16/16 归档与 40 条合成义务账本状态转移、7 个历史 P1 正向对照、16/20 合成 <code>JOIN</code> 修复（4 个未核验连接意图被搁置）及本地 PostgreSQL 上的 2/2 类归档 <code>JOIN</code> 重构；两项 4 配对付费在线金丝雀试点作为有限试点均记录双组 0/4 P1。350/410 严格首次 SQL 是项目目标而非实测结果，4 例在线 A/B 待完成（在线义务账本 A/B 已完成 4 例预检，冻结时尚无计分结果）。</p>
+<ul><li><a href="/zh/research/p1-recovery/">查看 P1 恢复架构图与四类证据对比</a></li>
+<li><a href="https://github.com/sev7enITA/OntoGraph/releases/tag/v1.0.0rc4">GitHub 上的 v1.0.0rc4 预发布版本</a></li>
+<li><a href="/zh/changelog/#rc4">查看 1.0.0rc4 更新日志条目</a></li></ul></section>
+<section class="release-evidence" id="rc3"><h2>OnToGraPh 1.0.0rc3 · 基于证据的 SQL 计划</h2><p>1.0.0rc3 提供类型化首次 SQL 计划、处理未决请求的结构化生成及可审计的本地预测缓冲区。RC3 完整运行在 72/410 后暂停且未恢复；晋级目标为 410 条中至少 350 条严格首次 SQL 正确且配对比较无通过损失，RC3 的 Raw DB 资格仍未确定。</p>
 <ul><li><a href="/zh/research/semantic-planning/">查看设计、流程和证据</a></li>
 <li><a href="https://github.com/sev7enITA/OntoGraph/releases/tag/v1.0.0rc3">候选版本与下载</a></li>
 <li><a href="https://github.com/sev7enITA/OntoGraph/blob/v1.0.0rc3/CHANGELOG.md">查看 Git 更新日志</a></li></ul></section>

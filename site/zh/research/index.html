@@ -1,4 +1,6 @@
 <!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+     SPDX-License-Identifier: MIT -->
 <html lang="zh-Hans">
 <head>
   <meta charset="utf-8">
@@ -48,7 +50,7 @@
   <div class="site-trail"><nav aria-label="当前位置"><ol><li><a href="/zh/">首页</a></li><li aria-current="page">研究与开发</li></ol></nav><a class="site-locate" href="/zh/sitemap/?entity=research">在地图中查找此页</a></div>
 </header>
 <!-- site-navigation:end -->
-  <main class="wrap research-main research-lab" id="content"><p><a href="/zh/research/semantic-planning/">基于证据的 SQL 计划</a></p>
+  <main class="wrap research-main research-lab" id="content"><p><a href="/zh/research/p1-recovery/">基于证据追踪的 P1 恢复 · 1.0.0rc4</a> · <a href="/zh/research/semantic-planning/">基于证据的 SQL 计划</a></p>
 <header class="lab-mast">
     <div class="lab-lede"><h1>研究与开发</h1><p>语义上下文能否改变 SQL 查询的结果？规则撤回后，应用是否真的停止执行？这里从实验及其失败案例，一直追踪到执行记录与源代码。</p><p class="lab-landscape-link"><a href="/zh/research/ontology-landscape/"><strong>探索本体技术版图 →</strong></a></p><p class="lab-landscape-link"><a href="/zh/research/third-axis/"><strong>交互阅读《本体评估的第三轴》 →</strong></a></p><p class="lab-landscape-link"><a href="/zh/research/context-engineering/"><strong>阅读上下文工程研究 →</strong></a></p></div>
     <figure class="lab-run"><figcaption>BIRD-Interact · Full Query · 第一阶段</figcaption>
@@ -56,7 +58,7 @@
       <p>OnToGraPh 0.3.0 在第一阶段答对 <strong>85/410</strong>，12 月 5 日的评测结果为 <strong>82/410</strong>。</p>
       <div class="lab-strip" aria-hidden="true"><i class="lab-both" style="flex:62"></i><i class="lab-gain" style="flex:23"></i><i class="lab-loss" style="flex:20"></i><i class="lab-neither" style="flex:305"></i></div><dl class="lab-outcomes"><div class="lab-outcome lab-both"><dt>两次均通过</dt><dd>62</dd></div><div class="lab-outcome lab-gain"><dt>新增通过</dt><dd>23</dd></div><div class="lab-outcome lab-loss"><dt>由对变错</dt><dd>20</dd></div><div class="lab-outcome lab-neither"><dt>两次均未通过</dt><dd>305</dd></div></dl>
       <a href="#bird-rerun-2026-12-21">查看完整复跑</a></figure></header>
-<nav class="lab-contents" aria-label="研究目录"><a href="/zh/research/ontology-benchmarks/">本体基准评估全景</a><a href="/zh/research/dataagentbench/">DataAgentBench 结果</a><a href="#rank-preview">基准排行榜</a><a href="#paired-sql-agents">SQL 智能体配对研究</a><a href="#methodology">实验图谱</a><a href="#reproduce">复核实验结果</a><a href="#papers">论文与出版物</a><a href="#governance">规则撤回</a></nav>
+<nav class="lab-contents" aria-label="研究目录"><a href="#p1-recovery">P1 恢复 · 1.0.0rc4</a><a href="/zh/research/ontology-benchmarks/">本体基准评估全景</a><a href="/zh/research/dataagentbench/">DataAgentBench 结果</a><a href="#rank-preview">基准排行榜</a><a href="#paired-sql-agents">SQL 智能体配对研究</a><a href="#methodology">实验图谱</a><a href="#reproduce">复核实验结果</a><a href="#papers">论文与出版物</a><a href="#governance">规则撤回</a></nav>
     <div class="research-overview lab-minidev">
       <div class="research-intro"><h2>本体能提高文本转 SQL 的执行准确率吗？</h2>
       <p>在 BIRD Mini-Dev 中，使用 OnToGraPh 的 500 个查询中有 31 个返回参考结果，NVIDIA Auto Ontology 原生方案有 34 个。本实验衡量 SQLite 执行准确率，下面的 BIRD-Interact 则评估多轮交互智能体。</p>
@@ -184,6 +186,13 @@
         <li><strong>生成 SQL</strong><span>记录各候选配置的输出。</span></li>
         <li><strong>评分与回放</strong><span>将结果与参考答案比较，并进行独立回放。</span></li>
       </ol>
+    </section>
+
+    <section id="p1-recovery" aria-labelledby="p1-recovery-title">
+      <h2 id="p1-recovery-title"><a href="/zh/research/p1-recovery/">基于证据追踪的 P1 恢复 · OnToGraPh 1.0.0rc4</a></h2>
+      <p>1.0.0rc4（2026 年 12 月 28 日）引入拒绝后义务账本（<code>open</code>、<code>partial</code>、<code>resolved</code> 类型化证据绑定）、定向澄清或单次保留的地理／文本规范化探针、保留已解决过滤条件的受保护重试编译，以及独立的单次有界 <code>JOIN</code> 语法修复。RC3 完整运行在完成 72/410 后暂停且未恢复（仅在这 72 个用例上，历史 v0.3.0 对比 1.0.0rc3：首次 SQL 11 对 6、严格零样本 6 对 6、P1 19 对 16、P2 13 对 9、Reward* 23.89% 对 19.31%）。</p>
+      <p>RC4 离线门控确认 410/410 归档首次 SQL 回放不变（保留全部 55 条已接受首次 SQL；回放并非新的推理结果）、16/16 归档转移一致、7 个历史 P1 正向对照保留、40 条新增合成转移达标（10/10 完整澄清绑定、10/10 部分澄清定向追问、其余分组 0/30 错误闭环、20/20 无效回复排除）、20 例合成 <code>JOIN</code> 面板中单次修复后 16/20 可编译（4 个未核验连接意图搁置）以及本地 PostgreSQL 上 2/2 类归档 <code>JOIN</code> 离线修复（其中 1 例使用合成明确澄清）。两项 4 配对付费在线试点双组均为 0/4 P1（精简计划：51 次生成，0.6122 美元；<code>JOIN</code> 修复：57 次生成，0.5231 美元，实验组修复从未触发），作为有限试点报告。RC4 当前为待评测候选版本，尚无 RC4 完整基准结果：350/410 严格首次 SQL 是项目目标而非结果，4 例在线 A/B 待完成（已完成 4 例预检，冻结时尚无计分结果），RC4 的 Raw DB 资格仍未确定，且 RC4 无 BIRD 官方提交或排行榜排名。</p>
+      <p><a href="/zh/research/p1-recovery/">查看 P1 恢复架构图与四类证据对比</a> · <a href="/zh/dev/">开发者发布</a> · <a href="/zh/changelog/#rc4">更新日志条目</a> · <a href="https://github.com/sev7enITA/OntoGraph/releases/tag/v1.0.0rc4">GitHub 上的 v1.0.0rc4 预发布版本</a></p>
     </section>
 
     <section id="bird-rerun-2026-12-21" aria-labelledby="bird-rerun-2026-12-21-title">

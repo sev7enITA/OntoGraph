@@ -1,4 +1,6 @@
 <!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+     SPDX-License-Identifier: MIT -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -48,7 +50,7 @@
   <div class="site-trail"><nav aria-label="You are here"><ol><li><a href="/">Home</a></li><li aria-current="page">Research Dev</li></ol></nav><a class="site-locate" href="/sitemap/?entity=research">Find this page on the map</a></div>
 </header>
 <!-- site-navigation:end -->
-  <main class="wrap research-main research-lab" id="content"><p><a href="/research/semantic-planning/">Evidence-bound SQL planning</a></p>
+  <main class="wrap research-main research-lab" id="content"><p><a href="/research/p1-recovery/">Evidence-tracked P1 recovery · 1.0.0rc4</a> · <a href="/research/semantic-planning/">Evidence-bound SQL planning</a></p>
 <header class="lab-mast">
     <div class="lab-lede"><h1>Research Dev</h1><p>Does semantic context change a SQL answer? Does an application stop applying a withdrawn rule? Follow both questions from the experiments and their negative results to execution traces and source code.</p><p class="lab-landscape-link"><a href="/research/ontology-landscape/"><strong>Explore the ontology landscape →</strong></a></p><p class="lab-landscape-link"><a href="/research/third-axis/"><strong>Read the interactive Third Axis paper →</strong></a></p><p class="lab-landscape-link"><a href="/research/context-engineering/"><strong>Read the context engineering study →</strong></a></p></div>
     <figure class="lab-run"><figcaption>BIRD-Interact · Full Query · Phase 1</figcaption>
@@ -56,7 +58,7 @@
       <p>OnToGraPh 0.3.0 solved <strong>85/410</strong> in Phase 1, compared with <strong>82/410</strong> in our December 5 evaluation.</p>
       <div class="lab-strip" aria-hidden="true"><i class="lab-both" style="flex:62"></i><i class="lab-gain" style="flex:23"></i><i class="lab-loss" style="flex:20"></i><i class="lab-neither" style="flex:305"></i></div><dl class="lab-outcomes"><div class="lab-outcome lab-both"><dt>Passed in both runs</dt><dd>62</dd></div><div class="lab-outcome lab-gain"><dt>Newly passed</dt><dd>23</dd></div><div class="lab-outcome lab-loss"><dt>Regressed</dt><dd>20</dd></div><div class="lab-outcome lab-neither"><dt>Failed in both runs</dt><dd>305</dd></div></dl>
       <a href="#bird-rerun-2026-12-21">Read the complete rerun</a></figure></header>
-<nav class="lab-contents" aria-label="Research contents"><a href="/research/ontology-benchmarks/">Ontology benchmark landscape</a><a href="/research/dataagentbench/">DataAgentBench results</a><a href="#rank-preview">Leaderboards</a><a href="#paired-sql-agents">Paired SQL agents</a><a href="#methodology">Experiment graphs</a><a href="#reproduce">Reproduce the results</a><a href="#papers">Publications</a><a href="#governance">Rule withdrawal</a></nav>
+<nav class="lab-contents" aria-label="Research contents"><a href="#p1-recovery">P1 recovery · 1.0.0rc4</a><a href="/research/ontology-benchmarks/">Ontology benchmark landscape</a><a href="/research/dataagentbench/">DataAgentBench results</a><a href="#rank-preview">Leaderboards</a><a href="#paired-sql-agents">Paired SQL agents</a><a href="#methodology">Experiment graphs</a><a href="#reproduce">Reproduce the results</a><a href="#papers">Publications</a><a href="#governance">Rule withdrawal</a></nav>
     <div class="research-overview lab-minidev">
       <div class="research-intro"><h2>Does the ontology improve text-to-SQL execution?</h2>
       <p>On BIRD Mini-Dev, 31 of 500 queries with OnToGraPh returned the reference result. Native NVIDIA Auto Ontology solved 34. This comparison uses SQLite execution accuracy. BIRD-Interact below scores an agent working across multiple turns.</p>
@@ -184,6 +186,13 @@
         <li><strong>Generate SQL</strong><span>Record the output from each candidate configuration.</span></li>
         <li><strong>Score and replay</strong><span>Compare results with the reference and replay them independently.</span></li>
       </ol>
+    </section>
+
+    <section id="p1-recovery" aria-labelledby="p1-recovery-title">
+      <h2 id="p1-recovery-title"><a href="/research/p1-recovery/">Evidence-tracked P1 recovery · OnToGraPh 1.0.0rc4</a></h2>
+      <p>Version 1.0.0rc4 (28 December 2026) adds a post-rejection obligation ledger (<code>open</code>, <code>partial</code>, <code>resolved</code> typed evidence bindings), targeted clarification or one reserved geographic/text normalization probe, protected retry compilation preserving resolved filters, and separate single-pass <code>JOIN</code> syntax repair. RC3 Full was held after 72/410 with no Full completion resumed (paired historical v0.3.0 vs 1.0.0rc3 on those 72 tasks only: first SQL 11 vs 6, strict zero-shot 6 vs 6, P1 19 vs 16, P2 13 vs 9, Reward* 23.89% vs 19.31%).</p>
+      <p>Offline RC4 gates preserve 410/410 archived first-SQL replays (all 55 accepted first SQL unchanged; replay is not a new inference result), 16/16 archived transitions, 7 historical positive P1 controls, 40 synthetic transitions (10/10 complete clarification bindings, 10/10 targeted follow-ups on partial clarification, 0/30 false closures in the other groups, 20/20 unusable replies excluded), 16/20 synthetic <code>JOIN</code> repairs (4 unverified join intents held) and 2/2 archived <code>JOIN</code> failure classes on local PostgreSQL (one with a synthetic explicit clarification). Two four-pair live paid canaries finished 0/4 vs 0/4 P1 each as limited pilots (compact plan: 51 generations, USD 0.6122; <code>JOIN</code> repair: 57 generations, USD 0.5231, repair never activated). RC4 is a benchmarking candidate with no RC4 Full result yet: 350/410 strict first-SQL is a project target rather than a result, four-case live A/B pending (preflighted for four cases, no scored result when frozen), RC4 Raw DB eligibility remains unresolved, and RC4 has no official BIRD submission or leaderboard rank.</p>
+      <p><a href="/research/p1-recovery/">Read the P1 recovery architecture and evidence comparison</a> · <a href="/dev/">Developer release</a> · <a href="/changelog/#rc4">Changelog entry</a> · <a href="https://github.com/sev7enITA/OntoGraph/releases/tag/v1.0.0rc4">v1.0.0rc4 prerelease on GitHub</a></p>
     </section>
 
     <section id="bird-rerun-2026-12-21" aria-labelledby="bird-rerun-2026-12-21-title">

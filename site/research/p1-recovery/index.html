@@ -1,0 +1,295 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+     SPDX-License-Identifier: MIT -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Evidence-tracked P1 recovery | OnToGraPh</title>
+  <meta name="description" content="OnToGraPh 1.0.0rc4 introduces a post-rejection obligation ledger, targeted clarification or one reserved normalization probe, protected retry and separate bounded JOIN syntax repair. Candidate for benchmarking with no RC4 Full result yet.">
+  <link rel="canonical" href="https://openontograph.org/research/p1-recovery/">
+  <link rel="alternate" hreflang="en" href="https://openontograph.org/research/p1-recovery/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/research/p1-recovery/">
+  <link rel="alternate" hreflang="x-default" href="https://openontograph.org/research/p1-recovery/">
+  <link rel="icon" href="/assets/icon.png">
+  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="stylesheet" href="/research/semantic-planning/release.css">
+  <link rel="stylesheet" href="/research/p1-recovery/recovery.css">
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<main id="content" class="release-layout">
+<nav class="release-nav" aria-label="OnToGraPh">
+  <a href="/"><img src="/assets/on-tograph-logo.png" alt="OnToGraPh" width="126" height="30"></a>
+  <a href="/research/">Research</a>
+  <a href="/dev/">Developer release</a>
+  <a href="/changelog/">Changelog</a>
+  <a href="/research/p1-recovery/" lang="en" hreflang="en" aria-current="page">English</a> <a href="/zh/research/p1-recovery/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+</nav>
+
+<header>
+  <p class="release-kicker">OnToGraPh 1.0.0rc4 · 28 December 2026</p>
+  <h1>Evidence-tracked P1 recovery</h1>
+  <p>OnToGraPh 1.0.0rc4 is a prerelease candidate for benchmarking. It introduces a post-rejection obligation ledger that separates typed evidence from generative reasoning, pairs targeted clarification or one reserved geographic/text normalization probe with a protected retry compiler, and isolates bounded <code>JOIN</code> syntax repair.</p>
+  <p>RC4 has no Full benchmark result yet, no official BIRD submission or leaderboard rank for RC4, and unresolved RC4 Raw DB eligibility. Strict first-SQL 350/410 is a project target, not a result, and the four-case live A/B is pending (preflighted for four cases, with no scored result available when frozen).</p>
+  <div class="release-meta-links">
+    <a href="https://github.com/sev7enITA/OntoGraph/releases/tag/v1.0.0rc4">v1.0.0rc4 prerelease on GitHub</a>
+    <a href="/dev/">Developer release summary</a>
+    <a href="/changelog/#rc4">Changelog entry</a>
+    <a href="/research/semantic-planning/">Prior 1.0.0rc3 first-SQL design</a>
+  </div>
+</header>
+
+<div class="status-strip" role="region" aria-label="RC4 qualification status summary">
+  <div class="status-card">
+    <strong>RC4 candidate only</strong>
+    <span>No RC4 Full result yet. No official BIRD submission or leaderboard rank for RC4; RC4 Raw DB eligibility remains unresolved.</span>
+  </div>
+  <div class="status-card">
+    <strong>350/410 target</strong>
+    <span>Strict first-SQL 350/410 is a project target, not a result. Archived first-SQL replay is unchanged in 410/410 (55 accepted preserved).</span>
+  </div>
+  <div class="status-card">
+    <strong>Four-case live A/B pending</strong>
+    <span>Live obligation-ledger A/B was preflighted for four cases, with no scored result available when frozen.</span>
+  </div>
+</div>
+
+<section id="held-rc3" aria-labelledby="held-rc3-title">
+  <h2 id="held-rc3-title">RC3 Full results through 72/410</h2>
+  <p>RC3 Full was held after 72 of 410 tasks, and no Full completion resumed. On those same 72 cases, paired historical v0.3.0 results versus 1.0.0rc3 were first SQL 11 vs 6, strict zero-shot 6 vs 6, P1 19 vs 16, P2 13 vs 9 and Reward* 23.89% vs 19.31%. All figures below cover those 72 cases only.</p>
+  <div class="evidence-table-wrap" role="region" aria-label="Paired results on the 72 held tasks" tabindex="0">
+    <table class="evidence-table">
+      <caption>Paired comparison on the same 72/410 tasks (no Full completion resumed)</caption>
+      <thead>
+        <tr>
+          <th scope="col">Metric (on 72 cases only)</th>
+          <th scope="col">Historical v0.3.0</th>
+          <th scope="col">OnToGraPh 1.0.0rc3</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">First SQL</th><td>11</td><td>6</td></tr>
+        <tr><th scope="row">Strict zero-shot</th><td>6</td><td>6</td></tr>
+        <tr><th scope="row">Phase 1 (P1)</th><td>19</td><td>16</td></tr>
+        <tr><th scope="row">Phase 2 (P2)</th><td>13</td><td>9</td></tr>
+        <tr><th scope="row">Reward*</th><td>23.89%</td><td>19.31%</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="architecture" aria-labelledby="architecture-title">
+  <h2 id="architecture-title">Post-rejection P1 recovery pipeline</h2>
+  <p>The obligation ledger operates strictly after a rejected SQL proposal. Because it activates post-rejection, the ledger cannot claim first-SQL gains. Within follow-up turns, it distinguishes typed evidence—explicit clarification bindings, catalog facts and one bounded probe result—from generative reasoning, which cannot close an open obligation on its own.</p>
+
+  <figure class="recovery-figure" aria-labelledby="p1-diagram-caption">
+    <svg viewBox="0 0 820 560" role="img" aria-labelledby="p1-svg-title p1-svg-desc" xmlns="http://www.w3.org/2000/svg">
+      <title id="p1-svg-title">OnToGraPh 1.0.0rc4 post-rejection P1 recovery pipeline</title>
+      <desc id="p1-svg-desc">Flowchart separating the pre-ledger first-SQL submission path from the post-rejection obligation ledger. After a first-SQL rejection, evidenced obligations are tracked as open, partial or resolved using typed evidence rather than generative reasoning. Open or partial items trigger either a targeted ASK clarification or one reserved geographic/text normalization probe whose result settles its own comparison only. An unresolved categorical choice blocks compilation. Resolved obligations proceed through protected retry—compact plan and catalog-based compilation that preserves resolved filters—then either directly to Evaluator P1 or through an optional, separate, single bounded JOIN syntax repair that holds unverified join intents.</desc>
+      <defs>
+        <marker id="arrow-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2c4c6e"/>
+        </marker>
+        <marker id="arrow-purple" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#5a3e85"/>
+        </marker>
+      </defs>
+
+      <!-- Pre-ledger First SQL band -->
+      <rect x="16" y="14" width="788" height="104" rx="10" fill="#e9f0f8" stroke="#7d95ae" stroke-width="1.5"/>
+      <text x="32" y="35" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#1e3a56">PRE-LEDGER PATH · FIRST SQL SUBMISSION (OBLIGATION LEDGER INACTIVE)</text>
+
+      <rect x="32" y="47" width="214" height="56" rx="8" fill="#ffffff" stroke="#5b7694" stroke-width="1.5"/>
+      <text x="46" y="70" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#102033">Request &amp; Catalog Context</text>
+      <text x="46" y="89" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" fill="#2d4359">Authorized schema &amp; definitions</text>
+
+      <line x1="246" y1="75" x2="286" y2="75" stroke="#2c4c6e" stroke-width="2" marker-end="url(#arrow-slate)"/>
+
+      <rect x="288" y="47" width="222" height="56" rx="8" fill="#ffffff" stroke="#5b7694" stroke-width="1.5"/>
+      <text x="302" y="70" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#102033">First SQL Submission</text>
+      <text x="302" y="89" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" fill="#2d4359">410/410 replay unchanged (55 pass)</text>
+
+      <line x1="510" y1="75" x2="550" y2="75" stroke="#2c4c6e" stroke-width="2" marker-end="url(#arrow-slate)"/>
+
+      <rect x="552" y="47" width="236" height="56" rx="8" fill="#ffffff" stroke="#2c4c6e" stroke-width="1.8"/>
+      <text x="566" y="70" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#102033">Evaluator P1 Verdict</text>
+      <text x="566" y="89" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" fill="#165b33">Accepted → episode pass</text>
+
+      <!-- Rejection transition into post-rejection ledger -->
+      <line x1="670" y1="103" x2="670" y2="144" stroke="#2c4c6e" stroke-width="2" marker-end="url(#arrow-slate)"/>
+      <text x="414" y="133" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#7a2e1d">Follow-up after rejection ↓ (ledger cannot claim first-SQL gains)</text>
+
+      <!-- Post-rejection container -->
+      <rect x="16" y="148" width="788" height="398" rx="12" fill="#ffffff" stroke="#2c4c6e" stroke-width="2" stroke-dasharray="7 4"/>
+      <text x="32" y="172" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#1e3a56">POST-REJECTION OBLIGATION LEDGER · TYPED EVIDENCE ≠ GENERATIVE REASONING</text>
+
+      <!-- Stage 1: Evidenced obligations -->
+      <rect x="32" y="186" width="358" height="146" rx="9" fill="#f7fafd" stroke="#3b6188" stroke-width="1.6"/>
+      <text x="48" y="210" font-family="system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#102033">1. Evidenced Obligations (Check &amp; Binding)</text>
+
+      <rect x="48" y="222" width="64" height="22" rx="5" fill="#fff2df" stroke="#b36200" stroke-width="1.2"/>
+      <text x="80" y="237" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#7c4200">open</text>
+
+      <rect x="122" y="222" width="74" height="22" rx="5" fill="#e8f1fd" stroke="#23589c" stroke-width="1.2"/>
+      <text x="159" y="237" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#173f73">partial</text>
+
+      <rect x="206" y="222" width="84" height="22" rx="5" fill="#e5f6ec" stroke="#1c6b3d" stroke-width="1.2"/>
+      <text x="248" y="237" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#134e2b">resolved</text>
+
+      <text x="48" y="266" font-family="system-ui, -apple-system, sans-serif" font-size="12" fill="#102033">• Typed evidence binds values, grain &amp; categories</text>
+      <text x="48" y="287" font-family="system-ui, -apple-system, sans-serif" font-size="12" fill="#102033">• Generative reasoning cannot self-close obligations</text>
+      <text x="48" y="308" font-family="system-ui, -apple-system, sans-serif" font-size="12" fill="#102033">• Unusable replies excluded from state closure</text>
+
+      <!-- Arrows between Stage 1 and Stage 2 -->
+      <line x1="390" y1="236" x2="436" y2="236" stroke="#2c4c6e" stroke-width="2" marker-end="url(#arrow-slate)"/>
+      <text x="413" y="228" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="600" fill="#1e3a56">open/partial</text>
+
+      <line x1="438" y1="286" x2="392" y2="286" stroke="#2c4c6e" stroke-width="2" marker-end="url(#arrow-slate)"/>
+      <text x="415" y="302" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="600" fill="#1e3a56">typed binding</text>
+
+      <!-- Stage 2: Targeted clarification / reserved probe -->
+      <rect x="440" y="186" width="348" height="146" rx="9" fill="#f7fafd" stroke="#3b6188" stroke-width="1.6"/>
+      <text x="456" y="210" font-family="system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#102033">2. Targeted Clarification or Probe</text>
+
+      <rect x="456" y="222" width="316" height="40" rx="6" fill="#ffffff" stroke="#6d849e" stroke-width="1.2"/>
+      <text x="468" y="240" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#102033">Targeted ASK</text>
+      <text x="468" y="255" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#2d4359">Follow-up question on open or partial obligation</text>
+
+      <rect x="456" y="270" width="316" height="50" rx="6" fill="#ffffff" stroke="#6d849e" stroke-width="1.2"/>
+      <text x="468" y="288" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#102033">1 Reserved Geo / Text Normalization Probe</text>
+      <text x="468" y="306" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#7a2e1d">Probe evidence settles its own comparison only</text>
+
+      <!-- Gate & transition between upper and lower post-rejection rows -->
+      <line x1="128" y1="332" x2="128" y2="344" stroke="#8c2d19" stroke-width="2"/>
+      <rect x="32" y="344" width="224" height="28" rx="6" fill="#fdeee9" stroke="#a63620" stroke-width="1.3"/>
+      <text x="144" y="362" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="700" fill="#7d2210">Unresolved categorical → BLOCKED</text>
+
+      <line x1="286" y1="332" x2="286" y2="386" stroke="#2c4c6e" stroke-width="2" marker-end="url(#arrow-slate)"/>
+
+      <!-- Direct compiled SQL path above Separate JOIN Repair -->
+      <path d="M 326 388 L 326 362 L 710 362 L 710 386" fill="none" stroke="#2c4c6e" stroke-width="2" marker-end="url(#arrow-slate)"/>
+      <text x="518" y="354" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="600" fill="#1e3a56">Compilable SQL → direct submission (no JOIN repair needed)</text>
+
+      <!-- Stage 3: Protected Retry -->
+      <rect x="32" y="388" width="314" height="142" rx="9" fill="#f2f7fc" stroke="#2c4c6e" stroke-width="1.8"/>
+      <text x="48" y="412" font-family="system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#102033">3. Protected Retry</text>
+      <rect x="48" y="423" width="282" height="32" rx="6" fill="#ffffff" stroke="#5b7694" stroke-width="1.2"/>
+      <text x="189" y="443" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#173f73">Compact Plan → Catalog Compilation</text>
+      <text x="48" y="477" font-family="system-ui, -apple-system, sans-serif" font-size="12" fill="#102033">• Resolved filter must be preserved</text>
+      <text x="48" y="498" font-family="system-ui, -apple-system, sans-serif" font-size="12" fill="#102033">• Catalog checks column &amp; relation bindings</text>
+      <text x="48" y="518" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" fill="#2d4359">• Categorical ambiguity cannot be guessed</text>
+
+      <!-- Arrow from Protected Retry to Separate JOIN Repair -->
+      <line x1="346" y1="458" x2="386" y2="458" stroke="#5a3e85" stroke-width="2" marker-end="url(#arrow-purple)"/>
+      <text x="366" y="447" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="10.2" font-weight="700" fill="#4b3272">JOIN</text>
+      <text x="366" y="473" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="10.2" font-weight="700" fill="#4b3272">error</text>
+
+      <!-- Stage 4: Separate JOIN Repair -->
+      <rect x="388" y="388" width="206" height="142" rx="9" fill="#f7f4fc" stroke="#5a3e85" stroke-width="1.8"/>
+      <text x="402" y="412" font-family="system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#2a1a47">4. Separate JOIN Repair</text>
+      <text x="402" y="435" font-family="system-ui, -apple-system, sans-serif" font-size="11.8" fill="#2a1a47">• Optional, max 1 bounded</text>
+      <text x="412" y="452" font-family="system-ui, -apple-system, sans-serif" font-size="11.8" fill="#2a1a47">JOIN syntax repair</text>
+      <text x="402" y="474" font-family="system-ui, -apple-system, sans-serif" font-size="11.8" fill="#2a1a47">• Separate from ledger</text>
+      <rect x="402" y="489" width="178" height="27" rx="5" fill="#fdeee9" stroke="#a63620" stroke-width="1.1"/>
+      <text x="491" y="507" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" font-weight="700" fill="#7d2210">Unverified join intent → HELD</text>
+
+      <!-- Arrow from Separate JOIN Repair to Evaluator P1 -->
+      <line x1="594" y1="458" x2="632" y2="458" stroke="#5a3e85" stroke-width="2" marker-end="url(#arrow-purple)"/>
+
+      <!-- Stage 5: Evaluator P1 -->
+      <rect x="634" y="388" width="154" height="142" rx="9" fill="#eef6f1" stroke="#1c6b3d" stroke-width="1.8"/>
+      <text x="650" y="415" font-family="system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#102033">5. Evaluator P1</text>
+      <text x="650" y="442" font-family="system-ui, -apple-system, sans-serif" font-size="11.8" fill="#134e2b">Scores follow-up</text>
+      <text x="650" y="460" font-family="system-ui, -apple-system, sans-serif" font-size="11.8" fill="#134e2b">SQL submission</text>
+      <text x="650" y="484" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" fill="#2d4359">Phase 1 outcome</text>
+      <text x="650" y="502" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" fill="#2d4359">under budget</text>
+    </svg>
+    <figcaption id="p1-diagram-caption">Post-rejection P1 recovery architecture. First-SQL generation runs before the obligation ledger; the ledger activates only on follow-up after a rejected submission. Typed evidence updates obligation states (<code>open</code>, <code>partial</code>, <code>resolved</code>), while generative reasoning cannot close obligations. Probe evidence settles only its own comparison, unresolved categorical choices block compilation, resolved filters remain protected through compact planning and catalog-based compilation, and optional single-pass <code>JOIN</code> syntax repair stays separate from obligation binding.</figcaption>
+  </figure>
+
+  <div class="pillar-grid" role="list" aria-label="Recovery architectural invariants">
+    <article class="pillar-card" role="listitem">
+      <h3>Evidenced obligations</h3>
+      <p>Activated strictly post-rejection so the ledger cannot claim first-SQL gains. Each obligation tracks <code>open</code>, <code>partial</code> or <code>resolved</code> state from typed evidence only; generative reasoning cannot self-close an obligation and unusable replies are excluded.</p>
+    </article>
+    <article class="pillar-card" role="listitem">
+      <h3>Targeted clarification or probe</h3>
+      <p>Open or partial obligations request either a targeted <code>ASK</code> clarification or one reserved geographic/text normalization probe. Probe evidence settles its own comparison only and never closes unrelated categorical choices.</p>
+    </article>
+    <article class="pillar-card" role="listitem">
+      <h3>Protected retry</h3>
+      <p>An unresolved categorical choice blocks compilation. When obligations resolve, a compact plan compiles against the authorized catalog while preserving every resolved filter across retries.</p>
+    </article>
+    <article class="pillar-card" role="listitem">
+      <h3>Separate JOIN repair</h3>
+      <p>Structural <code>JOIN</code> syntax repair is isolated from semantic obligation tracking and bounded to at most one dedicated repair attempt. Unverified join intents are held rather than guessed.</p>
+    </article>
+  </div>
+</section>
+
+<section id="evidence-comparison" aria-labelledby="evidence-comparison-title">
+  <h2 id="evidence-comparison-title">Historical replay, synthetic checks, completed paid canaries and pending live qualification</h2>
+  <p>RC4 separates offline regression replay, synthetic gate panels, limited live paid canaries and unscored live qualification so offline checks are not conflated with live benchmark efficacy.</p>
+
+  <div class="evidence-table-wrap" role="region" aria-label="Comparison across evidence tiers for OnToGraPh 1.0.0rc4" tabindex="0">
+    <table class="evidence-table">
+      <caption>RC4 evidence tiers and interpretation boundaries</caption>
+      <thead>
+        <tr>
+          <th scope="col">Evidence tier</th>
+          <th scope="col">Cohort and protocol</th>
+          <th scope="col">Recorded outcome</th>
+          <th scope="col">Scope boundary</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Historical replay</th>
+          <td>410 archived first-SQL tasks; 16 archived ledger transitions; 7 historical positive P1 controls; 2 archived <code>JOIN</code> failure classes on local PostgreSQL.</td>
+          <td>410/410 archived first-SQL replay unchanged (all 55 accepted first SQL preserved); 16/16 archived transitions matched annotated states; 7 historical positive P1 controls preserved; 2/2 archived <code>JOIN</code> classes repaired offline.</td>
+          <td>Offline replay is not a new inference result. One reconstructed <code>JOIN</code> case uses a synthetic explicit clarification because original live malformed payloads were unavailable.</td>
+        </tr>
+        <tr>
+          <th scope="row">Synthetic checks</th>
+          <td>40 new synthetic obligation-ledger transitions; frozen 20-case synthetic <code>JOIN</code> panel with pre-seeded structural failures.</td>
+          <td>Ledger gate: 10/10 complete clarification bindings, 10/10 targeted follow-ups on partial clarification, 0/30 false closures in the other groups, 20/20 unusable replies excluded. <code>JOIN</code> gate: 16/20 compilable after one dedicated repair; 4 unverified join intents held.</td>
+          <td>Deterministic and controlled offline gate verification on pre-seeded transitions and structural faults; does not measure end-to-end live P1 accuracy.</td>
+        </tr>
+        <tr>
+          <th scope="row">Completed paid canaries</th>
+          <td>Two four-pair live A/B pilots: live compact-plan pilot (51 model generations, USD 0.6122) and live <code>JOIN</code>-repair pilot (57 model generations, USD 0.5231).</td>
+          <td>Compact-plan pilot: both arms 0/4 P1. <code>JOIN</code>-repair pilot: both arms 0/4 P1, and <code>JOIN</code> repair never activated in the treatment arm.</td>
+          <td>Limited pilots, not efficacy estimates. Zero pass losses in both canaries are conditional on a control arm with zero passes (0/4).</td>
+        </tr>
+        <tr>
+          <th scope="row">Pending live qualification</th>
+          <td>Four-case live obligation-ledger A/B preflight; full 410-task RC4 benchmark candidate; RC4 BIRD track status.</td>
+          <td>Four-case live A/B pending: preflighted for four cases, with no scored result available when frozen. No RC4 Full result yet.</td>
+          <td>350/410 strict first-SQL is a project target, not a result. RC4 has no official BIRD submission or leaderboard rank, and RC4 Raw DB eligibility remains unresolved.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="release-evidence" id="gate-details" aria-labelledby="gate-details-title">
+  <h2 id="gate-details-title">Detailed gate notes</h2>
+  <ul>
+    <li><strong>Offline obligation-ledger gate:</strong> 16/16 archived transitions match annotated states, and 7 historical positive P1 controls are preserved. Across 40 new synthetic transitions, the ledger recorded 10/10 complete clarification bindings, 10/10 targeted follow-up questions on partial clarification, 0/30 false closures in the other groups, and 20/20 unusable replies excluded.</li>
+    <li><strong>First-SQL non-interference:</strong> Archived first-SQL replay is unchanged across 410/410 cases, preserving all 55 accepted first-SQL submissions. Replay verifies non-regression and is not a new inference result.</li>
+    <li><strong>Offline JOIN gate:</strong> On a frozen 20-case synthetic panel with pre-seeded structural failures, 16/20 became compilable after one dedicated repair while 4 unverified join intents were held. Two archived <code>JOIN</code> failure classes were reproduced and repaired 2/2 offline on local PostgreSQL; one reconstruction required a synthetic explicit clarification because the original live malformed payloads were unavailable.</li>
+    <li><strong>Completed live canaries:</strong> The four-pair live compact-plan pilot finished at 0/4 P1 in both arms (51 model generations, USD 0.6122). The four-pair live <code>JOIN</code>-repair pilot finished at 0/4 P1 in both arms (57 model generations, USD 0.5231), with <code>JOIN</code> repair never activating in the treatment. Zero pass losses are conditional on controls with zero passes; these are limited pilots rather than efficacy estimates.</li>
+    <li><strong>Pending qualification and targets:</strong> Four-case live A/B pending—live obligation-ledger A/B was preflighted for four cases, but no scored result was available when frozen. RC4 has no Full result yet, 350/410 strict first-SQL remains a project target rather than a result, RC4 Raw DB eligibility remains unresolved, and RC4 has no official BIRD submission or leaderboard rank.</li>
+  </ul>
+</section>
+
+<p>
+  <a href="https://github.com/sev7enITA/OntoGraph/releases/tag/v1.0.0rc4">OnToGraPh v1.0.0rc4 prerelease on GitHub</a> ·
+  <a href="/dev/">Developer release</a> ·
+  <a href="/research/">Back to Research Dev</a> ·
+  <a href="/changelog/#rc4">Changelog</a>
+</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,295 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+     SPDX-License-Identifier: MIT -->
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>基于证据追踪的 P1 恢复 | OnToGraPh</title>
+  <meta name="description" content="OnToGraPh 1.0.0rc4 引入拒绝后义务账本、定向澄清或单次保留的规范化探针、受保护重试与独立有界 JOIN 语法修复。当前为待评测候选版本，尚无 RC4 完整基准测试结果。">
+  <link rel="canonical" href="https://openontograph.org/zh/research/p1-recovery/">
+  <link rel="alternate" hreflang="en" href="https://openontograph.org/research/p1-recovery/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/research/p1-recovery/">
+  <link rel="alternate" hreflang="x-default" href="https://openontograph.org/research/p1-recovery/">
+  <link rel="icon" href="/assets/icon.png">
+  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="stylesheet" href="/research/semantic-planning/release.css">
+  <link rel="stylesheet" href="/research/p1-recovery/recovery.css">
+</head>
+<body>
+<a class="skip-link" href="#content">跳转到正文</a>
+<main id="content" class="release-layout">
+<nav class="release-nav" aria-label="OnToGraPh">
+  <a href="/zh/"><img src="/assets/on-tograph-logo.png" alt="OnToGraPh" width="126" height="30"></a>
+  <a href="/zh/research/">研究</a>
+  <a href="/zh/dev/">开发者发布</a>
+  <a href="/zh/changelog/">更新日志</a>
+  <a href="/research/p1-recovery/" lang="en" hreflang="en">English</a> <a href="/zh/research/p1-recovery/" lang="zh-Hans" hreflang="zh-Hans" aria-current="page">简体中文</a>
+</nav>
+
+<header>
+  <p class="release-kicker">OnToGraPh 1.0.0rc4 · 2026 年 12 月 28 日</p>
+  <h1>基于证据追踪的 P1 恢复</h1>
+  <p>OnToGraPh 1.0.0rc4 是待评测的基准测试预发布候选版本。该版本引入严格在拒绝后启动的义务账本，区分类型化证据与生成式推理，将定向澄清或单次保留的地理／文本规范化探针与受保护重试编译器结合，并将有界 <code>JOIN</code> 语法修复独立出来。</p>
+  <p>RC4 尚无完整基准评测结果，未向 BIRD 提交 RC4 官方结果或取得任何 RC4 排行榜名次，RC4 的 Raw DB 资格仍未确定。350/410 严格首次 SQL 是项目目标而非实测结果；4 例在线 A/B 待完成（在线义务账本 A/B 已完成 4 例预检，版本冻结时尚无计分结果）。</p>
+  <div class="release-meta-links">
+    <a href="https://github.com/sev7enITA/OntoGraph/releases/tag/v1.0.0rc4">GitHub 上的 v1.0.0rc4 预发布版本</a>
+    <a href="/zh/dev/">开发者发布摘要</a>
+    <a href="/zh/changelog/#rc4">更新日志条目</a>
+    <a href="/zh/research/semantic-planning/">1.0.0rc3 首次 SQL 计划设计</a>
+  </div>
+</header>
+
+<div class="status-strip" role="region" aria-label="RC4 资格验证状态摘要">
+  <div class="status-card">
+    <strong>RC4 待评测候选版本</strong>
+    <span>尚无 RC4 完整基准结果。无 RC4 的 BIRD 官方提交或榜单排名，RC4 的 Raw DB 资格仍未确定。</span>
+  </div>
+  <div class="status-card">
+    <strong>350/410 为项目目标</strong>
+    <span>350/410 严格首次 SQL 是项目目标而非结果。410/410 归档首次 SQL 回放保持不变（保留全部 55 条已接受首次 SQL）。</span>
+  </div>
+  <div class="status-card">
+    <strong>4 例在线 A/B 待完成</strong>
+    <span>在线义务账本 A/B 已完成 4 例预检，版本冻结时尚无计分结果。</span>
+  </div>
+</div>
+
+<section id="held-rc3" aria-labelledby="held-rc3-title">
+  <h2 id="held-rc3-title">RC3 完整运行截至 72/410 的结果</h2>
+  <p>RC3 完整运行在完成 410 道题中的 72 道后暂停，且未恢复后续完整运行。在这同一组 72 个用例上，历史版本 v0.3.0 与 1.0.0rc3 的配对结果为：首次 SQL 11 对 6、严格零样本 6 对 6、第一阶段（P1）19 对 16、第二阶段（P2）13 对 9、Reward* 23.89% 对 19.31%。下表所有数据仅涵盖这 72 个用例。</p>
+  <div class="evidence-table-wrap" role="region" aria-label="72 个暂停用例上的配对比较" tabindex="0">
+    <table class="evidence-table">
+      <caption>同一组 72/410 用例的配对比较（未恢复完整运行）</caption>
+      <thead>
+        <tr>
+          <th scope="col">指标（仅限 72 个用例）</th>
+          <th scope="col">历史版本 v0.3.0</th>
+          <th scope="col">OnToGraPh 1.0.0rc3</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">首次 SQL</th><td>11</td><td>6</td></tr>
+        <tr><th scope="row">严格零样本</th><td>6</td><td>6</td></tr>
+        <tr><th scope="row">第一阶段（P1）</th><td>19</td><td>16</td></tr>
+        <tr><th scope="row">第二阶段（P2）</th><td>13</td><td>9</td></tr>
+        <tr><th scope="row">Reward*</th><td>23.89%</td><td>19.31%</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="architecture" aria-labelledby="architecture-title">
+  <h2 id="architecture-title">拒绝后 P1 恢复流水线</h2>
+  <p>义务账本仅在首次 SQL 被拒绝后的后续轮次中生效；因此该账本不能主张任何首次 SQL 增益。在拒绝后的交互中，系统严格区分类型化证据（明确澄清绑定、目录元数据与单次有界探针观测）与生成式推理，生成式推理不能自行关闭未决义务。</p>
+
+  <figure class="recovery-figure" aria-labelledby="p1-diagram-caption">
+    <svg viewBox="0 0 820 560" role="img" aria-labelledby="p1-svg-title p1-svg-desc" xmlns="http://www.w3.org/2000/svg">
+      <title id="p1-svg-title">OnToGraPh 1.0.0rc4 拒绝后 P1 恢复流水线</title>
+      <desc id="p1-svg-desc">流程图区分账本前的首次 SQL 提交路径与拒绝后义务账本。首次 SQL 被拒后，系统利用类型化证据（而非生成式推理）追踪未决（open）、部分（partial）和已解决（resolved）的证据化义务。未决或部分义务触发定向 ASK 澄清，或触发一次保留的地理／文本规范化探针（探针证据仅解决其自身比较项）。未决的类别选择会阻断编译。已解决的义务经精简计划和基于目录的编译执行受保护重试并保留所有已解决过滤条件；若出现结构性 JOIN 错误，可进入独立且最多一次的有界 JOIN 语法修复（未经核验的连接意图予以搁置），最后提交至评估器 P1。</desc>
+      <defs>
+        <marker id="arrow-slate-zh" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2c4c6e"/>
+        </marker>
+        <marker id="arrow-purple-zh" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#5a3e85"/>
+        </marker>
+      </defs>
+
+      <!-- 账本前首次 SQL 路径 -->
+      <rect x="16" y="14" width="788" height="104" rx="10" fill="#e9f0f8" stroke="#7d95ae" stroke-width="1.5"/>
+      <text x="32" y="35" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#1e3a56">账本前路径 · 首次 SQL 提交（此时义务账本不介入）</text>
+
+      <rect x="32" y="47" width="214" height="56" rx="8" fill="#ffffff" stroke="#5b7694" stroke-width="1.5"/>
+      <text x="46" y="70" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#102033">请求与授权目录上下文</text>
+      <text x="46" y="89" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" fill="#2d4359">已核验模式、定义与权限</text>
+
+      <line x1="246" y1="75" x2="286" y2="75" stroke="#2c4c6e" stroke-width="2" marker-end="url(#arrow-slate-zh)"/>
+
+      <rect x="288" y="47" width="222" height="56" rx="8" fill="#ffffff" stroke="#5b7694" stroke-width="1.5"/>
+      <text x="302" y="70" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#102033">首次 SQL 提交</text>
+      <text x="302" y="89" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" fill="#2d4359">410/410 归档回放不变（保留 55 条）</text>
+
+      <line x1="510" y1="75" x2="550" y2="75" stroke="#2c4c6e" stroke-width="2" marker-end="url(#arrow-slate-zh)"/>
+
+      <rect x="552" y="47" width="236" height="56" rx="8" fill="#ffffff" stroke="#2c4c6e" stroke-width="1.8"/>
+      <text x="566" y="70" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#102033">评估器 P1 判定</text>
+      <text x="566" y="89" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" fill="#165b33">接受 → 当前会话通过</text>
+
+      <!-- 被拒后转入拒绝后账本 -->
+      <line x1="670" y1="103" x2="670" y2="144" stroke="#2c4c6e" stroke-width="2" marker-end="url(#arrow-slate-zh)"/>
+      <text x="410" y="133" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#7a2e1d">首次提交被拒后的后续流程 ↓（账本不主张首次 SQL 增益）</text>
+
+      <!-- 拒绝后主容器 -->
+      <rect x="16" y="148" width="788" height="398" rx="12" fill="#ffffff" stroke="#2c4c6e" stroke-width="2" stroke-dasharray="7 4"/>
+      <text x="32" y="172" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#1e3a56">拒绝后义务账本（POST-REJECTION） · 类型化证据 ≠ 生成式推理</text>
+
+      <!-- 阶段 1：证据化义务 -->
+      <rect x="32" y="186" width="358" height="146" rx="9" fill="#f7fafd" stroke="#3b6188" stroke-width="1.6"/>
+      <text x="48" y="210" font-family="system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#102033">1. 证据化义务（核验与绑定）</text>
+
+      <rect x="48" y="222" width="90" height="22" rx="5" fill="#fff2df" stroke="#b36200" stroke-width="1.2"/>
+      <text x="93" y="237" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#7c4200">未决 open</text>
+
+      <rect x="146" y="222" width="98" height="22" rx="5" fill="#e8f1fd" stroke="#23589c" stroke-width="1.2"/>
+      <text x="195" y="237" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#173f73">部分 partial</text>
+
+      <rect x="252" y="222" width="112" height="22" rx="5" fill="#e5f6ec" stroke="#1c6b3d" stroke-width="1.2"/>
+      <text x="308" y="237" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#134e2b">已解决 resolved</text>
+
+      <text x="48" y="266" font-family="system-ui, -apple-system, sans-serif" font-size="12" fill="#102033">• 仅类型化证据可绑定取值、粒度与类别</text>
+      <text x="48" y="287" font-family="system-ui, -apple-system, sans-serif" font-size="12" fill="#102033">• 生成式推理不可自行关闭未决义务</text>
+      <text x="48" y="308" font-family="system-ui, -apple-system, sans-serif" font-size="12" fill="#102033">• 无效回复予以排除，防止错误闭环</text>
+
+      <!-- 阶段 1 与阶段 2 双向箭头 -->
+      <line x1="390" y1="236" x2="436" y2="236" stroke="#2c4c6e" stroke-width="2" marker-end="url(#arrow-slate-zh)"/>
+      <text x="413" y="228" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="600" fill="#1e3a56">未决/部分</text>
+
+      <line x1="438" y1="286" x2="392" y2="286" stroke="#2c4c6e" stroke-width="2" marker-end="url(#arrow-slate-zh)"/>
+      <text x="415" y="302" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="600" fill="#1e3a56">类型化绑定</text>
+
+      <!-- 阶段 2：定向澄清与保留探针 -->
+      <rect x="440" y="186" width="348" height="146" rx="9" fill="#f7fafd" stroke="#3b6188" stroke-width="1.6"/>
+      <text x="456" y="210" font-family="system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#102033">2. 定向澄清或保留探针</text>
+
+      <rect x="456" y="222" width="316" height="40" rx="6" fill="#ffffff" stroke="#6d849e" stroke-width="1.2"/>
+      <text x="468" y="240" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#102033">定向 ASK 澄清</text>
+      <text x="468" y="255" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#2d4359">针对未决或部分澄清的义务发起追问</text>
+
+      <rect x="456" y="270" width="316" height="50" rx="6" fill="#ffffff" stroke="#6d849e" stroke-width="1.2"/>
+      <text x="468" y="288" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#102033">单次保留的地理／文本规范化探针</text>
+      <text x="468" y="306" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#7a2e1d">探针证据仅解决其自身比较项</text>
+
+      <!-- 阻断门槛与下行箭头 -->
+      <line x1="128" y1="332" x2="128" y2="344" stroke="#8c2d19" stroke-width="2"/>
+      <rect x="32" y="344" width="224" height="28" rx="6" fill="#fdeee9" stroke="#a63620" stroke-width="1.3"/>
+      <text x="144" y="362" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="700" fill="#7d2210">未决类别选择 → 阻断编译</text>
+
+      <line x1="286" y1="332" x2="286" y2="386" stroke="#2c4c6e" stroke-width="2" marker-end="url(#arrow-slate-zh)"/>
+
+      <!-- 无需 JOIN 修复的直达路径 -->
+      <path d="M 326 388 L 326 362 L 710 362 L 710 386" fill="none" stroke="#2c4c6e" stroke-width="2" marker-end="url(#arrow-slate-zh)"/>
+      <text x="518" y="354" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="600" fill="#1e3a56">目录编译通过 → 直接提交（无需 JOIN 修复）</text>
+
+      <!-- 阶段 3：受保护重试 -->
+      <rect x="32" y="388" width="314" height="142" rx="9" fill="#f2f7fc" stroke="#2c4c6e" stroke-width="1.8"/>
+      <text x="48" y="412" font-family="system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#102033">3. 受保护重试</text>
+      <rect x="48" y="423" width="282" height="32" rx="6" fill="#ffffff" stroke="#5b7694" stroke-width="1.2"/>
+      <text x="189" y="443" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#173f73">精简计划 → 基于目录的编译</text>
+      <text x="48" y="477" font-family="system-ui, -apple-system, sans-serif" font-size="12" fill="#102033">• 必须保留所有已解决的过滤条件</text>
+      <text x="48" y="498" font-family="system-ui, -apple-system, sans-serif" font-size="12" fill="#102033">• 按授权目录校验列与关系绑定</text>
+      <text x="48" y="518" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" fill="#2d4359">• 禁止对未决类别歧义进行猜测</text>
+
+      <!-- 从受保护重试到独立 JOIN 修复 -->
+      <line x1="346" y1="458" x2="386" y2="458" stroke="#5a3e85" stroke-width="2" marker-end="url(#arrow-purple-zh)"/>
+      <text x="366" y="447" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="10.2" font-weight="700" fill="#4b3272">JOIN</text>
+      <text x="366" y="473" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="10.2" font-weight="700" fill="#4b3272">错误</text>
+
+      <!-- 阶段 4：独立的 JOIN 修复 -->
+      <rect x="388" y="388" width="206" height="142" rx="9" fill="#f7f4fc" stroke="#5a3e85" stroke-width="1.8"/>
+      <text x="402" y="412" font-family="system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#2a1a47">4. 独立的 JOIN 修复</text>
+      <text x="402" y="436" font-family="system-ui, -apple-system, sans-serif" font-size="11.8" fill="#2a1a47">• 可选 · 最多 1 次有界</text>
+      <text x="412" y="454" font-family="system-ui, -apple-system, sans-serif" font-size="11.8" fill="#2a1a47">JOIN 语法修复</text>
+      <text x="402" y="476" font-family="system-ui, -apple-system, sans-serif" font-size="11.8" fill="#2a1a47">• 与语义义务账本分离</text>
+      <rect x="402" y="489" width="178" height="27" rx="5" fill="#fdeee9" stroke="#a63620" stroke-width="1.1"/>
+      <text x="491" y="507" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" font-weight="700" fill="#7d2210">未核验连接意图 → 搁置</text>
+
+      <!-- 从 JOIN 修复到评估器 P1 -->
+      <line x1="594" y1="458" x2="632" y2="458" stroke="#5a3e85" stroke-width="2" marker-end="url(#arrow-purple-zh)"/>
+
+      <!-- 阶段 5：评估器 P1 -->
+      <rect x="634" y="388" width="154" height="142" rx="9" fill="#eef6f1" stroke="#1c6b3d" stroke-width="1.8"/>
+      <text x="650" y="415" font-family="system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#102033">5. 评估器 P1</text>
+      <text x="650" y="444" font-family="system-ui, -apple-system, sans-serif" font-size="11.8" fill="#134e2b">评估后续提交的</text>
+      <text x="650" y="462" font-family="system-ui, -apple-system, sans-serif" font-size="11.8" fill="#134e2b">SQL 查询结果</text>
+      <text x="650" y="486" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" fill="#2d4359">在预算内给出</text>
+      <text x="650" y="504" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" fill="#2d4359">第一阶段判定</text>
+    </svg>
+    <figcaption id="p1-diagram-caption">拒绝后 P1 恢复架构图。首次 SQL 生成位于义务账本之前，账本仅在提交被拒后的后续流程中介入。类型化证据更新义务状态（<code>open</code>、<code>partial</code>、<code>resolved</code>），生成式推理不可自行关闭义务。探针证据仅解决其自身比较项；未决类别选择会阻断编译；精简计划和基于目录的编译必须保留已解决的过滤条件；可选的单次有界 <code>JOIN</code> 语法修复独立于语义义务绑定。</figcaption>
+  </figure>
+
+  <div class="pillar-grid" role="list" aria-label="恢复架构四项核心约束">
+    <article class="pillar-card" role="listitem">
+      <h3>证据化义务</h3>
+      <p>明确标记为拒绝后机制，因此不能主张首次 SQL 增益。每项义务仅依据类型化证据维护未决（<code>open</code>）、部分（<code>partial</code>）或已解决（<code>resolved</code>）状态；生成式推理不能自行闭环，无效回复均予以排除。</p>
+    </article>
+    <article class="pillar-card" role="listitem">
+      <h3>定向澄清或探针</h3>
+      <p>未决或部分义务触发定向 <code>ASK</code> 澄清追问，或使用一次保留的地理／文本规范化探针。探针证据仅解决其自身比较项，不关闭其他未决类别义务。</p>
+    </article>
+    <article class="pillar-card" role="listitem">
+      <h3>受保护重试</h3>
+      <p>存在未决类别选择时直接阻断编译。义务解决后，系统由精简计划按授权目录执行编译，并在重试过程中保留每一项已解决的过滤条件。</p>
+    </article>
+    <article class="pillar-card" role="listitem">
+      <h3>独立的 JOIN 修复</h3>
+      <p>结构性 <code>JOIN</code> 语法修复与义务账本分离，最多执行一次专用有界修复；未经核验的连接意图会被搁置，而非猜测补齐。</p>
+    </article>
+  </div>
+</section>
+
+<section id="evidence-comparison" aria-labelledby="evidence-comparison-title">
+  <h2 id="evidence-comparison-title">历史回放、合成检查、已完成的付费金丝雀试点与待完成的在线资格验证对比</h2>
+  <p>RC4 将离线回归回放、合成门控面板、有限付费在线试点以及尚未计分的在线资格验证严格分开报告，避免将离线检验等同于在线基准成效。</p>
+
+  <div class="evidence-table-wrap" role="region" aria-label="OnToGraPh 1.0.0rc4 四类证据层级对比" tabindex="0">
+    <table class="evidence-table">
+      <caption>RC4 四类证据层级与解释边界</caption>
+      <thead>
+        <tr>
+          <th scope="col">证据层级</th>
+          <th scope="col">样本与方案</th>
+          <th scope="col">记录结果</th>
+          <th scope="col">适用边界</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">历史回放</th>
+          <td>410 个归档首次 SQL 任务；16 个归档账本状态转移；7 个历史 P1 正向对照；本地 PostgreSQL 上的 2 类归档 <code>JOIN</code> 故障重构。</td>
+          <td>410/410 归档首次 SQL 回放结果不变（保留全部 55 个已接受首次 SQL）；16/16 归档转移与标注状态一致；7 个历史正向 P1 对照全部保留；2/2 类归档 <code>JOIN</code> 故障在本地离线修复。</td>
+          <td>回放并非新的模型推理结果。其中 1 例 <code>JOIN</code> 重构使用了合成的明确澄清，因为原始在线畸形载荷已不可获取。</td>
+        </tr>
+        <tr>
+          <th scope="row">合成检查</th>
+          <td>40 个新增合成义务账本状态转移；预置结构故障的 20 例冻结合成 <code>JOIN</code> 面板。</td>
+          <td>账本门控：10/10 完整澄清绑定、10/10 部分澄清触发定向追问、其余分组 0/30 错误闭环、20/20 无效回复被排除。<code>JOIN</code> 门控：单次专用修复后 16/20 可编译，4 个未核验连接意图被搁置。</td>
+          <td>针对预置转移与结构缺陷的受控离线门控验证，不代表端到端在线 P1 得分。</td>
+        </tr>
+        <tr>
+          <th scope="row">已完成的付费金丝雀试点</th>
+          <td>两项 4 配对在线 A/B 试点：在线精简计划试点（51 次模型生成，0.6122 美元）与在线 <code>JOIN</code> 修复试点（57 次模型生成，0.5231 美元）。</td>
+          <td>精简计划试点：双组均为 0/4 P1。<code>JOIN</code> 修复试点：双组均为 0/4 P1，且实验组中 <code>JOIN</code> 修复从未触发。</td>
+          <td>属于有限规模试点，而非有效性估计。零通过损失以对照组本身零通过（0/4）为前提。</td>
+        </tr>
+        <tr>
+          <th scope="row">待完成的在线资格验证</th>
+          <td>4 例在线义务账本 A/B 预检；410 题 RC4 完整基准候选评测；RC4 的 BIRD 赛道状态。</td>
+          <td>4 例在线 A/B 待完成：在线义务账本 A/B 已完成 4 例预检，冻结时尚无计分结果。尚无 RC4 完整基准结果。</td>
+          <td>350/410 严格首次 SQL 是项目目标而非实测结果。RC4 无 BIRD 官方提交或榜单排名，RC4 的 Raw DB 资格仍未确定。</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="release-evidence" id="gate-details" aria-labelledby="gate-details-title">
+  <h2 id="gate-details-title">门控与核验细则</h2>
+  <ul>
+    <li><strong>离线义务账本门控：</strong>16/16 归档转移与标注状态完全一致，7 个历史 P1 正向对照全部保留。在 40 个新合成状态转移中，完成 10/10 完整澄清绑定、10/10 部分澄清定向追问、其余组别 0/30 错误闭环，并排除 20/20 无效回复。</li>
+    <li><strong>首次 SQL 无干扰回放：</strong>410/410 归档首次 SQL 回放保持不变，包括全部 55 条已接受的首次 SQL；离线回放仅用于不退化核验，并非新的推理结果。</li>
+    <li><strong>离线 JOIN 门控：</strong>在预置结构故障的 20 例冻结合成面板上，经一次专用修复后 16/20 可编译，4 个未经核验的连接意图被搁置。另有 2 类归档 <code>JOIN</code> 失败在本地 PostgreSQL 上 2/2 离线复现并修复；因原始在线畸形载荷不可用，其中 1 例重构使用了合成明确澄清。</li>
+    <li><strong>已完成的在线金丝雀试点：</strong>4 配对在线精简计划试点双组均为 0/4 P1（51 次模型生成，费用 0.6122 美元）；4 配对在线 <code>JOIN</code> 修复试点双组亦为 0/4 P1（57 次模型生成，费用 0.5231 美元），且实验组从未触发 <code>JOIN</code> 修复。零通过损失建立在对照组零通过的条件下，应作为有限试点而非有效性估计。</li>
+    <li><strong>待完成验证与目标边界：</strong>4 例在线 A/B 待完成（在线义务账本 A/B 已完成 4 例预检，冻结时尚无计分结果）。尚无 RC4 完整评测结果；350/410 严格首次 SQL 为项目目标而非结果；RC4 的 Raw DB 资格仍未确定，且 RC4 无 BIRD 官方提交或公开排行榜声明。</li>
+  </ul>
+</section>
+
+<p>
+  <a href="https://github.com/sev7enITA/OntoGraph/releases/tag/v1.0.0rc4">GitHub 上的 OnToGraPh v1.0.0rc4 预发布版本</a> ·
+  <a href="/zh/dev/">开发者发布</a> ·
+  <a href="/zh/research/">返回研究与开发</a> ·
+  <a href="/zh/changelog/#rc4">更新日志</a>
+</p>
+</main>
+</body>
+</html>
