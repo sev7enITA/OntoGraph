@@ -1,0 +1,52 @@
+/* SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+ * SPDX-License-Identifier: MIT */
+.audit-page { width: min(100% - 3rem, 1140px); margin-inline: auto; padding-block: clamp(2.2rem, 6vw, 5rem); }
+.audit-page a:focus-visible,
+.audit-page :is(button, input, select):focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.audit-hero { display: grid; gap: .95rem; max-width: 46rem; margin-bottom: 1.65rem; }
+.audit-page h1 { font-size: clamp(2.2rem, 6vw, 4.65rem); letter-spacing: -.06em; text-wrap: balance; }
+.audit-page h2 { font-size: clamp(1.45rem, 3vw, 2rem); line-height: 1.2; letter-spacing: -.035em; }
+.audit-page h3 { font-size: clamp(1.35rem, 3vw, 1.75rem); line-height: 1.2; }
+.audit-page h4 { margin: 0; font-size: 1.08rem; line-height: 1.3; }
+.audit-edition { font: 600 .82rem/1.45 var(--mono); color: var(--accent); }
+.audit-hero > p:last-child { color: var(--muted); font-size: 1.075rem; }
+.audit-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+.audit-result { padding: clamp(1rem, 2vw, 1.45rem); border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: .65rem; background: var(--panel); display: grid; align-content: start; gap: .7rem; }
+.audit-result h2 { font-size: 1rem; letter-spacing: 0; color: var(--muted); }
+.audit-result strong { display: block; font-size: clamp(1.65rem, 4vw, 2.8rem); line-height: 1.15; font-variant-numeric: tabular-nums; }
+.audit-result p, .audit-note, .audit-count { color: var(--muted); }
+.audit-note { margin-top: 1rem; max-width: 72ch; }
+.audit-source { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: .35rem 1.15rem; }
+.audit-source a, .audit-section-note a { color: var(--accent); }
+.audit-catalogue { margin-top: clamp(2rem, 6vw, 4rem); }
+.audit-controls { margin-top: 1rem; padding: 1rem; border: 1px solid var(--line); border-radius: .65rem; background: var(--panel); display: grid; grid-template-columns: minmax(10rem, 1fr) repeat(2, minmax(8rem, .55fr)) auto; align-items: end; gap: .65rem; }
+.audit-controls[hidden], .audit-section[hidden], .audit-item[hidden], .audit-empty[hidden] { display: none; }
+.audit-controls label { display: grid; gap: .25rem; font-size: .88rem; font-weight: 650; }
+.audit-controls :is(input, select, button) { width: 100%; min-width: 0; min-height: 2.75rem; border: 1px solid var(--line); border-radius: .35rem; padding: .5rem .65rem; background: var(--ink); color: var(--white); font: inherit; }
+.audit-controls button { cursor: pointer; }
+.audit-controls button:not(:disabled):hover { border-color: var(--accent); color: var(--accent); }
+.audit-controls button:disabled { opacity: .63; cursor: default; }
+.audit-count, .audit-empty { margin-top: .75rem; }
+.audit-count:empty { display: none; }
+.audit-section { margin-top: 2.5rem; }
+.audit-items { margin: .9rem 0 0; list-style: none; padding: 0; border-top: 1px solid var(--line); }
+.audit-item { display: grid; grid-template-columns: 2.9rem minmax(10rem, .8fr) minmax(15rem, 1.55fr); column-gap: .9rem; padding: .95rem .25rem; border-bottom: 1px solid var(--line); scroll-margin-top: 1rem; }
+.audit-item:target { background: var(--panel); box-shadow: inset 3px 0 var(--accent); }
+.audit-id { align-self: start; justify-self: center; color: var(--accent); font: .9rem/1.6 var(--mono); }
+.audit-types { display: flex; flex-wrap: wrap; gap: .25rem .4rem; margin-top: .5rem; }
+.audit-type { color: var(--quiet); font-size: .76rem; border: 1px solid var(--line); border-radius: .25rem; padding: .05rem .3rem; }
+.audit-description { color: var(--muted); }
+.audit-section-note { margin-top: .8rem; color: var(--muted); }
+.audit-endnote { margin-top: 2.6rem; padding: 1.15rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--panel); }
+.audit-endnote h2 { font-size: 1.15rem; margin-bottom: .45rem; }
+@media (max-width: 760px) {
+  .audit-controls { grid-template-columns: 1fr 1fr; }
+  .audit-controls label:first-child { grid-column: span 2; }
+  .audit-item { grid-template-columns: 2rem 1fr; row-gap: .5rem; }
+  .audit-description { grid-column: 2; }
+}
+@media (max-width: 460px) {
+  .audit-page { width: calc(100% - 1.5rem); }
+  .audit-results, .audit-controls { grid-template-columns: minmax(0, 1fr); }
+  .audit-controls label:first-child { grid-column: auto; }
+}

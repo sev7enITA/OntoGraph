@@ -1,0 +1,449 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+     SPDX-License-Identifier: MIT -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Benchmark strategy audit | OnToGraPh Research</title>
+  <meta name="description" content="Search all 59 OnToGraPh benchmark strategies with results from BIRD-Interact, DataAgentBench and Spider. Includes the 12-pair RC5 pilot and local first-SQL test.">
+  <meta name="author" content="Fabrizio Degni">
+  <meta name="theme-color" content="#101419">
+  <link rel="canonical" href="https://openontograph.org/research/strategy-audit/">
+  <link rel="alternate" hreflang="en" href="https://openontograph.org/research/strategy-audit/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/research/strategy-audit/">
+  <link rel="alternate" hreflang="x-default" href="https://openontograph.org/research/strategy-audit/">
+  <link rel="icon" href="/assets/icon.png">
+  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="stylesheet" href="/assets/site-navigation.css?v=2">
+  <link rel="stylesheet" href="/research/strategy-audit/strategy-audit.css?v=1">
+  <script defer src="/research/strategy-audit/strategy-audit.js?v=1"></script>
+</head>
+<body id="top">
+<a class="skip-link" href="#content">Skip to content</a>
+<!-- site-navigation:start -->
+<header class="site-shell">
+  <div class="site-shell-core">
+    <a class="site-identity" href="/" aria-label="OnToGraPh"><img src="/assets/on-tograph-logo.png" width="126" height="30" alt="OnToGraPh"></a>
+    <nav class="site-primary" aria-label="Main navigation">
+      <a href="/visual-studio/">Studio</a>
+      <a href="/academy/">Academy</a>
+      <a href="/research/" aria-current="page">Research Dev</a>
+      <a href="/sitemap/?view=taxonomy&amp;entity=theory">The Theory</a>
+      <a href="/sitemap/?view=taxonomy&amp;entity=apply">Apply It</a>
+      <a href="/explore/#collaborate">Join the project</a>
+      <a href="/sitemap/?view=taxonomy&amp;entity=company">Company</a>
+      <a href="/sitemap/">Atlas</a>
+    </nav>
+    <details class="site-menu"><summary>Menu</summary><nav aria-label="Main navigation">
+      <a href="/visual-studio/">Studio</a>
+      <a href="/academy/">Academy</a>
+      <a href="/research/" aria-current="page">Research Dev</a>
+      <a href="/sitemap/?view=taxonomy&amp;entity=theory">The Theory</a>
+      <a href="/sitemap/?view=taxonomy&amp;entity=apply">Apply It</a>
+      <a href="/explore/#collaborate">Join the project</a>
+      <a href="/sitemap/?view=taxonomy&amp;entity=company">Company</a>
+      <a href="/sitemap/">Atlas</a>
+    </nav></details>
+    <nav class="site-locales" aria-label="Language"><a href="/research/strategy-audit/" lang="en" hreflang="en" title="English" aria-current="true">EN</a> <a href="/zh/research/strategy-audit/" lang="zh-Hans" hreflang="zh-Hans" title="简体中文">简体中文</a></nav>
+  </div>
+  <div class="site-trail"><nav aria-label="You are here"><ol><li><a href="/">Home</a></li><li><a href="/research/">Research Dev</a></li><li aria-current="page">Benchmark strategy audit</li></ol></nav><a class="site-locate" href="/sitemap/?entity=research">Find this page on the map</a></div>
+</header>
+<!-- site-navigation:end -->
+<main class="audit-page" id="content">
+  <header class="audit-hero">
+    <p class="audit-edition">Research audit · 28 December 2026</p>
+    <h1>Benchmark strategy audit</h1>
+    <p>59 OnToGraPh experiments and checks, from 0.3.0 to 1.0.0rc5. What changed, how it was tested and where it worked.</p>
+  </header>
+  <div class="audit-results">
+    <section class="audit-result">
+      <h2>RC5 post-rejection P1</h2>
+      <strong>0/12 ON · 0/12 OFF</strong>
+      <p>12 complete pairs with fresh generations and USD 0.60794 available per arm. Zero added recoveries, zero lost passes. USD 1.91 billed against a USD 15 cap.</p>
+    </section>
+    <section class="audit-result">
+      <h2>RC5 first SQL from a fresh start</h2>
+      <strong>1/12 zero-shot</strong>
+      <p>Qwen 27B in LM Studio on the same 12 questions. Four execution errors and seven result mismatches. All 12 used generated SQL. USD 0 billed.</p>
+    </section>
+  </div>
+  <p class="audit-note">P1 is the initial BIRD-Interact task, including permitted recovery. Strict zero-shot scores the first SQL after the three initial metadata reads, before any clarification or probe. The historical 0.3.0 full run scored 85/410 P1 and 27/410 strict first SQL.</p>
+  <div class="audit-source">
+    <a href="https://github.com/sev7enITA/OntoGraph/blob/research/strategy-audit/docs/BIRD-STRATEGY-AUDIT.md">Versioned report on GitHub</a>
+    <a href="/research/model-usage/">Model usage dashboard</a>
+  </div>
+  <section class="audit-catalogue" aria-labelledby="audit-catalogue-title">
+    <h2 id="audit-catalogue-title">Strategy catalogue</h2>
+    <form class="audit-controls" role="search" aria-label="Search strategies" hidden>
+      <label>Search strategies
+        <input type="search" name="q" placeholder="Try JOIN, PHRS or SHACL" autocomplete="off">
+      </label>
+      <label>Evidence type
+        <select name="evidence">
+          <option value="">All evidence types</option>
+          <option value="audit">Trace audit</option>
+          <option value="replay">Archived replay</option>
+          <option value="fixture">Controlled fixture</option>
+          <option value="local">Local generation</option>
+          <option value="live">Live run</option>
+          <option value="preflight">Preflight</option>
+        </select>
+      </label>
+      <label>Experiment area
+        <select name="stage">
+          <option value="">All areas</option>
+          <option value="revision">Semantic diagnosis and revision</option>
+          <option value="contracts">SQL correctness and validation</option>
+          <option value="recovery">Clarification and P1 recovery</option>
+          <option value="first-sql">First SQL and planning</option>
+          <option value="configurations">Serving and other benchmarks</option>
+        </select>
+      </label>
+      <button type="reset">Clear filters</button>
+    </form>
+    <p class="audit-count" role="status" data-template="{n} of 59 strategies"></p>
+    <p class="audit-empty" hidden>No strategies match these filters.</p>
+    <section class="audit-section" id="revision" aria-labelledby="revision-title">
+      <h3 id="revision-title">Semantic diagnosis and revision</h3>
+      <ol class="audit-items" role="list" start="1">
+        <li class="audit-item" id="strategy-01" data-evidence="live">
+          <a class="audit-id" href="#strategy-01" aria-label="Link to strategy 01">01</a>
+          <div><h4>Extend generation to 10,000 tokens</h4><div class="audit-types"><span class="audit-type">Live run</span></div></div>
+          <p class="audit-description">In 0.3.2 the extended allowance triggered in 88 episodes. A SQL submission followed in 84. No phase passed at or after the extension.</p>
+        </li>
+        <li class="audit-item" id="strategy-02" data-evidence="live">
+          <a class="audit-id" href="#strategy-02" aria-label="Link to strategy 02">02</a>
+          <div><h4>Carry the rejected plan into retries</h4><div class="audit-types"><span class="audit-type">Live run</span></div></div>
+          <p class="audit-description">Grain, output and measure were carried forward. None of the 25 candidate episodes repeating the same measure wording passed P1. The release bundled other changes.</p>
+        </li>
+        <li class="audit-item" id="strategy-03" data-evidence="live">
+          <a class="audit-id" href="#strategy-03" aria-label="Link to strategy 03">03</a>
+          <div><h4>Give generic JOIN advice</h4><div class="audit-types"><span class="audit-type">Live run</span></div></div>
+          <p class="audit-description">Among 84 episodes exposed to the advice, recoveries fell from 9 to 4 versus 0.3.0. Exposure depended on the generated SQL, so this is descriptive.</p>
+        </li>
+        <li class="audit-item" id="strategy-04" data-evidence="audit">
+          <a class="audit-id" href="#strategy-04" aria-label="Link to strategy 04">04</a>
+          <div><h4>Diagnose the first SQL at six levels</h4><div class="audit-types"><span class="audit-type">Trace audit</span></div></div>
+          <p class="audit-description">The intent, concept, mapping, measure, grain and evidence checks flagged 71/322 rejected and 11/55 accepted statements in the corrected pass.</p>
+        </li>
+        <li class="audit-item" id="strategy-05" data-evidence="audit">
+          <a class="audit-id" href="#strategy-05" aria-label="Link to strategy 05">05</a>
+          <div><h4>Track obligations as confirmed, contradicted or unresolved</h4><div class="audit-types"><span class="audit-type">Trace audit</span></div></div>
+          <p class="audit-description">On 19 archived SQL pairs the rule preferred the historical repair in 6 cases from initial evidence and 12 with later replies. No wrong preference was recorded for the three-state rule.</p>
+        </li>
+        <li class="audit-item" id="strategy-06" data-evidence="audit">
+          <a class="audit-id" href="#strategy-06" aria-label="Link to strategy 06">06</a>
+          <div><h4>Trace fields through joins and subqueries</h4><div class="audit-types"><span class="audit-type">Trace audit</span></div></div>
+          <p class="audit-description">On the same 19 available SQL pairs, aligned preferences rose from 6 to 8 from initial evidence and from 12 to 14 with later clarifications and probes.</p>
+        </li>
+        <li class="audit-item" id="strategy-07" data-evidence="audit">
+          <a class="audit-id" href="#strategy-07" aria-label="Link to strategy 07">07</a>
+          <div><h4>Rephrase a clarification around the deciding fact</h4><div class="audit-types"><span class="audit-type">Trace audit</span></div></div>
+          <p class="audit-description">A retrospective review covered five unresolved ambiguities. A targeted question was possible before the first SQL in three of them.</p>
+        </li>
+        <li class="audit-item" id="strategy-08" data-evidence="replay">
+          <a class="audit-id" href="#strategy-08" aria-label="Link to strategy 08">08</a>
+          <div><h4>Review one assumption after the first rejection</h4><div class="audit-types"><span class="audit-type">Archived replay</span></div></div>
+          <p class="audit-description">The replay changed 540 of 2,237 logical prompts across 312 episodes. The prompts of 55 first-SQL passes and 9 immediate numeric recoveries were preserved.</p>
+        </li>
+        <li class="audit-item" id="strategy-09" data-evidence="preflight">
+          <a class="audit-id" href="#strategy-09" aria-label="Link to strategy 09">09</a>
+          <div><h4>Check a separate reasoning cap for retries</h4><div class="audit-types"><span class="audit-type">Preflight</span></div></div>
+          <p class="audit-description">The historical Baidu FP8 route showed reasoning.effort=low. Support for a separate reasoning-token cap remained unverified on that route.</p>
+        </li>
+        <li class="audit-item" id="strategy-10" data-evidence="fixture local">
+          <a class="audit-id" href="#strategy-10" aria-label="Link to strategy 10">10</a>
+          <div><h4>Target semantic revision using a result sample</h4><div class="audit-types"><span class="audit-type">Controlled fixture</span> <span class="audit-type">Local generation</span></div></div>
+          <p class="audit-description">Qwen 27B stayed at 11/11 across the PostgreSQL fixture arms. The intervention improved the clarity of some revisions while the pass count held steady.</p>
+        </li>
+        <li class="audit-item" id="strategy-11" data-evidence="fixture local">
+          <a class="audit-id" href="#strategy-11" aria-label="Link to strategy 11">11</a>
+          <div><h4>Require a source, clause and before/after SQL</h4><div class="audit-types"><span class="audit-type">Controlled fixture</span> <span class="audit-type">Local generation</span></div></div>
+          <p class="audit-description">With Qwen 27B, verifiable revision records increased from 11/22 to 19/22. All 22 correct repairs were preserved in the fixture.</p>
+        </li>
+        <li class="audit-item" id="strategy-12" data-evidence="fixture local">
+          <a class="audit-id" href="#strategy-12" aria-label="Link to strategy 12">12</a>
+          <div><h4>Check collateral SQL edits during a retry</h4><div class="audit-types"><span class="audit-type">Controlled fixture</span> <span class="audit-type">Local generation</span></div></div>
+          <p class="audit-description">The follow-up audit confirmed 11 of 19 replacements and abstained on 8. Five of the 11 confirmations included additional SQL edits.</p>
+        </li>
+      </ol>
+      <p class="audit-section-note"><a href="/research/#methodology">Benchmark methodology</a></p>
+    </section>
+    <section class="audit-section" id="contracts" aria-labelledby="contracts-title">
+      <h3 id="contracts-title">SQL correctness and validation</h3>
+      <ol class="audit-items" role="list" start="13">
+        <li class="audit-item" id="strategy-13" data-evidence="fixture replay">
+          <a class="audit-id" href="#strategy-13" aria-label="Link to strategy 13">13</a>
+          <div><h4>Isolate the SHACL message cache per validation</h4><div class="audit-types"><span class="audit-type">Controlled fixture</span> <span class="audit-type">Archived replay</span></div></div>
+          <p class="audit-description">A forced collision reproduced the error. After isolation, neither 0.3.0 nor dev showed the error in 30 synthetic trials each. All 410 archived BIRD digests matched on the separate controller replay.</p>
+        </li>
+        <li class="audit-item" id="strategy-14" data-evidence="fixture">
+          <a class="audit-id" href="#strategy-14" aria-label="Link to strategy 14">14</a>
+          <div><h4>Measure JOIN cardinality with actual rows</h4><div class="audit-types"><span class="audit-type">Controlled fixture</span></div></div>
+          <p class="audit-description">The JevSQL-inspired observer detected 12/12 altered aggregates. It produced zero alerts in 26 correct synthetic executions, including six abstentions. Fixtures included duplicates, equal amounts and NULLs.</p>
+        </li>
+        <li class="audit-item" id="strategy-15" data-evidence="fixture local">
+          <a class="audit-id" href="#strategy-15" aria-label="Link to strategy 15">15</a>
+          <div><h4>Feed confirmed fan-out back to the model</h4><div class="audit-types"><span class="audit-type">Controlled fixture</span> <span class="audit-type">Local generation</span></div></div>
+          <p class="audit-description">The first prompt formulation dropped from 9/9 to 7/9, with two regressions.</p>
+        </li>
+        <li class="audit-item" id="strategy-16" data-evidence="fixture local">
+          <a class="audit-id" href="#strategy-16" aria-label="Link to strategy 16">16</a>
+          <div><h4>Rephrase fan-out feedback at two grains</h4><div class="audit-types"><span class="audit-type">Controlled fixture</span> <span class="audit-type">Local generation</span></div></div>
+          <p class="audit-description">The revised formulation went 8/9 in both arms. No gains or losses were recorded.</p>
+        </li>
+        <li class="audit-item" id="strategy-17" data-evidence="fixture local">
+          <a class="audit-id" href="#strategy-17" aria-label="Link to strategy 17">17</a>
+          <div><h4>Use a contribution grain for each aggregate</h4><div class="audit-types"><span class="audit-type">Controlled fixture</span> <span class="audit-type">Local generation</span></div></div>
+          <p class="audit-description">The order-and-tag trials went from 1/4 to 4/4. The final synthetic panel went from 4/8 to 8/8.</p>
+        </li>
+        <li class="audit-item" id="strategy-18" data-evidence="fixture local replay">
+          <a class="audit-id" href="#strategy-18" aria-label="Link to strategy 18">18</a>
+          <div><h4>Select between the standard and per-aggregate retry</h4><div class="audit-types"><span class="audit-type">Controlled fixture</span> <span class="audit-type">Local generation</span> <span class="audit-type">Archived replay</span></div></div>
+          <p class="audit-description">The selector matched the per-aggregate arm at 8/8. It added four completions and 16 local reads in the final panel, with zero incremental passes.</p>
+        </li>
+        <li class="audit-item" id="strategy-19" data-evidence="fixture">
+          <a class="audit-id" href="#strategy-19" aria-label="Link to strategy 19">19</a>
+          <div><h4>Validate tabular output in PostgreSQL before submission</h4><div class="audit-types"><span class="audit-type">Controlled fixture</span></div></div>
+          <p class="audit-description">Checks for names, types, keys and ordering improved six fixtures from 3/6 to 6/6 without losing passes. The optional database reader stayed outside the 410-case controller replay.</p>
+        </li>
+        <li class="audit-item" id="strategy-20" data-evidence="fixture replay audit">
+          <a class="audit-id" href="#strategy-20" aria-label="Link to strategy 20">20</a>
+          <div><h4>Apply an executable contract to ten P1 failures</h4><div class="audit-types"><span class="audit-type">Controlled fixture</span> <span class="audit-type">Archived replay</span> <span class="audit-type">Trace audit</span></div></div>
+          <p class="audit-description">For the crypto-trading case it fixed a type error while the mid-price versus mark-price choice stayed open. Robot join paths and virtual-idol member grain and denominator were verified in fixtures.</p>
+        </li>
+        <li class="audit-item" id="strategy-21" data-evidence="replay local">
+          <a class="audit-id" href="#strategy-21" aria-label="Link to strategy 21">21</a>
+          <div><h4>Test schema, flat metadata, catalogue and verified catalogue</h4><div class="audit-types"><span class="audit-type">Archived replay</span> <span class="audit-type">Local generation</span></div></div>
+          <p class="audit-description">With available candidates and archived verdicts, the verified catalogue arm went 1/8 → 3/8 in BIRD and 3/6 → 5/6 in DataAgentBench. The two BIRD gains differed from the reference in raw PostgreSQL output.</p>
+        </li>
+        <li class="audit-item" id="strategy-22" data-evidence="local replay">
+          <a class="audit-id" href="#strategy-22" aria-label="Link to strategy 22">22</a>
+          <div><h4>Generate population, grain and coverage attestations automatically</h4><div class="audit-types"><span class="audit-type">Local generation</span> <span class="audit-type">Archived replay</span></div></div>
+          <p class="audit-description">In the new local selection sample, BIRD stayed at 5/6. DataAgentBench fell from 2/3 to 1/3 due to one false block.</p>
+        </li>
+        <li class="audit-item" id="strategy-23" data-evidence="fixture replay">
+          <a class="audit-id" href="#strategy-23" aria-label="Link to strategy 23">23</a>
+          <div><h4>Run attestation guards in shadow mode</h4><div class="audit-types"><span class="audit-type">Controlled fixture</span> <span class="audit-type">Archived replay</span></div></div>
+          <p class="audit-description">After fixing false conflicts, BIRD stayed at 6/7 and DataAgentBench at 2/3. Diagnostic probes left the primary submission route unchanged.</p>
+        </li>
+      </ol>
+      <p class="audit-section-note"><a href="/research/#methodology">Reference experiments</a></p>
+    </section>
+    <section class="audit-section" id="recovery" aria-labelledby="recovery-title">
+      <h3 id="recovery-title">Clarification and P1 recovery</h3>
+      <ol class="audit-items" role="list" start="24">
+        <li class="audit-item" id="strategy-24" data-evidence="replay live">
+          <a class="audit-id" href="#strategy-24" aria-label="Link to strategy 24">24</a>
+          <div><h4>Reserve coins for a clarification</h4><div class="audit-types"><span class="audit-type">Archived replay</span> <span class="audit-type">Live run</span></div></div>
+          <p class="audit-description">On the disaster-relief replay the reserve left 5 rather than 4 coins, making an ASK available. In the live trigger pilot, the combined reserve and structured revision package scored 0/6 in both arms.</p>
+        </li>
+        <li class="audit-item" id="strategy-25" data-evidence="replay live">
+          <a class="audit-id" href="#strategy-25" aria-label="Link to strategy 25">25</a>
+          <div><h4>Flatten the result sample for semantic revision</h4><div class="audit-types"><span class="audit-type">Archived replay</span> <span class="audit-type">Live run</span></div></div>
+          <p class="audit-description">On the Hulu case the flattened sample triggered a structured revision at the same coin balance. The case remained unrecovered in the live comparison.</p>
+        </li>
+        <li class="audit-item" id="strategy-26" data-evidence="fixture local">
+          <a class="audit-id" href="#strategy-26" aria-label="Link to strategy 26">26</a>
+          <div><h4>Recover a missing action after two empty responses</h4><div class="audit-types"><span class="audit-type">Controlled fixture</span> <span class="audit-type">Local generation</span></div></div>
+          <p class="audit-description">With empty responses injected and one extra compact completion, 0/3 went to 3/3. Across the combined local protection screen, 5/9 went to 9/9.</p>
+        </li>
+        <li class="audit-item" id="strategy-27" data-evidence="fixture local">
+          <a class="audit-id" href="#strategy-27" aria-label="Link to strategy 27">27</a>
+          <div><h4>Bind enum filters to the field and the actual reply</h4><div class="audit-types"><span class="audit-type">Controlled fixture</span> <span class="audit-type">Local generation</span></div></div>
+          <p class="audit-description">On drafts with deliberately expanded filters, 0/3 went to 3/3 in a separate local test.</p>
+        </li>
+        <li class="audit-item" id="strategy-28" data-evidence="fixture local">
+          <a class="audit-id" href="#strategy-28" aria-label="Link to strategy 28">28</a>
+          <div><h4>Ask for the meaning of an undefined output</h4><div class="audit-types"><span class="audit-type">Controlled fixture</span> <span class="audit-type">Local generation</span></div></div>
+          <p class="audit-description">One local variant recovered a custom label while keeping parent rows without children and NULL labels.</p>
+        </li>
+        <li class="audit-item" id="strategy-29" data-evidence="preflight live">
+          <a class="audit-id" href="#strategy-29" aria-label="Link to strategy 29">29</a>
+          <div><h4>Retry compactly after the first truncated, actionless turn</h4><div class="audit-types"><span class="audit-type">Preflight</span> <span class="audit-type">Live run</span></div></div>
+          <p class="audit-description">Across 10 scored live pairs there were zero P1 passes in either arm. Valid actions fell from 10 to 9. The preregistered gate failed.</p>
+        </li>
+        <li class="audit-item" id="strategy-30" data-evidence="audit replay">
+          <a class="audit-id" href="#strategy-30" aria-label="Link to strategy 30">30</a>
+          <div><h4>Guard against retries without new evidence</h4><div class="audit-types"><span class="audit-type">Trace audit</span> <span class="audit-type">Archived replay</span></div></div>
+          <p class="audit-description">The rule flagged 446 historical retries as blind. Thirteen had passed. Shadow mode preserved the recorded actions.</p>
+        </li>
+        <li class="audit-item" id="strategy-31" data-evidence="replay live">
+          <a class="audit-id" href="#strategy-31" aria-label="Link to strategy 31">31</a>
+          <div><h4>Prioritize unresolved obligations, ASK or a relevant probe</h4><div class="audit-types"><span class="audit-type">Archived replay</span> <span class="audit-type">Live run</span></div></div>
+          <p class="audit-description">Four trajectories were reconstructed offline. In the completed DeepInfra comparison P1 moved from 0/4 to 1/4 on disaster_relief_12.</p>
+        </li>
+        <li class="audit-item" id="strategy-32" data-evidence="replay live">
+          <a class="audit-id" href="#strategy-32" aria-label="Link to strategy 32">32</a>
+          <div><h4>Reject incomplete replies and reserve a value probe</h4><div class="audit-types"><span class="audit-type">Archived replay</span> <span class="audit-type">Live run</span></div></div>
+          <p class="audit-description">The scripted controller scored 4/4. With fresh Pearl Research generations the combined patch again went 0/4 → 1/4 on disaster_relief_12.</p>
+        </li>
+        <li class="audit-item" id="strategy-33" data-evidence="replay live">
+          <a class="audit-id" href="#strategy-33" aria-label="Link to strategy 33">33</a>
+          <div><h4>Compile a compact recovery plan with a probe slot</h4><div class="audit-types"><span class="audit-type">Archived replay</span> <span class="audit-type">Live run</span></div></div>
+          <p class="audit-description">The live comparison ended at 0/4 in both arms. Actor truncations fell from 13/18 to 3/13. The treatment produced no second submission.</p>
+        </li>
+        <li class="audit-item" id="strategy-34" data-evidence="fixture local live">
+          <a class="audit-id" href="#strategy-34" aria-label="Link to strategy 34">34</a>
+          <div><h4>Give rejected JOIN plans a separate repair turn</h4><div class="audit-types"><span class="audit-type">Controlled fixture</span> <span class="audit-type">Local generation</span> <span class="audit-type">Live run</span></div></div>
+          <p class="audit-description">Among 20 prepared scenarios, 16 compiled and 14 gave exact PostgreSQL results. The live comparison was 0/4 in both arms, with zero repair activations.</p>
+        </li>
+        <li class="audit-item" id="strategy-35" data-evidence="fixture replay">
+          <a class="audit-id" href="#strategy-35" aria-label="Link to strategy 35">35</a>
+          <div><h4>Record and resolve typed obligations in a ledger</h4><div class="audit-types"><span class="audit-type">Controlled fixture</span> <span class="audit-type">Archived replay</span></div></div>
+          <p class="audit-description">Offline replay reproduced 16/16 transitions and preserved 7/7 P1 controls. The RC4 Full driver exposed a delivery problem between simulator and controller.</p>
+        </li>
+        <li class="audit-item" id="strategy-36" data-evidence="fixture preflight">
+          <a class="audit-id" href="#strategy-36" aria-label="Link to strategy 36">36</a>
+          <div><h4>Carry clarification status through the runner</h4><div class="audit-types"><span class="audit-type">Controlled fixture</span> <span class="audit-type">Preflight</span></div></div>
+          <p class="audit-description">The RC5 bridge was checked on the local HTTP path. Both live RC5 arms shared the bridge. The paired test varied only the obligation ledger.</p>
+        </li>
+        <li class="audit-item" id="strategy-37" data-evidence="live">
+          <a class="audit-id" href="#strategy-37" aria-label="Link to strategy 37">37</a>
+          <div><h4>Isolate the obligation ledger in RC5</h4><div class="audit-types"><span class="audit-type">Live run</span></div></div>
+          <p class="audit-description">All 12 pairs completed. ON 0/12, OFF 0/12, zero gains and zero lost passes. ON made no second submission. OFF made one, rejected. Total billed USD 1.906796616.</p>
+        </li>
+      </ol>
+      <p class="audit-section-note"><a href="/research/p1-recovery/">RC4 recovery design and evidence</a></p>
+    </section>
+    <section class="audit-section" id="first-sql" aria-labelledby="first-sql-title">
+      <h3 id="first-sql-title">First SQL and planning</h3>
+      <ol class="audit-items" role="list" start="38">
+        <li class="audit-item" id="strategy-38" data-evidence="replay local">
+          <a class="audit-id" href="#strategy-38" aria-label="Link to strategy 38">38</a>
+          <div><h4>Give first SQL a structured semantic contract</h4><div class="audit-types"><span class="audit-type">Archived replay</span> <span class="audit-type">Local generation</span></div></div>
+          <p class="audit-description">The replay preserved 20/20 drafts, including four correct drafts. With new local generations both arms achieved 0/20 correct first SQL statements.</p>
+        </li>
+        <li class="audit-item" id="strategy-39" data-evidence="local">
+          <a class="audit-id" href="#strategy-39" aria-label="Link to strategy 39">39</a>
+          <div><h4>Expand grounding with more metadata links</h4><div class="audit-types"><span class="audit-type">Local generation</span></div></div>
+          <p class="audit-description">Both local arms remained at 0/20 correct. Executable SQL fell from 4/20 to 0/20 under expanded grounding.</p>
+        </li>
+        <li class="audit-item" id="strategy-40" data-evidence="local">
+          <a class="audit-id" href="#strategy-40" aria-label="Link to strategy 40">40</a>
+          <div><h4>Activate grounding only when references are verifiable</h4><div class="audit-types"><span class="audit-type">Local generation</span></div></div>
+          <p class="audit-description">Seventeen of 20 prompts were identical. The three changed pairs delivered no recoveries.</p>
+        </li>
+        <li class="audit-item" id="strategy-41" data-evidence="replay">
+          <a class="audit-id" href="#strategy-41" aria-label="Link to strategy 41">41</a>
+          <div><h4>Prevent alias rewriting when lineage is unclear</h4><div class="audit-types"><span class="audit-type">Archived replay</span></div></div>
+          <p class="audit-description">The 410-episode qualification preserved 139 accepted statements byte for byte, including 55 first SQL passes and 27 strict zero-shot passes.</p>
+        </li>
+        <li class="audit-item" id="strategy-42" data-evidence="replay">
+          <a class="audit-id" href="#strategy-42" aria-label="Link to strategy 42">42</a>
+          <div><h4>Verify the ADVT formula and venue projection</h4><div class="audit-types"><span class="audit-type">Archived replay</span></div></div>
+          <p class="audit-description">The corrected SQL tree was structurally equivalent to a later historical accepted retry.</p>
+        </li>
+        <li class="audit-item" id="strategy-43" data-evidence="fixture replay">
+          <a class="audit-id" href="#strategy-43" aria-label="Link to strategy 43">43</a>
+          <div><h4>Verify PHRS grain and NULL treatment</h4><div class="audit-types"><span class="audit-type">Controlled fixture</span> <span class="audit-type">Archived replay</span></div></div>
+          <p class="audit-description">Twelve of 20 operations had missing injured-person counts. A lower-bound check confirmed 10 operations versus seven evaluable with complete components only.</p>
+        </li>
+        <li class="audit-item" id="strategy-44" data-evidence="fixture replay">
+          <a class="audit-id" href="#strategy-44" aria-label="Link to strategy 44">44</a>
+          <div><h4>Use only documented Hulu JSON keys and bands</h4><div class="audit-types"><span class="audit-type">Controlled fixture</span> <span class="audit-type">Archived replay</span></div></div>
+          <p class="audit-description">User_Score was verified on 1,000 shows. The individual rating band remained NULL because thresholds lacked support in metadata.</p>
+        </li>
+        <li class="audit-item" id="strategy-45" data-evidence="fixture replay">
+          <a class="audit-id" href="#strategy-45" aria-label="Link to strategy 45">45</a>
+          <div><h4>Verify total ischemia and a shared EGS cohort</h4><div class="audit-types"><span class="audit-type">Controlled fixture</span> <span class="audit-type">Archived replay</span></div></div>
+          <p class="audit-description">The draft averaged over 77 matches. Requiring both durations and EGS for the same cohort left 59 and changed the top transport method.</p>
+        </li>
+        <li class="audit-item" id="strategy-46" data-evidence="fixture local">
+          <a class="audit-id" href="#strategy-46" aria-label="Link to strategy 46">46</a>
+          <div><h4>Compile a dynamically constructed plan</h4><div class="audit-types"><span class="audit-type">Controlled fixture</span> <span class="audit-type">Local generation</span></div></div>
+          <p class="audit-description">Two supplied plans matched independent PostgreSQL references. The local actor made zero compilable plans on five original requests.</p>
+        </li>
+        <li class="audit-item" id="strategy-47" data-evidence="fixture">
+          <a class="audit-id" href="#strategy-47" aria-label="Link to strategy 47">47</a>
+          <div><h4>Resolve measure, population and grain deterministically</h4><div class="audit-types"><span class="audit-type">Controlled fixture</span></div></div>
+          <p class="audit-description">The resolver scored 0/5 on ambiguous originals and 10/10 on explicit variants.</p>
+        </li>
+        <li class="audit-item" id="strategy-48" data-evidence="fixture replay">
+          <a class="audit-id" href="#strategy-48" aria-label="Link to strategy 48">48</a>
+          <div><h4>Use a governed local prediction buffer</h4><div class="audit-types"><span class="audit-type">Controlled fixture</span> <span class="audit-type">Archived replay</span></div></div>
+          <p class="audit-description">With an empty buffer on the historical cohort, deterministic SQL remained 0/410 and decisions matched. Median catalogue indexing improved from 6.60 ms to 1.10 ms.</p>
+        </li>
+        <li class="audit-item" id="strategy-49" data-evidence="replay live">
+          <a class="audit-id" href="#strategy-49" aria-label="Link to strategy 49">49</a>
+          <div><h4>Fall back to generated SQL when the deterministic plan stays open</h4><div class="audit-types"><span class="audit-type">Archived replay</span> <span class="audit-type">Live run</span></div></div>
+          <p class="audit-description">The fallback handled 72/72 RC3 episodes and 9/9 RC4 episodes. P1 was 16/72 versus 19/72 for the historical baseline in the RC3 comparison, and 1/9 versus 4/9 in RC4.</p>
+        </li>
+        <li class="audit-item" id="strategy-50" data-evidence="local">
+          <a class="audit-id" href="#strategy-50" aria-label="Link to strategy 50">50</a>
+          <div><h4>Restart the same 12 RC5 cases from their initial prompts</h4><div class="audit-types"><span class="audit-type">Local generation</span></div></div>
+          <p class="audit-description">Qwen 27B in LM Studio scored 1/12 strict first SQL at USD 0. Four queries failed during execution and seven returned a different result. All 12 used generated SQL. The scored rerun used reasoning disabled after an initial timeout.</p>
+        </li>
+      </ol>
+      <p class="audit-section-note"><a href="/research/semantic-planning/">Plan-first design and prediction buffer</a></p>
+    </section>
+    <section class="audit-section" id="configurations" aria-labelledby="configurations-title">
+      <h3 id="configurations-title">Serving and other benchmarks</h3>
+      <ol class="audit-items" role="list" start="51">
+        <li class="audit-item" id="strategy-51" data-evidence="live">
+          <a class="audit-id" href="#strategy-51" aria-label="Link to strategy 51">51</a>
+          <div><h4>Switch serving from Baidu FP8 to DeepInfra FP8</h4><div class="audit-types"><span class="audit-type">Live run</span></div></div>
+          <p class="audit-description">The 8-case comparison on DeepInfra was 2/8 first SQL and 0/8 strict zero-shot for both 0.3.0 and 0.3.3-rc1. P1 went from 3/8 to 2/8. Later DeepInfra campaigns also encountered HTTP 429.</p>
+        </li>
+        <li class="audit-item" id="strategy-52" data-evidence="live">
+          <a class="audit-id" href="#strategy-52" aria-label="Link to strategy 52">52</a>
+          <div><h4>Switch recovery serving to Pearl Research FP8</h4><div class="audit-types"><span class="audit-type">Live run</span></div></div>
+          <p class="audit-description">The route allowed stalled pilots to complete and the guided bundle reproduced its one gain on disaster_relief_12. The comparison does not isolate a provider effect on score.</p>
+        </li>
+        <li class="audit-item" id="strategy-53" data-evidence="local">
+          <a class="audit-id" href="#strategy-53" aria-label="Link to strategy 53">53</a>
+          <div><h4>Use ontology for table retrieval on BIRD Mini-Dev</h4><div class="audit-types"><span class="audit-type">Local generation</span></div></div>
+          <p class="audit-description">Top-3 complete table coverage was 309/500 versus 300/500 for the NVIDIA ranking. In a separate execution comparison, OnToGraPh scored 31/500 versus 33/500 with flat descriptions and 34/500 with native NVIDIA.</p>
+        </li>
+        <li class="audit-item" id="strategy-54" data-evidence="local">
+          <a class="audit-id" href="#strategy-54" aria-label="Link to strategy 54">54</a>
+          <div><h4>Add the catalogue to Qwen4 on DataAgentBench</h4><div class="audit-types"><span class="audit-type">Local generation</span></div></div>
+          <p class="audit-description">Dataset-macro Pass@1 rose from 24.39% to 27.12%. The 270 pairs contained 17 gains and 13 losses.</p>
+        </li>
+        <li class="audit-item" id="strategy-55" data-evidence="local">
+          <a class="audit-id" href="#strategy-55" aria-label="Link to strategy 55">55</a>
+          <div><h4>Add the catalogue to Qwen2.5 7B on DataAgentBench</h4><div class="audit-types"><span class="audit-type">Local generation</span></div></div>
+          <p class="audit-description">Dataset-macro Pass@1 fell from 3.33% to 0.56%. The catalogue configuration and model backbones differed across the two studies.</p>
+        </li>
+        <li class="audit-item" id="strategy-56" data-evidence="fixture local">
+          <a class="audit-id" href="#strategy-56" aria-label="Link to strategy 56">56</a>
+          <div><h4>Normalize MongoDB arguments</h4><div class="audit-types"><span class="audit-type">Controlled fixture</span> <span class="audit-type">Local generation</span></div></div>
+          <p class="audit-description">The isolated paired test scored 4/4 in both arms.</p>
+        </li>
+        <li class="audit-item" id="strategy-57" data-evidence="fixture local">
+          <a class="audit-id" href="#strategy-57" aria-label="Link to strategy 57">57</a>
+          <div><h4>Batch cross-store reference lookups</h4><div class="audit-types"><span class="audit-type">Controlled fixture</span> <span class="audit-type">Local generation</span></div></div>
+          <p class="audit-description">The isolated test scored 4/4 in both arms. The combined candidate with MongoDB normalization fell from 27.12% to 25.52% macro on DataAgentBench.</p>
+        </li>
+        <li class="audit-item" id="strategy-58" data-evidence="local">
+          <a class="audit-id" href="#strategy-58" aria-label="Link to strategy 58">58</a>
+          <div><h4>Shorten the glossary and retry after a compilation error on Spider</h4><div class="audit-types"><span class="audit-type">Local generation</span></div></div>
+          <p class="audit-description">Results went from 39/60 to 43/60 with 59.8% fewer prompt tokens. The uncertainty interval for the accuracy change included zero.</p>
+        </li>
+        <li class="audit-item" id="strategy-59" data-evidence="local">
+          <a class="audit-id" href="#strategy-59" aria-label="Link to strategy 59">59</a>
+          <div><h4>Add explicit JOIN and count instructions on Spider</h4><div class="audit-types"><span class="audit-type">Local generation</span></div></div>
+          <p class="audit-description">Both arms scored 29/39, with two gains, two losses and 25.3% more tokens.</p>
+        </li>
+      </ol>
+      <p class="audit-section-note"><a href="/research/dataagentbench/">DataAgentBench studies</a></p>
+    </section>
+  </section>
+  <section class="audit-endnote">
+    <h2>Scope and supervision</h2>
+    <p>These results include historical traces, controlled fixtures, fresh local generation and live comparisons. The 12 RC5 cases had been seen during development. The planned holdout enrolled 0 of 8 unseen database families. The 350/410 strict first-SQL promotion target remains unverified. Fabrizio Degni made the experimental and publication decisions and directly supervised each phase.</p>
+  </section>
+</main>
+<footer class="footer">
+    <div class="wrap footer-inner">
+      <a href="#top" class="footer-brand" aria-label="OnToGraPh, back to top"><img src="/assets/on-tograph-logo.png" width="118" height="28" alt=""> <span aria-hidden="true">↑</span></a>
+      <a href="/research/">Research Dev</a>
+      <a href="/research-room/">Research room · Password required</a>
+      <a id="security-assessment" href="https://github.com/sev7enITA/OntoGraph/blob/d5e64e3512fb1710b3593711e6eba5cfdc75c3fe/docs/ASSESSMENTS.md" hreflang="en">Security assessment · 5 Dec 2026</a>
+      <a href="/#behind">Behind OntoGraph</a>
+      <a href="https://github.com/sev7enITA/OntoGraph/blob/main/docs/wiki/MARKET-AND-STANDARDS.md">Market and standards <span aria-hidden="true">↗</span></a>
+    </div>
+  </footer>
+</body>
+</html>

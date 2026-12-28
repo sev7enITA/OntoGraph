@@ -1,0 +1,449 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+     SPDX-License-Identifier: MIT -->
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>基准评估策略审计 | OnToGraPh Research</title>
+  <meta name="description" content="查询全部 59 项 OnToGraPh 基准评估策略，包括 BIRD-Interact、DataAgentBench 和 Spider 的结果，以及 RC5 的 12 对试验和本地首条 SQL 检查。">
+  <meta name="author" content="Fabrizio Degni">
+  <meta name="theme-color" content="#101419">
+  <link rel="canonical" href="https://openontograph.org/zh/research/strategy-audit/">
+  <link rel="alternate" hreflang="en" href="https://openontograph.org/research/strategy-audit/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/research/strategy-audit/">
+  <link rel="alternate" hreflang="x-default" href="https://openontograph.org/research/strategy-audit/">
+  <link rel="icon" href="/assets/icon.png">
+  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="stylesheet" href="/assets/site-navigation.css?v=2">
+  <link rel="stylesheet" href="/research/strategy-audit/strategy-audit.css?v=1">
+  <script defer src="/research/strategy-audit/strategy-audit.js?v=1"></script>
+</head>
+<body id="top">
+<a class="skip-link" href="#content">跳到正文</a>
+<!-- site-navigation:start -->
+<header class="site-shell">
+  <div class="site-shell-core">
+    <a class="site-identity" href="/zh/" aria-label="OnToGraPh"><img src="/assets/on-tograph-logo.png" width="126" height="30" alt="OnToGraPh"></a>
+    <nav class="site-primary" aria-label="主导航">
+      <a href="/zh/visual-studio/">工作台</a>
+      <a href="/zh/academy/">学习中心</a>
+      <a href="/zh/research/" aria-current="page">研究与开发</a>
+      <a href="/zh/sitemap/?view=taxonomy&amp;entity=theory">理论</a>
+      <a href="/zh/sitemap/?view=taxonomy&amp;entity=apply">实践</a>
+      <a href="/zh/explore/#collaborate">参与项目</a>
+      <a href="/zh/sitemap/?view=taxonomy&amp;entity=company">项目</a>
+      <a href="/zh/sitemap/">图谱导航</a>
+    </nav>
+    <details class="site-menu"><summary>菜单</summary><nav aria-label="主导航">
+      <a href="/zh/visual-studio/">工作台</a>
+      <a href="/zh/academy/">学习中心</a>
+      <a href="/zh/research/" aria-current="page">研究与开发</a>
+      <a href="/zh/sitemap/?view=taxonomy&amp;entity=theory">理论</a>
+      <a href="/zh/sitemap/?view=taxonomy&amp;entity=apply">实践</a>
+      <a href="/zh/explore/#collaborate">参与项目</a>
+      <a href="/zh/sitemap/?view=taxonomy&amp;entity=company">项目</a>
+      <a href="/zh/sitemap/">图谱导航</a>
+    </nav></details>
+    <nav class="site-locales" aria-label="语言"><a href="/research/strategy-audit/" lang="en" hreflang="en" title="English">EN</a> <a href="/zh/research/strategy-audit/" lang="zh-Hans" hreflang="zh-Hans" title="简体中文" aria-current="true">简体中文</a></nav>
+  </div>
+  <div class="site-trail"><nav aria-label="当前位置"><ol><li><a href="/zh/">首页</a></li><li><a href="/zh/research/">研究与开发</a></li><li aria-current="page">基准评估策略审计</li></ol></nav><a class="site-locate" href="/zh/sitemap/?entity=research">在地图中查找此页</a></div>
+</header>
+<!-- site-navigation:end -->
+<main class="audit-page" id="content">
+  <header class="audit-hero">
+    <p class="audit-edition">研究审计 · 2026 年 12 月 28 日</p>
+    <h1>基准评估策略审计</h1>
+    <p>从 0.3.0 到 1.0.0rc5 的 59 项 OnToGraPh 试验与检查，记录每项改动、验证方法和实际结果。</p>
+  </header>
+  <div class="audit-results">
+    <section class="audit-result">
+      <h2>RC5 首次被拒后的 P1</h2>
+      <strong>开启 0/12 · 关闭 0/12</strong>
+      <p>12 个完整配对均有新生成，每组的额度为 0.60794 美元。新增恢复和通过损失均为零。总计费 1.91 美元，上限 15 美元。</p>
+    </section>
+    <section class="audit-result">
+      <h2>RC5 从初始请求生成首条 SQL</h2>
+      <strong>零样本 1/12</strong>
+      <p>使用 LM Studio 中的 Qwen 27B，评估相同的 12 道题。四条查询执行错误，七条结果不符。12 条全部采用生成 SQL。计费为 0 美元。</p>
+    </section>
+  </div>
+  <p class="audit-note">P1 是 BIRD-Interact 的初始任务，包含允许的恢复。严格零样本评估三次初始元数据读取后提交的首条 SQL，且此前没有澄清或探查。0.3.0 历史全量运行的 P1 为 85/410，严格首条 SQL 为 27/410。</p>
+  <div class="audit-source">
+    <a href="https://github.com/sev7enITA/OntoGraph/blob/research/strategy-audit/docs/BIRD-STRATEGY-AUDIT.md">GitHub 版本化报告</a>
+    <a href="/research/model-usage/">模型用量面板（英文）</a>
+  </div>
+  <section class="audit-catalogue" aria-labelledby="audit-catalogue-title">
+    <h2 id="audit-catalogue-title">策略目录</h2>
+    <form class="audit-controls" role="search" aria-label="搜索策略" hidden>
+      <label>搜索策略
+        <input type="search" name="q" placeholder="例如 JOIN、PHRS 或 SHACL" autocomplete="off">
+      </label>
+      <label>证据类型
+        <select name="evidence">
+          <option value="">全部证据类型</option>
+          <option value="audit">轨迹审计</option>
+          <option value="replay">历史回放</option>
+          <option value="fixture">受控测试样例</option>
+          <option value="local">本地生成</option>
+          <option value="live">实时试验</option>
+          <option value="preflight">运行前验证</option>
+        </select>
+      </label>
+      <label>试验范围
+        <select name="stage">
+          <option value="">全部范围</option>
+          <option value="revision">语义诊断与修订</option>
+          <option value="contracts">SQL 正确性与验证</option>
+          <option value="recovery">澄清与第一阶段恢复</option>
+          <option value="first-sql">首条 SQL 与规划</option>
+          <option value="configurations">服务路由与其他基准</option>
+        </select>
+      </label>
+      <button type="reset">清除筛选</button>
+    </form>
+    <p class="audit-count" role="status" data-template="显示 59 项策略中的 {n} 项"></p>
+    <p class="audit-empty" hidden>没有符合筛选条件的策略。</p>
+    <section class="audit-section" id="revision" aria-labelledby="revision-title">
+      <h3 id="revision-title">语义诊断与修订</h3>
+      <ol class="audit-items" role="list" start="1">
+        <li class="audit-item" id="strategy-01" data-evidence="live">
+          <a class="audit-id" href="#strategy-01" aria-label="策略链接 01">01</a>
+          <div><h4>将生成上限提高到 10,000 个 token</h4><div class="audit-types"><span class="audit-type">实时试验</span></div></div>
+          <p class="audit-description">0.3.2 中有 88 个任务触发延长，其中 84 个随后提交 SQL。从延长开始没有任务通过任何阶段。</p>
+        </li>
+        <li class="audit-item" id="strategy-02" data-evidence="live">
+          <a class="audit-id" href="#strategy-02" aria-label="策略链接 02">02</a>
+          <div><h4>在重试中保留已被拒绝的计划</h4><div class="audit-types"><span class="audit-type">实时试验</span></div></div>
+          <p class="audit-description">后续提示保留粒度、输出和度量。25 个重复使用同一度量措辞的候选任务均未通过 P1。该版本同时包含其他变更。</p>
+        </li>
+        <li class="audit-item" id="strategy-03" data-evidence="live">
+          <a class="audit-id" href="#strategy-03" aria-label="策略链接 03">03</a>
+          <div><h4>提示模型注意 JOIN</h4><div class="audit-types"><span class="audit-type">实时试验</span></div></div>
+          <p class="audit-description">在收到提示的 84 个任务中，相比 0.3.0，恢复数从 9 降至 4。收到提示取决于生成的 SQL，因此这是描述性结果。</p>
+        </li>
+        <li class="audit-item" id="strategy-04" data-evidence="audit">
+          <a class="audit-id" href="#strategy-04" aria-label="策略链接 04">04</a>
+          <div><h4>从六个层面诊断首条 SQL</h4><div class="audit-types"><span class="audit-type">轨迹审计</span></div></div>
+          <p class="audit-description">修正后的检查覆盖意图、概念、映射、度量、粒度和证据，标记了 71/322 条被拒绝的 SQL 和 11/55 条已接受的 SQL。</p>
+        </li>
+        <li class="audit-item" id="strategy-05" data-evidence="audit">
+          <a class="audit-id" href="#strategy-05" aria-label="策略链接 05">05</a>
+          <div><h4>将约束标记为已确认、被反驳或未解决</h4><div class="audit-types"><span class="audit-type">轨迹审计</span></div></div>
+          <p class="audit-description">在 19 对存档 SQL 中，仅使用初始证据时，规则选中 6 个历史修复。加入后续回答后，选中 12 个。三态规则没有记录到错误偏好。</p>
+        </li>
+        <li class="audit-item" id="strategy-06" data-evidence="audit">
+          <a class="audit-id" href="#strategy-06" aria-label="策略链接 06">06</a>
+          <div><h4>追踪字段经过 JOIN 和子查询的来源</h4><div class="audit-types"><span class="audit-type">轨迹审计</span></div></div>
+          <p class="audit-description">在相同的 19 对 SQL 上，与历史判定一致的偏好在初始证据下从 6 提高到 8，加入后续澄清和探查后从 12 提高到 14。</p>
+        </li>
+        <li class="audit-item" id="strategy-07" data-evidence="audit">
+          <a class="audit-id" href="#strategy-07" aria-label="策略链接 07">07</a>
+          <div><h4>围绕决定性事实重写澄清问题</h4><div class="audit-types"><span class="audit-type">轨迹审计</span></div></div>
+          <p class="audit-description">回顾性检查覆盖了五类未解决的歧义，其中三类可以在首条 SQL 前提出针对性问题。</p>
+        </li>
+        <li class="audit-item" id="strategy-08" data-evidence="replay">
+          <a class="audit-id" href="#strategy-08" aria-label="策略链接 08">08</a>
+          <div><h4>首次被拒后检查一个具体假设</h4><div class="audit-types"><span class="audit-type">历史回放</span></div></div>
+          <p class="audit-description">回放在 312 个任务中改变了 2,237 条逻辑提示中的 540 条，保留了 55 个首条 SQL 通过案例和 9 个立即完成数值修复案例的提示。</p>
+        </li>
+        <li class="audit-item" id="strategy-09" data-evidence="preflight">
+          <a class="audit-id" href="#strategy-09" aria-label="策略链接 09">09</a>
+          <div><h4>检查重试能否单独限制推理预算</h4><div class="audit-types"><span class="audit-type">运行前验证</span></div></div>
+          <p class="audit-description">历史 Baidu FP8 路由确认了 reasoning.effort=low，单独限制推理 token 的能力尚未在该路由上验证。</p>
+        </li>
+        <li class="audit-item" id="strategy-10" data-evidence="fixture local">
+          <a class="audit-id" href="#strategy-10" aria-label="策略链接 10">10</a>
+          <div><h4>用结果样本指导语义修订</h4><div class="audit-types"><span class="audit-type">受控测试样例</span> <span class="audit-type">本地生成</span></div></div>
+          <p class="audit-description">在 PostgreSQL 测试样例中，Qwen 27B 两组均为 11/11。部分修订更容易解释，通过数持平。</p>
+        </li>
+        <li class="audit-item" id="strategy-11" data-evidence="fixture local">
+          <a class="audit-id" href="#strategy-11" aria-label="策略链接 11">11</a>
+          <div><h4>要求提供来源、子句和修改前后的 SQL</h4><div class="audit-types"><span class="audit-type">受控测试样例</span> <span class="audit-type">本地生成</span></div></div>
+          <p class="audit-description">使用 Qwen 27B 时，可验证的修订记录从 11/22 提高到 19/22。样例中的 22 个正确修复全部保留。</p>
+        </li>
+        <li class="audit-item" id="strategy-12" data-evidence="fixture local">
+          <a class="audit-id" href="#strategy-12" aria-label="策略链接 12">12</a>
+          <div><h4>检查重试是否修改了其他 SQL 部分</h4><div class="audit-types"><span class="audit-type">受控测试样例</span> <span class="audit-type">本地生成</span></div></div>
+          <p class="audit-description">后续审计确认了 19 次替换中的 11 次，并对 8 次弃权。11 次确认中有 5 次包含额外 SQL 修改。</p>
+        </li>
+      </ol>
+      <p class="audit-section-note"><a href="/zh/research/#methodology">基准评估方法</a></p>
+    </section>
+    <section class="audit-section" id="contracts" aria-labelledby="contracts-title">
+      <h3 id="contracts-title">SQL 正确性与验证</h3>
+      <ol class="audit-items" role="list" start="13">
+        <li class="audit-item" id="strategy-13" data-evidence="fixture replay">
+          <a class="audit-id" href="#strategy-13" aria-label="策略链接 13">13</a>
+          <div><h4>隔离每次验证的 SHACL 消息缓存</h4><div class="audit-types"><span class="audit-type">受控测试样例</span> <span class="audit-type">历史回放</span></div></div>
+          <p class="audit-description">强制碰撞复现了错误。隔离后，0.3.0 和开发版各 30 次合成测试均未再出现错误。另行执行的 BIRD 控制器回放中，410 个历史摘要全部匹配。</p>
+        </li>
+        <li class="audit-item" id="strategy-14" data-evidence="fixture">
+          <a class="audit-id" href="#strategy-14" aria-label="策略链接 14">14</a>
+          <div><h4>用数据行验证 JOIN 基数</h4><div class="audit-types"><span class="audit-type">受控测试样例</span></div></div>
+          <p class="audit-description">受 JevSQL 启发的观察器识别了 12/12 个受影响的聚合。26 次正确的合成执行中没有告警，其中 6 次弃权。样例覆盖重复行、相同金额和 NULL。</p>
+        </li>
+        <li class="audit-item" id="strategy-15" data-evidence="fixture local">
+          <a class="audit-id" href="#strategy-15" aria-label="策略链接 15">15</a>
+          <div><h4>把已确认的 JOIN 扇出反馈给模型</h4><div class="audit-types"><span class="audit-type">受控测试样例</span> <span class="audit-type">本地生成</span></div></div>
+          <p class="audit-description">第一版反馈提示使通过数从 9/9 降至 7/9，出现两例回退。</p>
+        </li>
+        <li class="audit-item" id="strategy-16" data-evidence="fixture local">
+          <a class="audit-id" href="#strategy-16" aria-label="策略链接 16">16</a>
+          <div><h4>按两种粒度重新表述扇出反馈</h4><div class="audit-types"><span class="audit-type">受控测试样例</span> <span class="audit-type">本地生成</span></div></div>
+          <p class="audit-description">修订后两组均为 8/9，没有新增通过或回退。</p>
+        </li>
+        <li class="audit-item" id="strategy-17" data-evidence="fixture local">
+          <a class="audit-id" href="#strategy-17" aria-label="策略链接 17">17</a>
+          <div><h4>为每个聚合单独确定贡献粒度</h4><div class="audit-types"><span class="audit-type">受控测试样例</span> <span class="audit-type">本地生成</span></div></div>
+          <p class="audit-description">订单与标签试验从 1/4 提高到 4/4。最终合成样例从 4/8 提高到 8/8。</p>
+        </li>
+        <li class="audit-item" id="strategy-18" data-evidence="fixture local replay">
+          <a class="audit-id" href="#strategy-18" aria-label="策略链接 18">18</a>
+          <div><h4>在标准重试和按聚合重试之间选择</h4><div class="audit-types"><span class="audit-type">受控测试样例</span> <span class="audit-type">本地生成</span> <span class="audit-type">历史回放</span></div></div>
+          <p class="audit-description">选择器和按聚合重试均为 8/8。最终样例多用了四次生成和 16 次本地读取，通过数未增加。</p>
+        </li>
+        <li class="audit-item" id="strategy-19" data-evidence="fixture">
+          <a class="audit-id" href="#strategy-19" aria-label="策略链接 19">19</a>
+          <div><h4>在提交前用 PostgreSQL 验证表格输出</h4><div class="audit-types"><span class="audit-type">受控测试样例</span></div></div>
+          <p class="audit-description">对名称、类型、键和排序的检查将六个样例从 3/6 提高到 6/6，未损失通过项。410 个任务的控制器回放未使用这个可选读取器。</p>
+        </li>
+        <li class="audit-item" id="strategy-20" data-evidence="fixture replay audit">
+          <a class="audit-id" href="#strategy-20" aria-label="策略链接 20">20</a>
+          <div><h4>对十个 P1 失败应用可执行契约</h4><div class="audit-types"><span class="audit-type">受控测试样例</span> <span class="audit-type">历史回放</span> <span class="audit-type">轨迹审计</span></div></div>
+          <p class="audit-description">加密资产交易案例的类型错误得到修复，但中间价与标记价的选择仍未解决。机器人关系路径和虚拟偶像案例的会员粒度及分母在测试样例中得到验证。</p>
+        </li>
+        <li class="audit-item" id="strategy-21" data-evidence="replay local">
+          <a class="audit-id" href="#strategy-21" aria-label="策略链接 21">21</a>
+          <div><h4>比较模式、平面元数据、目录与验证目录</h4><div class="audit-types"><span class="audit-type">历史回放</span> <span class="audit-type">本地生成</span></div></div>
+          <p class="audit-description">使用已有候选和历史判定时，验证目录组在 BIRD 中从 1/8 提高到 3/8，在 DataAgentBench 中从 3/6 提高到 5/6。BIRD 的两例新增通过与 PostgreSQL 原始参考结果存在差异。</p>
+        </li>
+        <li class="audit-item" id="strategy-22" data-evidence="local replay">
+          <a class="audit-id" href="#strategy-22" aria-label="策略链接 22">22</a>
+          <div><h4>自动生成总体、粒度和覆盖范围证明</h4><div class="audit-types"><span class="audit-type">本地生成</span> <span class="audit-type">历史回放</span></div></div>
+          <p class="audit-description">新的本地候选选择样本中，BIRD 保持 5/6。DataAgentBench 因一次错误阻断从 2/3 降到 1/3。</p>
+        </li>
+        <li class="audit-item" id="strategy-23" data-evidence="fixture replay">
+          <a class="audit-id" href="#strategy-23" aria-label="策略链接 23">23</a>
+          <div><h4>以影子模式运行证明检查</h4><div class="audit-types"><span class="audit-type">受控测试样例</span> <span class="audit-type">历史回放</span></div></div>
+          <p class="audit-description">修复误报冲突后，BIRD 保持 6/7，DataAgentBench 保持 2/3。诊断探查未改变原始提交路径。</p>
+        </li>
+      </ol>
+      <p class="audit-section-note"><a href="/zh/research/#methodology">参考实验</a></p>
+    </section>
+    <section class="audit-section" id="recovery" aria-labelledby="recovery-title">
+      <h3 id="recovery-title">澄清与第一阶段恢复</h3>
+      <ol class="audit-items" role="list" start="24">
+        <li class="audit-item" id="strategy-24" data-evidence="replay live">
+          <a class="audit-id" href="#strategy-24" aria-label="策略链接 24">24</a>
+          <div><h4>预留用于澄清的额度</h4><div class="audit-types"><span class="audit-type">历史回放</span> <span class="audit-type">实时试验</span></div></div>
+          <p class="audit-description">灾害救援回放中，可用额度从 4 增至 5，因此可以提问。真实触发试验中，预留额度与结构化修订组合的两组均为 0/6。</p>
+        </li>
+        <li class="audit-item" id="strategy-25" data-evidence="replay live">
+          <a class="audit-id" href="#strategy-25" aria-label="策略链接 25">25</a>
+          <div><h4>将结果样本展平以便语义修订</h4><div class="audit-types"><span class="audit-type">历史回放</span> <span class="audit-type">实时试验</span></div></div>
+          <p class="audit-description">Hulu 案例在额度相同的情况下触发了结构化修订。真实对照中该案例仍未恢复。</p>
+        </li>
+        <li class="audit-item" id="strategy-26" data-evidence="fixture local">
+          <a class="audit-id" href="#strategy-26" aria-label="策略链接 26">26</a>
+          <div><h4>在两次空回复后恢复缺失动作</h4><div class="audit-types"><span class="audit-type">受控测试样例</span> <span class="audit-type">本地生成</span></div></div>
+          <p class="audit-description">注入空回复并增加一次紧凑生成后，结果从 0/3 提高到 3/3。合并的本地保护测试从 5/9 提高到 9/9。</p>
+        </li>
+        <li class="audit-item" id="strategy-27" data-evidence="fixture local">
+          <a class="audit-id" href="#strategy-27" aria-label="策略链接 27">27</a>
+          <div><h4>将枚举过滤条件与字段及实际回复绑定</h4><div class="audit-types"><span class="audit-type">受控测试样例</span> <span class="audit-type">本地生成</span></div></div>
+          <p class="audit-description">对故意扩大过滤范围的草稿进行单独本地测试时，结果从 0/3 提高到 3/3。</p>
+        </li>
+        <li class="audit-item" id="strategy-28" data-evidence="fixture local">
+          <a class="audit-id" href="#strategy-28" aria-label="策略链接 28">28</a>
+          <div><h4>询问未定义输出的含义</h4><div class="audit-types"><span class="audit-type">受控测试样例</span> <span class="audit-type">本地生成</span></div></div>
+          <p class="audit-description">一个本地变体恢复了自定义标签，同时保留没有子项的父记录及其 NULL 标签。</p>
+        </li>
+        <li class="audit-item" id="strategy-29" data-evidence="preflight live">
+          <a class="audit-id" href="#strategy-29" aria-label="策略链接 29">29</a>
+          <div><h4>首次截断且无动作后进行紧凑重试</h4><div class="audit-types"><span class="audit-type">运行前验证</span> <span class="audit-type">实时试验</span></div></div>
+          <p class="audit-description">10 个完整的实时配对中，两组 P1 均为零。有效动作从 10 降至 9，未达到预设标准。</p>
+        </li>
+        <li class="audit-item" id="strategy-30" data-evidence="audit replay">
+          <a class="audit-id" href="#strategy-30" aria-label="策略链接 30">30</a>
+          <div><h4>识别缺乏新证据的重试</h4><div class="audit-types"><span class="audit-type">轨迹审计</span> <span class="audit-type">历史回放</span></div></div>
+          <p class="audit-description">规则将 446 次历史重试识别为盲目重试，其中 13 次曾通过。影子模式保留了历史动作。</p>
+        </li>
+        <li class="audit-item" id="strategy-31" data-evidence="replay live">
+          <a class="audit-id" href="#strategy-31" aria-label="策略链接 31">31</a>
+          <div><h4>优先处理未解决约束、澄清或关键探查</h4><div class="audit-types"><span class="audit-type">历史回放</span> <span class="audit-type">实时试验</span></div></div>
+          <p class="audit-description">离线重建了四条轨迹。完成的 DeepInfra 比较中，P1 从 0/4 提高到 1/4，唯一恢复项是 disaster_relief_12。</p>
+        </li>
+        <li class="audit-item" id="strategy-32" data-evidence="replay live">
+          <a class="audit-id" href="#strategy-32" aria-label="策略链接 32">32</a>
+          <div><h4>丢弃不完整回复并保留一次取值探查</h4><div class="audit-types"><span class="audit-type">历史回放</span> <span class="audit-type">实时试验</span></div></div>
+          <p class="audit-description">脚本控制器得分为 4/4。使用 Pearl Research 的新生成后，组合补丁再次从 0/4 提高到 1/4，恢复的是同一个 disaster_relief_12。</p>
+        </li>
+        <li class="audit-item" id="strategy-33" data-evidence="replay live">
+          <a class="audit-id" href="#strategy-33" aria-label="策略链接 33">33</a>
+          <div><h4>编译紧凑恢复计划并预留探查机会</h4><div class="audit-types"><span class="audit-type">历史回放</span> <span class="audit-type">实时试验</span></div></div>
+          <p class="audit-description">实时对照两组均为 0/4。模型输出截断从 13/18 降到 3/13。处理组没有第二次 SQL 提交。</p>
+        </li>
+        <li class="audit-item" id="strategy-34" data-evidence="fixture local live">
+          <a class="audit-id" href="#strategy-34" aria-label="策略链接 34">34</a>
+          <div><h4>给被拒绝的 JOIN 计划单独的修复轮次</h4><div class="audit-types"><span class="audit-type">受控测试样例</span> <span class="audit-type">本地生成</span> <span class="audit-type">实时试验</span></div></div>
+          <p class="audit-description">20 个预设故障样例中，16 个成功编译，14 个在 PostgreSQL 中返回完全正确的结果。实时对照两组均为 0/4，修复从未触发。</p>
+        </li>
+        <li class="audit-item" id="strategy-35" data-evidence="fixture replay">
+          <a class="audit-id" href="#strategy-35" aria-label="策略链接 35">35</a>
+          <div><h4>在台账中记录并处理带类型的约束</h4><div class="audit-types"><span class="audit-type">受控测试样例</span> <span class="audit-type">历史回放</span></div></div>
+          <p class="audit-description">离线回放复现了 16/16 次状态转换，保留了 7/7 个 P1 对照。RC4 全量运行的驱动暴露了模拟器与控制器之间的状态传递问题。</p>
+        </li>
+        <li class="audit-item" id="strategy-36" data-evidence="fixture preflight">
+          <a class="audit-id" href="#strategy-36" aria-label="策略链接 36">36</a>
+          <div><h4>将澄清状态传递至执行器</h4><div class="audit-types"><span class="audit-type">受控测试样例</span> <span class="audit-type">运行前验证</span></div></div>
+          <p class="audit-description">RC5 的桥接在本地 HTTP 路径上验证。RC5 两个实时组共享该桥接，配对试验仅切换约束台账。</p>
+        </li>
+        <li class="audit-item" id="strategy-37" data-evidence="live">
+          <a class="audit-id" href="#strategy-37" aria-label="策略链接 37">37</a>
+          <div><h4>在 RC5 中单独检验约束台账</h4><div class="audit-types"><span class="audit-type">实时试验</span></div></div>
+          <p class="audit-description">12 对全部完成。开启和关闭均为 0/12，没有新增通过或通过损失。开启组没有第二次提交，关闭组有一次但被拒绝。总计费 1.906796616 美元。</p>
+        </li>
+      </ol>
+      <p class="audit-section-note"><a href="/zh/research/p1-recovery/">RC4 恢复设计与证据</a></p>
+    </section>
+    <section class="audit-section" id="first-sql" aria-labelledby="first-sql-title">
+      <h3 id="first-sql-title">首条 SQL 与规划</h3>
+      <ol class="audit-items" role="list" start="38">
+        <li class="audit-item" id="strategy-38" data-evidence="replay local">
+          <a class="audit-id" href="#strategy-38" aria-label="策略链接 38">38</a>
+          <div><h4>为首条 SQL 提供结构化语义契约</h4><div class="audit-types"><span class="audit-type">历史回放</span> <span class="audit-type">本地生成</span></div></div>
+          <p class="audit-description">回放保留了 20/20 个草稿，包括四个正确草稿。使用新的本地生成时，两组首条 SQL 正确数均为 0/20。</p>
+        </li>
+        <li class="audit-item" id="strategy-39" data-evidence="local">
+          <a class="audit-id" href="#strategy-39" aria-label="策略链接 39">39</a>
+          <div><h4>扩充请求与元数据之间的映射</h4><div class="audit-types"><span class="audit-type">本地生成</span></div></div>
+          <p class="audit-description">两个本地组的正确数仍为 0/20。扩充映射后，可执行 SQL 从 4/20 降至 0/20。</p>
+        </li>
+        <li class="audit-item" id="strategy-40" data-evidence="local">
+          <a class="audit-id" href="#strategy-40" aria-label="策略链接 40">40</a>
+          <div><h4>仅在引用可验证时启用映射</h4><div class="audit-types"><span class="audit-type">本地生成</span></div></div>
+          <p class="audit-description">20 条提示中有 17 条相同。其余三个发生变化的配对没有恢复案例。</p>
+        </li>
+        <li class="audit-item" id="strategy-41" data-evidence="replay">
+          <a class="audit-id" href="#strategy-41" aria-label="策略链接 41">41</a>
+          <div><h4>字段来源不清时禁止改写别名</h4><div class="audit-types"><span class="audit-type">历史回放</span></div></div>
+          <p class="audit-description">410 个任务的资格验证逐字节保留了 139 条已接受的 SQL，包括 55 条首条 SQL 通过和 27 条严格零样本通过。</p>
+        </li>
+        <li class="audit-item" id="strategy-42" data-evidence="replay">
+          <a class="audit-id" href="#strategy-42" aria-label="策略链接 42">42</a>
+          <div><h4>验证 ADVT 公式及交易场所输出字段</h4><div class="audit-types"><span class="audit-type">历史回放</span></div></div>
+          <p class="audit-description">修正后的 SQL 语法树与后来被接受的历史重试在结构上等价。</p>
+        </li>
+        <li class="audit-item" id="strategy-43" data-evidence="fixture replay">
+          <a class="audit-id" href="#strategy-43" aria-label="策略链接 43">43</a>
+          <div><h4>验证 PHRS 粒度与 NULL 处理</h4><div class="audit-types"><span class="audit-type">受控测试样例</span> <span class="audit-type">历史回放</span></div></div>
+          <p class="audit-description">20 项业务中有 12 项缺少伤员人数。下界检查确认了 10 项，而只采用完整组件时可评估 7 项。</p>
+        </li>
+        <li class="audit-item" id="strategy-44" data-evidence="fixture replay">
+          <a class="audit-id" href="#strategy-44" aria-label="策略链接 44">44</a>
+          <div><h4>Hulu 案例只使用有记录的 JSON 键和分档</h4><div class="audit-types"><span class="audit-type">受控测试样例</span> <span class="audit-type">历史回放</span></div></div>
+          <p class="audit-description">在 1,000 部剧集上验证了 User_Score。元数据没有支持个人评分分档的阈值，因此分档保持 NULL。</p>
+        </li>
+        <li class="audit-item" id="strategy-45" data-evidence="fixture replay">
+          <a class="audit-id" href="#strategy-45" aria-label="策略链接 45">45</a>
+          <div><h4>验证总缺血时间与 EGS 共同样本</h4><div class="audit-types"><span class="audit-type">受控测试样例</span> <span class="audit-type">历史回放</span></div></div>
+          <p class="audit-description">草稿在 77 个匹配记录上计算平均值。要求同一批记录同时具有两个时长及 EGS 后剩下 59 个，排名首位的运输方式发生变化。</p>
+        </li>
+        <li class="audit-item" id="strategy-46" data-evidence="fixture local">
+          <a class="audit-id" href="#strategy-46" aria-label="策略链接 46">46</a>
+          <div><h4>编译动态构建的计划</h4><div class="audit-types"><span class="audit-type">受控测试样例</span> <span class="audit-type">本地生成</span></div></div>
+          <p class="audit-description">两个提供给编译器的计划与独立 PostgreSQL 参考结果一致。本地模型在五个原始请求上未生成可编译计划。</p>
+        </li>
+        <li class="audit-item" id="strategy-47" data-evidence="fixture">
+          <a class="audit-id" href="#strategy-47" aria-label="策略链接 47">47</a>
+          <div><h4>确定性地解析度量、总体和粒度</h4><div class="audit-types"><span class="audit-type">受控测试样例</span></div></div>
+          <p class="audit-description">解析器在含歧义的原始请求上为 0/5，在明确表达的变体上为 10/10。</p>
+        </li>
+        <li class="audit-item" id="strategy-48" data-evidence="fixture replay">
+          <a class="audit-id" href="#strategy-48" aria-label="策略链接 48">48</a>
+          <div><h4>使用受治理的本地预测缓冲区</h4><div class="audit-types"><span class="audit-type">受控测试样例</span> <span class="audit-type">历史回放</span></div></div>
+          <p class="audit-description">历史样本使用空缓冲区时，确定性 SQL 仍为 0/410，决策保持一致。目录索引中位耗时从 6.60 毫秒降至 1.10 毫秒。</p>
+        </li>
+        <li class="audit-item" id="strategy-49" data-evidence="replay live">
+          <a class="audit-id" href="#strategy-49" aria-label="策略链接 49">49</a>
+          <div><h4>确定性计划未闭合时回退到生成 SQL</h4><div class="audit-types"><span class="audit-type">历史回放</span> <span class="audit-type">实时试验</span></div></div>
+          <p class="audit-description">回退路径覆盖 RC3 的 72/72 个任务和 RC4 的 9/9 个任务。相较历史基线，RC3 的 P1 为 16/72 对 19/72，RC4 为 1/9 对 4/9。</p>
+        </li>
+        <li class="audit-item" id="strategy-50" data-evidence="local">
+          <a class="audit-id" href="#strategy-50" aria-label="策略链接 50">50</a>
+          <div><h4>从初始请求重新运行相同的 12 个 RC5 案例</h4><div class="audit-types"><span class="audit-type">本地生成</span></div></div>
+          <p class="audit-description">LM Studio 上的 Qwen 27B 严格首条 SQL 得分为 1/12，费用为 0 美元。四条查询执行失败，七条结果不同。12 条全部采用生成 SQL。首次请求超时后，计分重跑关闭了模型推理。</p>
+        </li>
+      </ol>
+      <p class="audit-section-note"><a href="/zh/research/semantic-planning/">计划优先设计与预测缓冲区</a></p>
+    </section>
+    <section class="audit-section" id="configurations" aria-labelledby="configurations-title">
+      <h3 id="configurations-title">服务路由与其他基准</h3>
+      <ol class="audit-items" role="list" start="51">
+        <li class="audit-item" id="strategy-51" data-evidence="live">
+          <a class="audit-id" href="#strategy-51" aria-label="策略链接 51">51</a>
+          <div><h4>将服务路由从 Baidu FP8 切换到 DeepInfra FP8</h4><div class="audit-types"><span class="audit-type">实时试验</span></div></div>
+          <p class="audit-description">在 DeepInfra 上，0.3.0 与 0.3.3-rc1 的八题比较均为首条 SQL 2/8、严格零样本 0/8。P1 从 3/8 降为 2/8。之后的 DeepInfra 运行也遇到了 HTTP 429。</p>
+        </li>
+        <li class="audit-item" id="strategy-52" data-evidence="live">
+          <a class="audit-id" href="#strategy-52" aria-label="策略链接 52">52</a>
+          <div><h4>将恢复路由切换到 Pearl Research FP8</h4><div class="audit-types"><span class="audit-type">实时试验</span></div></div>
+          <p class="audit-description">该路由让受阻试验得以完成，受引导的组合再次恢复了 disaster_relief_12。这一比较无法单独估计服务提供方对得分的影响。</p>
+        </li>
+        <li class="audit-item" id="strategy-53" data-evidence="local">
+          <a class="audit-id" href="#strategy-53" aria-label="策略链接 53">53</a>
+          <div><h4>在 BIRD Mini-Dev 中用本体检索数据表</h4><div class="audit-types"><span class="audit-type">本地生成</span></div></div>
+          <p class="audit-description">前三结果的完整表覆盖为 309/500，NVIDIA 排序为 300/500。在另一个执行比较中，OnToGraPh 为 31/500，平面描述为 33/500，NVIDIA 原生流程为 34/500。</p>
+        </li>
+        <li class="audit-item" id="strategy-54" data-evidence="local">
+          <a class="audit-id" href="#strategy-54" aria-label="策略链接 54">54</a>
+          <div><h4>在 DataAgentBench 上为 Qwen4 添加目录</h4><div class="audit-types"><span class="audit-type">本地生成</span></div></div>
+          <p class="audit-description">按数据集平均的 Pass@1 从 24.39% 提高到 27.12%。270 对中有 17 项新增通过，13 项回退。</p>
+        </li>
+        <li class="audit-item" id="strategy-55" data-evidence="local">
+          <a class="audit-id" href="#strategy-55" aria-label="策略链接 55">55</a>
+          <div><h4>在 DataAgentBench 上为 Qwen2.5 7B 添加目录</h4><div class="audit-types"><span class="audit-type">本地生成</span></div></div>
+          <p class="audit-description">按数据集平均的 Pass@1 从 3.33% 降至 0.56%。两项研究之间，目录配置和基础模型均不同。</p>
+        </li>
+        <li class="audit-item" id="strategy-56" data-evidence="fixture local">
+          <a class="audit-id" href="#strategy-56" aria-label="策略链接 56">56</a>
+          <div><h4>规范化 MongoDB 参数</h4><div class="audit-types"><span class="audit-type">受控测试样例</span> <span class="audit-type">本地生成</span></div></div>
+          <p class="audit-description">隔离的配对测试两组均为 4/4。</p>
+        </li>
+        <li class="audit-item" id="strategy-57" data-evidence="fixture local">
+          <a class="audit-id" href="#strategy-57" aria-label="策略链接 57">57</a>
+          <div><h4>批量查询跨存储引用</h4><div class="audit-types"><span class="audit-type">受控测试样例</span> <span class="audit-type">本地生成</span></div></div>
+          <p class="audit-description">隔离测试两组均为 4/4。与 MongoDB 参数规范化组合后，DataAgentBench 的宏平均得分从 27.12% 降至 25.52%。</p>
+        </li>
+        <li class="audit-item" id="strategy-58" data-evidence="local">
+          <a class="audit-id" href="#strategy-58" aria-label="策略链接 58">58</a>
+          <div><h4>在 Spider 上缩短术语表并在编译错误后重试</h4><div class="audit-types"><span class="audit-type">本地生成</span></div></div>
+          <p class="audit-description">正确数从 39/60 提高到 43/60，提示 token 减少 59.8%。准确率变化的不确定区间包含零。</p>
+        </li>
+        <li class="audit-item" id="strategy-59" data-evidence="local">
+          <a class="audit-id" href="#strategy-59" aria-label="策略链接 59">59</a>
+          <div><h4>在 Spider 上显式加入 JOIN 和计数说明</h4><div class="audit-types"><span class="audit-type">本地生成</span></div></div>
+          <p class="audit-description">两组均为 29/39，新增通过与回退各两项，token 用量增加 25.3%。</p>
+        </li>
+      </ol>
+      <p class="audit-section-note"><a href="/zh/research/dataagentbench/">DataAgentBench 研究</a></p>
+    </section>
+  </section>
+  <section class="audit-endnote">
+    <h2>范围与监督</h2>
+    <p>结论基于历史轨迹、受控样例、新的本地生成和实时对照。RC5 的 12 个案例均曾用于开发。计划中的独立留出测试需要八个未见数据库家族，实际纳入零个。首条 SQL 严格零样本达到 350/410 的晋级目标尚未验证。Fabrizio Degni 决定了试验与发布事项，并直接监督了每个阶段。</p>
+  </section>
+</main>
+<footer class="footer">
+    <div class="wrap footer-inner">
+      <a href="#top" class="footer-brand" aria-label="OnToGraPh，返回页首"><img src="/assets/on-tograph-logo.png" width="118" height="28" alt=""> <span aria-hidden="true">↑</span></a>
+      <a href="/zh/research/">研究与开发</a>
+      <a href="/research-room/?lang=zh-Hans">研究资料室 · 需密码</a>
+      <a id="security-assessment" href="https://github.com/sev7enITA/OntoGraph/blob/d5e64e3512fb1710b3593711e6eba5cfdc75c3fe/docs/ASSESSMENTS.md" hreflang="en">安全评估 · 2026年12月5日（英文）</a>
+      <a href="/zh/#behind">OnToGraPh 背后的故事</a>
+      <a href="https://github.com/sev7enITA/OntoGraph/blob/main/docs/wiki/MARKET-AND-STANDARDS.md" hreflang="en">市场与标准（英文） <span aria-hidden="true">↗</span></a>
+    </div>
+  </footer>
+</body>
+</html>
