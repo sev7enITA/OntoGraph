@@ -1,5 +1,13 @@
 # OnToGraPh changelog
 
+## 1.0.0rc6 · Contrastive first-SQL evaluation
+
+- Propose one typed relational plan from the request and its three initial metadata observations. Check pinned column grants and compile the plan into read-only PostgreSQL.
+- Find a catalog-supported rival binding before dispatch. Record the request span, column, affected roles and comparison. Dispatch the rival only for an explicitly supported binding. Record a strict abstention for unresolved material ambiguity.
+- Expose a typed control, rival-only shadow and decision shadow under the same generation. Score paired gains, losses and abstentions on a sealed cohort, with separate protected cases and adversarial equivalence checks.
+
+[Candidate workflow and pilot protocol](docs/releases/1.0.0rc6/README.md)
+
 ## 1.0.0rc5 · Clarification delivery evidence
 
 - Carry per-ASK parser and reply status through the local simulator response into P1 recovery.

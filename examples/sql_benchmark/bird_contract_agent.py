@@ -280,7 +280,7 @@ async def run_recovery_contract(state, record, tool, complete, *, join_observer=
                                 p1_case_metrics=False, p1_plan_first=False, p1_deterministic_plan=False,
                                 p1_prediction_store=None, p1_prediction_namespace=None, p1_plan_fallback=False,
                                 p1_obligation_recovery=False, p1_compact_recovery_plan=True, p1_join_repair=True,
-                                p1_obligation_ledger=True):
+                                p1_obligation_ledger=True, p1_intent_profile=None):
     """Use zero-shot for the first P1 submission and leave frozen truncation arms on their recorded path."""
     if p1_zero_shot is None:
         p1_zero_shot = p1_truncation_pilot is None
@@ -295,7 +295,7 @@ async def run_recovery_contract(state, record, tool, complete, *, join_observer=
                               p1_prediction_store=p1_prediction_store, p1_prediction_namespace=p1_prediction_namespace,
                               p1_plan_fallback=p1_plan_fallback, p1_obligation_recovery=p1_obligation_recovery,
                               p1_compact_recovery_plan=p1_compact_recovery_plan, p1_join_repair=p1_join_repair,
-                              p1_obligation_ledger=p1_obligation_ledger)
+                              p1_obligation_ledger=p1_obligation_ledger, p1_intent_profile=p1_intent_profile)
 
 
 async def run_contract(state, record, tool, complete, *, recover_rejections=False, join_observer=None,
@@ -305,7 +305,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                        p1_zero_shot=False, p1_zero_shot_grounding=False, p1_case_metrics=False, p1_plan_first=False,
                        p1_deterministic_plan=False, p1_prediction_store=None, p1_prediction_namespace=None,
                        p1_plan_fallback=False, p1_obligation_recovery=False, p1_compact_recovery_plan=True,
-                       p1_join_repair=True, p1_obligation_ledger=True):
+                       p1_join_repair=True, p1_obligation_ledger=True, p1_intent_profile=None):
     """Run the controller, optionally assigning the first P1 length retry to a pilot arm."""
     if tool_costs is None:
         from system_agent.callbacks import TOOL_COSTS
@@ -326,6 +326,11 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         raise ValueError("Obligation recovery requires the hybrid plan-first recovery profile")
     if p1_plan_fallback and not p1_deterministic_plan:
         raise ValueError("The plan fallback requires the deterministic resolver")
+    if p1_intent_profile is not None:
+        from .bird_intent import INTENT_PROFILES, INTENT_SYSTEM, decide_intent, scoped_catalog
+
+        if p1_intent_profile not in INTENT_PROFILES or not (p1_zero_shot and p1_plan_fallback):
+            raise ValueError("Typed intent options require the hybrid zero-shot recovery profile")
     if (p1_prediction_store is None) != (p1_prediction_namespace is None):
         raise ValueError("The prediction store and its application namespace must be configured together")
     if p1_prediction_store is not None and not p1_deterministic_plan:
@@ -401,6 +406,8 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             }
             if prediction_audit is not None:
                 state["p1_plan_resolution"]["prediction"] = prediction_audit
+        if p1_intent_profile is not None:
+            intent_catalog = scoped_catalog(build_plan_catalog(schema, paid), record["physical_columns"])
     if p1_zero_shot:
         from .bird_zero_shot import (
             ZERO_SHOT_BINDING_RULE, ZERO_SHOT_FIELD_REVIEW, ZERO_SHOT_SYSTEM, anchored_bindings,
@@ -434,7 +441,8 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             "requirements": zero_shot_requirements, "column_evidence_sha256": digest(paid),
             "schema_sha256": digest(schema), "definitions_sha256": digest(definitions),
             "decision": "awaiting_first_sql",
-            "profile": ("plan-first-hybrid" if p1_plan_fallback
+            "profile": (p1_intent_profile if p1_intent_profile is not None
+                        else "plan-first-hybrid" if p1_plan_fallback
                         else "plan-first-predictive" if p1_prediction_store is not None
                         else "plan-first-deterministic" if p1_deterministic_plan else "plan-first" if p1_plan_first
                         else "case-metrics" if p1_case_metrics
@@ -567,12 +575,15 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         system = P1_TRUNCATION_COMPACT_SYSTEM if truncation_retry and p1_truncation_pilot == "compact" else SYSTEM
         tried = attempted.setdefault(phase,set())
         zero_shot_first = p1_zero_shot and phase == 1 and not tried
+        intent_first = p1_intent_profile is not None and zero_shot_first and iteration == 0
         plan_phase = p1_plan_first and phase == 1
         if p1_plan_fallback and plan_phase:
             plan_phase = iteration == 0 and resolution.plan is not None
             if iteration == 0:
-                state["p1_plan_resolution"]["first_route"] = "compiled_plan" if plan_phase else "generated_sql"
-        deterministic_phase = p1_deterministic_plan and plan_phase
+                state["p1_plan_resolution"]["first_route"] = ("typed_intent" if intent_first
+                                                               else "compiled_plan" if plan_phase else "generated_sql")
+        plan_phase = plan_phase or intent_first
+        deterministic_phase = p1_deterministic_plan and plan_phase and not intent_first
         if deterministic_phase and (resolution.plan is None or tried):
             break
         question = state["user_query"]
@@ -692,7 +703,8 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 system += ZERO_SHOT_BINDING_RULE
         context = zero_shot_context if zero_shot_first else pinned_context
         if plan_phase and not deterministic_phase:
-            compact_evidence = planner_evidence("\n".join((question, *clarifications)), plan_catalog, definitions)
+            compact_evidence = planner_evidence("\n".join((question, *clarifications)),
+                                                intent_catalog if intent_first else plan_catalog, definitions)
             prompt.pop("other_visible_definitions")
             prompt.pop("priority_definitions")
             prompt["plan_evidence"] = compact_evidence
@@ -700,10 +712,16 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 {key: value for key, value in item.items() if key != "submitted"} for item in prompt_history
             ]
             system, context = PLAN_SYSTEM, ""
+            if intent_first:
+                # All typed arms receive the very same proposal prompt. Their contrast runs locally.
+                system += INTENT_SYSTEM
 
         async def generate():
-            return await complete(system + context, stress_budget_prompt(
-                state, TOOL_COSTS, json.dumps(prompt, ensure_ascii=False, separators=(",", ":"))))
+            user_prompt = stress_budget_prompt(
+                state, TOOL_COSTS, json.dumps(prompt, ensure_ascii=False, separators=(",", ":")))
+            if intent_first:
+                state["p1_intent_prompt_sha256"] = digest((system + context, user_prompt))
+            return await complete(system + context, user_prompt)
 
         guided_compact = guided_retry and p1_compact_recovery_plan and bool(
             recovery_evidence.compact_retry or recovery_evidence.replies or recovery_evidence.value_witness
@@ -791,6 +809,12 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         response = plan_action(raw) if plan_phase else parse_action(raw)
         if guided_compact and response is None:
             response = plan_action(raw)
+        if intent_first and (response is None or response[0] != "SUBMIT"):
+            state["p1_intent"] = {"profile": p1_intent_profile, "decision": "abstain",
+                                  "reason": "invalid_or_truncated_proposal",
+                                  "finish_reason": getattr(raw, "finish_reason", None),
+                                  "response_sha256": digest(raw if isinstance(raw, str) else None)}
+            break
         if response is None or response[0] not in actions:
             invalid += 1
             if guided_retry and empty and invalid == 1:
@@ -907,7 +931,13 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             audit_plans.append({
                 "decision": "compiled", "plan_sha256": digest(plan), "draft_sql_sha256": digest(text),
             })
-        if plan_phase and name == "SUBMIT":
+        if intent_first:
+            outcome = decide_intent(p1_intent_profile, text, question, intent_catalog, definitions, zero_shot_columns)
+            state["p1_intent"] = {**outcome.audit, "response_sha256": digest(raw)}
+            if outcome.sql is None:
+                break
+            text = outcome.sql
+        elif plan_phase and name == "SUBMIT":
             try:
                 plan = text
                 sql = compile_plan(plan, plan_catalog, question, definitions, clarifications=clarifications)
@@ -950,7 +980,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             if truncation_retry is not None:
                 truncation_retry["dispatched_action"] = "ASK"
             continue
-        if compiled_recovery:
+        if compiled_recovery or intent_first:
             sql = text if readonly_query(text) else None
         else:
             sql = _read_only_sql(text, zero_shot_physical if zero_shot_first else record["physical_columns"])
@@ -1022,7 +1052,10 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                             alternate_drafts.add(sql)
                         sql, raw = alternative, revised
                         state["p1_clarification_review"]["selected"] = True
-        if zero_shot_first:
+        if intent_first:
+            state["p1_zero_shot_contract"].update(
+                decision=state["p1_intent"]["decision"], submitted_sha256=digest(sql))
+        elif zero_shot_first:
             draft = sql
             reviewed, checks = review_submission(zero_shot_contract, draft, zero_shot_columns)
             if reviewed != draft and readonly_query(reviewed):
