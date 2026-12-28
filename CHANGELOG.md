@@ -1,5 +1,14 @@
 # OnToGraPh changelog
 
+## 1.0.0rc4 · Evidence-tracked P1 recovery
+
+- After a rejected P1 submission, track unresolved obligations and attach clarification evidence to the corresponding binding. Keep residual ambiguity visible to the next action.
+- Compile a compact retry plan against the current catalog. Reserve a probe for a comparison whose result can change the SQL, and carry the resolved filter into compilation.
+- Give a rejected JOIN plan one dedicated repair turn. Audit the rejected plan and preserve the ordinary action budget.
+- Freeze the hybrid benchmark profile with the obligation ledger, compact plan and JOIN repair enabled. Preserve dynamic first-SQL construction and the scoped evidence buffer.
+
+[Technical report and qualification](docs/releases/1.0.0rc4/README.md)
+
 ## 1.0.0rc3 · Deterministic SQL planning and a governed evidence buffer
 
 - Build the first SQL from a typed plan when current metadata binds the population, grain, measure and output. Use structured SQL generation when the deterministic contract remains open.
