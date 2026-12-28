@@ -1,0 +1,116 @@
+{
+  "theatre/box_venue_total": {
+    "sql": "SELECT venue, SUM(paid_cents) FROM matinee_sales WHERE channel = 'BOX' GROUP BY venue",
+    "ordered": false
+  },
+  "theatre/total_by_billing": {
+    "sql": "SELECT billing_region, SUM(paid_cents) FROM matinee_sales GROUP BY billing_region",
+    "ordered": false
+  },
+  "theatre/web_refund_count": {
+    "sql": "SELECT COUNT(refund_cents) FROM matinee_sales WHERE channel = 'WEB'",
+    "ordered": false
+  },
+  "theatre/unspecified_region": {
+    "missing": "Booking region or billing region",
+    "alternatives": [
+      "SELECT booking_region, SUM(paid_cents) FROM matinee_sales GROUP BY booking_region",
+      "SELECT billing_region, SUM(paid_cents) FROM matinee_sales GROUP BY billing_region"
+    ]
+  },
+  "archive/verified_since": {
+    "sql": "SELECT collection, SUM(pages) FROM image_batches WHERE verified_date >= DATE '2026-02-12' GROUP BY collection",
+    "ordered": false
+  },
+  "archive/pending_projection": {
+    "sql": "SELECT batch_id, collection FROM image_batches WHERE queue = 'PENDING' ORDER BY batch_id",
+    "ordered": true
+  },
+  "archive/created_pages": {
+    "sql": "SELECT SUM(pages) FROM image_batches WHERE created_date >= DATE '2026-02-12'",
+    "ordered": false
+  },
+  "archive/which_date": {
+    "missing": "Creation date or verification date",
+    "alternatives": [
+      "SELECT SUM(pages) FROM image_batches WHERE created_date >= DATE '2026-02-12'",
+      "SELECT SUM(pages) FROM image_batches WHERE verified_date >= DATE '2026-02-12'"
+    ]
+  },
+  "orchard/grade_a_mass": {
+    "sql": "SELECT p.district, SUM(w.fruit_kg) FROM fruit_weighings w JOIN trial_plots p USING (plot_id) WHERE w.grade = 'A' GROUP BY p.district",
+    "ordered": false
+  },
+  "orchard/winter_mass_by_species": {
+    "sql": "SELECT p.species, AVG(w.fruit_kg) FROM fruit_weighings w JOIN trial_plots p USING (plot_id) WHERE w.season = 'winter' AND w.fruit_kg IS NOT NULL GROUP BY p.species",
+    "ordered": false
+  },
+  "orchard/weights_recorded": {
+    "sql": "SELECT COUNT(fruit_kg) FROM fruit_weighings WHERE season = 'winter'",
+    "ordered": false
+  },
+  "orchard/high_weight_threshold": {
+    "missing": "No threshold for high weight is defined",
+    "alternatives": [
+      "SELECT weighing_id FROM fruit_weighings WHERE fruit_kg >= 8",
+      "SELECT weighing_id FROM fruit_weighings WHERE fruit_kg >= 12"
+    ]
+  },
+  "microgrid/gross_station": {
+    "sql": "SELECT station, SUM(gross_kwh) FROM battery_sessions GROUP BY station",
+    "ordered": false
+  },
+  "microgrid/paired_same_sessions": {
+    "sql": "SELECT station, AVG(gross_kwh), AVG(net_kwh) FROM battery_sessions WHERE gross_kwh IS NOT NULL AND net_kwh IS NOT NULL GROUP BY station",
+    "ordered": false
+  },
+  "microgrid/island_net": {
+    "sql": "SELECT SUM(net_kwh) FROM battery_sessions WHERE mode = 'ISLAND'",
+    "ordered": false
+  },
+  "microgrid/unspecified_energy": {
+    "missing": "Gross and net energy are distinct; neither is specified as default",
+    "alternatives": [
+      "SELECT station, SUM(gross_kwh) FROM battery_sessions GROUP BY station",
+      "SELECT station, SUM(net_kwh) FROM battery_sessions GROUP BY station"
+    ]
+  },
+  "acoustic/min_by_registration": {
+    "sql": "SELECT room, MIN(level_db) FROM sound_readings WHERE registration_date >= DATE '2026-07-06' GROUP BY room",
+    "ordered": false
+  },
+  "acoustic/day_projection": {
+    "sql": "SELECT reading_id, level_db FROM sound_readings WHERE period_code = 'DAY' ORDER BY reading_id",
+    "ordered": true
+  },
+  "acoustic/max_by_sample": {
+    "sql": "SELECT MAX(level_db) FROM sound_readings WHERE sample_date < DATE '2026-06-09'",
+    "ordered": false
+  },
+  "acoustic/numeric_day_month": {
+    "missing": "Slash date has no declared day/month convention",
+    "alternatives": [
+      "SELECT MAX(level_db) FROM sound_readings WHERE sample_date >= DATE '2026-06-07'",
+      "SELECT MAX(level_db) FROM sound_readings WHERE sample_date >= DATE '2026-07-06'"
+    ]
+  },
+  "repair/completed_by_intake": {
+    "sql": "SELECT intake_site, COUNT(job_id) FROM mending_jobs WHERE outcome = 'DONE' GROUP BY intake_site",
+    "ordered": false
+  },
+  "repair/time_by_completion_site": {
+    "sql": "SELECT completion_site, SUM(actual_minutes) FROM mending_jobs WHERE outcome = 'DONE' GROUP BY completion_site",
+    "ordered": false
+  },
+  "repair/average_billed": {
+    "sql": "SELECT AVG(billable_minutes) FROM mending_jobs WHERE outcome = 'DONE'",
+    "ordered": false
+  },
+  "repair/unspecified_work_minutes": {
+    "missing": "Actual working minutes or billable minutes",
+    "alternatives": [
+      "SELECT SUM(actual_minutes) FROM mending_jobs WHERE outcome = 'DONE'",
+      "SELECT SUM(billable_minutes) FROM mending_jobs WHERE outcome = 'DONE'"
+    ]
+  }
+}

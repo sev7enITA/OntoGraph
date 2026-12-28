@@ -31,3 +31,5 @@ python -m unittest discover -s tests -p 'test_bird_intent*.py' -v
 The synthetic comparison translated the six RC6 requests into the three languages, using the same schema and read-only PostgreSQL grader. Twelve language-case pairs had a determinate answer. RC6 scored 6/12 and RC7 scored 12/12 with six gains and zero lost passes. The other six pairs were ambiguity controls. RC7 submitted no SQL on them. The versions shared an identical model response when their structured prompts were byte-identical. Additional controls used fixed proposals to show that the region and date role affect the result independently of the model's first choice.
 
 The synthetic cases were used during development and qualification. The RC6 requirements for an independent holdout and 350/410 strict first SQL remain separate promotion criteria.
+
+The [frozen 0.3.0 comparison](paired-pilot-030.md) defines a new synthetic cohort for the next matched local pilot.

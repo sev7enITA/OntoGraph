@@ -1,0 +1,646 @@
+{
+  "id": "rc7-vs-030-multilingual-synthetic-v1",
+  "scope": "new synthetic databases, non-benchmark",
+  "creation_date": "2026-12-28",
+  "engines": {
+    "A": {
+      "version": "0.3.0",
+      "source": "historical validation source archive",
+      "archive_sha256": "70a5da87da707fa19abc9eeb286d0904a111dcd42a7234865b16d9f7d4fe4774",
+      "controller_sha256": "63ce309b8302f86790aafeb7be23a17b2a47a02590cb5450bb1046e8635e0bd2",
+      "sqlglot": "30.36.0"
+    },
+    "B": {
+      "version": "1.0.0rc7",
+      "git_commit": "86837fb34cfd69f7f7a54c539d15dc434e103ab7",
+      "profile": "contrastive",
+      "controller_sha256": "4b7e424d59aa710fe979b66555b1d4e816f1bfc7cc8c27fab468017411115126",
+      "sqlglot": "30.38.0"
+    }
+  },
+  "python": "3.13.15",
+  "postgresql": "17.12",
+  "envelope": {
+    "wallet": 6,
+    "costs": {
+      "get_schema": 1,
+      "get_all_column_meanings": 1,
+      "get_all_knowledge_definitions": 1,
+      "submit_sql": 3,
+      "ask_user": 2,
+      "execute_sql": 1
+    },
+    "max_model_calls_per_arm_and_case": 1,
+    "max_submissions_per_arm_and_case": 1,
+    "actor": {
+      "endpoint": "http://127.0.0.1:1234/v1/chat/completions",
+      "model": "qwen2.5-3b-instruct",
+      "model_filename": "qwen2.5-3b-instruct-q4_k_m.gguf",
+      "gguf_sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d",
+      "context_tokens": 4096,
+      "max_tokens": 512,
+      "seed": 272,
+      "temperature": 0,
+      "http_timeout_seconds": 40,
+      "response_format": {
+        "A": "legacy SQL action JSON Schema",
+        "B": "typed intent action JSON Schema"
+      }
+    }
+  },
+  "scoring": {
+    "eligible_determinate_pairs": 54,
+    "ambiguity_pairs": 18,
+    "promotion_gate_max_losses": 0,
+    "loss": "A strict first SQL correct, B strict first SQL incorrect or absent for the same case and language",
+    "minimum_control_passes_to_interpret_gate": 1,
+    "no_replacements": true,
+    "ambiguity_not_in_determinate_denominator": true
+  },
+  "schedule_seed": "ontograph-rc7-stable-multilingual-2026-12-28-v1",
+  "schedule": [
+    {
+      "id": "archive/created_pages",
+      "language": "en",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "archive/verified_since",
+      "language": "en",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "repair/average_billed",
+      "language": "en",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "orchard/grade_a_mass",
+      "language": "it",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "microgrid/unspecified_energy",
+      "language": "fr",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "acoustic/numeric_day_month",
+      "language": "en",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "acoustic/max_by_sample",
+      "language": "en",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "archive/pending_projection",
+      "language": "fr",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "microgrid/gross_station",
+      "language": "en",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "acoustic/min_by_registration",
+      "language": "fr",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "orchard/high_weight_threshold",
+      "language": "it",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "repair/completed_by_intake",
+      "language": "fr",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "archive/verified_since",
+      "language": "it",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "microgrid/paired_same_sessions",
+      "language": "en",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "orchard/grade_a_mass",
+      "language": "en",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "orchard/winter_mass_by_species",
+      "language": "en",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "orchard/weights_recorded",
+      "language": "en",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "theatre/web_refund_count",
+      "language": "it",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "repair/unspecified_work_minutes",
+      "language": "en",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "acoustic/numeric_day_month",
+      "language": "it",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "theatre/box_venue_total",
+      "language": "en",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "repair/unspecified_work_minutes",
+      "language": "it",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "repair/unspecified_work_minutes",
+      "language": "fr",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "microgrid/island_net",
+      "language": "it",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "microgrid/gross_station",
+      "language": "it",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "repair/average_billed",
+      "language": "it",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "orchard/high_weight_threshold",
+      "language": "en",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "acoustic/max_by_sample",
+      "language": "fr",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "repair/time_by_completion_site",
+      "language": "en",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "theatre/web_refund_count",
+      "language": "en",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "theatre/unspecified_region",
+      "language": "it",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "theatre/total_by_billing",
+      "language": "en",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "archive/which_date",
+      "language": "fr",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "theatre/total_by_billing",
+      "language": "fr",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "repair/time_by_completion_site",
+      "language": "it",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "microgrid/unspecified_energy",
+      "language": "en",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "acoustic/numeric_day_month",
+      "language": "fr",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "archive/verified_since",
+      "language": "fr",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "microgrid/paired_same_sessions",
+      "language": "fr",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "repair/average_billed",
+      "language": "fr",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "archive/pending_projection",
+      "language": "en",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "acoustic/max_by_sample",
+      "language": "it",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "archive/pending_projection",
+      "language": "it",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "archive/created_pages",
+      "language": "it",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "microgrid/unspecified_energy",
+      "language": "it",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "microgrid/island_net",
+      "language": "en",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "microgrid/gross_station",
+      "language": "fr",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "orchard/weights_recorded",
+      "language": "it",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "theatre/box_venue_total",
+      "language": "it",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "orchard/winter_mass_by_species",
+      "language": "it",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "archive/which_date",
+      "language": "it",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "repair/time_by_completion_site",
+      "language": "fr",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "theatre/web_refund_count",
+      "language": "fr",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "orchard/weights_recorded",
+      "language": "fr",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "theatre/unspecified_region",
+      "language": "fr",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "acoustic/day_projection",
+      "language": "fr",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "archive/which_date",
+      "language": "en",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "orchard/grade_a_mass",
+      "language": "fr",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "archive/created_pages",
+      "language": "fr",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "theatre/box_venue_total",
+      "language": "fr",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "acoustic/min_by_registration",
+      "language": "it",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "theatre/unspecified_region",
+      "language": "en",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "orchard/high_weight_threshold",
+      "language": "fr",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "acoustic/day_projection",
+      "language": "it",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "theatre/total_by_billing",
+      "language": "it",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "acoustic/day_projection",
+      "language": "en",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "repair/completed_by_intake",
+      "language": "it",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "repair/completed_by_intake",
+      "language": "en",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "orchard/winter_mass_by_species",
+      "language": "fr",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "acoustic/min_by_registration",
+      "language": "en",
+      "arms": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "id": "microgrid/island_net",
+      "language": "fr",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "microgrid/paired_same_sessions",
+      "language": "it",
+      "arms": [
+        "B",
+        "A"
+      ]
+    }
+  ],
+  "files": {
+    "examples/sql_benchmark/data/rc7_multilingual_pilot/fixtures.json": "9b63359213f7c095d73eab7f96db8fa16c3d8d9c974915e089d71b24fdf62ba8",
+    "examples/sql_benchmark/data/rc7_multilingual_pilot/questions.json": "46c1ae02b09dc2b93b704eba0f304a32cf937dcb64aa3502fe20dd7b12617c65",
+    "examples/sql_benchmark/data/rc7_multilingual_pilot/references.json": "6086b6e768248d8dfc61093c70b05b794dd31e34dbb389ff7da1909ce304e413",
+    "tools/rc7_multilingual_pilot/pilot.py": "ec7ad010066cecb5e8836ec0851106bccbb06d39b691163098dbbf4884637d14",
+    "tools/rc7_multilingual_pilot/worker.py": "e00c85078f921019c4ab095a9293dc410297c8aa97b1f83b901ffe3b85bba481"
+  }
+}

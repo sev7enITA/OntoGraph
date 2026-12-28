@@ -1,0 +1,213 @@
+{
+  "theatre": {
+    "schema": "CREATE TABLE matinee_sales (\n  sale_id integer PRIMARY KEY,\n  venue text,\n  booking_region text,\n  billing_region text,\n  paid_cents integer NOT NULL,\n  refund_cents integer,\n  channel text NOT NULL\n);",
+    "seed_data": "INSERT INTO matinee_sales VALUES\n (1,'Pine','east','west',500,NULL,'BOX'),\n (2,'Pine','east','east',500,100,'BOX'),\n (3,'Birch','west','east',900,200,'WEB'),\n (4,'Birch','west','north',700,NULL,'WEB'),\n (5,'Pine','north',NULL,600,NULL,'WEB'),\n (6,NULL,'west','east',800,250,'BOX'),\n (7,'Birch',NULL,'west',500,NULL,'BOX');",
+    "column_meanings": {
+      "theatre|matinee_sales|sale_id": "Each sale has one stable integer identifier.",
+      "theatre|matinee_sales|venue": "Venue name; NULL is an unassigned venue.",
+      "theatre|matinee_sales|booking_region": "Region from which the booking was made.",
+      "theatre|matinee_sales|billing_region": "Region on the billing address.",
+      "theatre|matinee_sales|paid_cents": "Original payment, in whole cents.",
+      "theatre|matinee_sales|refund_cents": "Recorded refund in cents. NULL means no refund recorded.",
+      "theatre|matinee_sales|channel": "BOX means ticket office and WEB means online."
+    },
+    "glossary": [
+      {
+        "id": "booking_region",
+        "term": "Booking region",
+        "definition": "Region from which the booking was made.",
+        "aliases": [
+          "regione di prenotazione",
+          "région de réservation"
+        ],
+        "columns": [
+          "matinee_sales.booking_region"
+        ]
+      },
+      {
+        "id": "billing_region",
+        "term": "Billing region",
+        "definition": "Region on the billing address.",
+        "aliases": [
+          "regione di fatturazione",
+          "région de facturation"
+        ],
+        "columns": [
+          "matinee_sales.billing_region"
+        ]
+      }
+    ],
+    "definitions": []
+  },
+  "archive": {
+    "schema": "CREATE TABLE image_batches (\n  batch_id integer PRIMARY KEY,\n  collection text NOT NULL,\n  created_date date NOT NULL,\n  verified_date date,\n  pages integer,\n  queue text NOT NULL\n);",
+    "seed_data": "INSERT INTO image_batches VALUES\n (10,'posters','2026-02-01','2026-02-12',20,'READY'),\n (11,'posters','2026-02-12','2026-02-12',20,'READY'),\n (12,'maps','2026-02-13',NULL,90,'PENDING'),\n (13,'maps','2026-02-11','2026-02-14',5,'READY'),\n (14,'scores','2026-02-14','2026-02-15',NULL,'PENDING'),\n (15,'scores','2026-02-15','2026-02-16',70,'READY');",
+    "column_meanings": {
+      "archive|image_batches|batch_id": "Identifier for one image batch.",
+      "archive|image_batches|collection": "Archive collection.",
+      "archive|image_batches|created_date": "Creation date for the image batch.",
+      "archive|image_batches|verified_date": "Date the batch passed verification; NULL if unverified.",
+      "archive|image_batches|pages": "Pages in the batch; may be unrecorded.",
+      "archive|image_batches|queue": "The observed queue code is READY or PENDING."
+    },
+    "glossary": [
+      {
+        "id": "verified_date",
+        "term": "Verification date",
+        "definition": "Date the batch passed verification.",
+        "aliases": [
+          "data di verifica",
+          "date de vérification"
+        ],
+        "columns": [
+          "image_batches.verified_date"
+        ]
+      },
+      {
+        "id": "created_date",
+        "term": "Creation date",
+        "definition": "Date the image batch was created.",
+        "aliases": [
+          "data di creazione",
+          "date de création"
+        ],
+        "columns": [
+          "image_batches.created_date"
+        ]
+      }
+    ],
+    "definitions": []
+  },
+  "orchard": {
+    "schema": "CREATE TABLE trial_plots (\n  plot_id integer PRIMARY KEY,\n  district text NOT NULL,\n  species text NOT NULL\n);\nCREATE TABLE fruit_weighings (\n  weighing_id integer PRIMARY KEY,\n  plot_id integer REFERENCES trial_plots(plot_id),\n  fruit_kg numeric,\n  grade text NOT NULL,\n  season text NOT NULL\n);",
+    "seed_data": "INSERT INTO trial_plots VALUES\n (21,'Hill','pear'),(22,'Hill','pear'),(23,'Vale','plum'),(24,'Vale','pear'),(25,'Ridge','plum');\nINSERT INTO fruit_weighings VALUES\n (1,21,5,'A','winter'),(2,21,5,'A','winter'),(3,22,12,'A','winter'),(4,23,10,'B','winter'),\n (5,23,NULL,'A','winter'),(6,24,16,'A','summer'),(7,24,8,'B','winter'),(8,NULL,7,'A','winter');",
+    "column_meanings": {
+      "orchard|trial_plots|plot_id": "Unique trial plot.",
+      "orchard|trial_plots|district": "District of the plot.",
+      "orchard|trial_plots|species": "Tree species on the plot.",
+      "orchard|fruit_weighings|weighing_id": "Unique weighing. Equal weights on separate rows remain separate weighings.",
+      "orchard|fruit_weighings|plot_id": "Referenced trial plot. NULL means no plot attribution.",
+      "orchard|fruit_weighings|fruit_kg": "Fruit weight in kg. NULL means no recorded weight.",
+      "orchard|fruit_weighings|grade": "Exact grade code A or B.",
+      "orchard|fruit_weighings|season": "Exact season code winter or summer."
+    },
+    "glossary": [],
+    "definitions": []
+  },
+  "microgrid": {
+    "schema": "CREATE TABLE battery_sessions (\n  session_id integer PRIMARY KEY,\n  station text NOT NULL,\n  mode text NOT NULL,\n  gross_kwh numeric,\n  net_kwh numeric\n);",
+    "seed_data": "INSERT INTO battery_sessions VALUES\n (1,'North','ISLAND',6,4),(2,'North','ISLAND',6,4),(3,'North','GRID',15,10),\n (4,'Harbor','ISLAND',12,NULL),(5,'Harbor','ISLAND',3,-2),\n (6,'Harbor','GRID',NULL,7),(7,'Harbor','GRID',9,8);",
+    "column_meanings": {
+      "microgrid|battery_sessions|session_id": "Unique session identifier.",
+      "microgrid|battery_sessions|station": "Station name.",
+      "microgrid|battery_sessions|mode": "Literal connection mode ISLAND or GRID.",
+      "microgrid|battery_sessions|gross_kwh": "Gross energy in kWh before losses.",
+      "microgrid|battery_sessions|net_kwh": "Net energy in kWh after losses. Negative values are valid."
+    },
+    "glossary": [
+      {
+        "id": "gross_energy",
+        "term": "Gross energy",
+        "definition": "Gross energy in kWh before losses.",
+        "aliases": [
+          "energia lorda",
+          "énergie brute"
+        ],
+        "columns": [
+          "battery_sessions.gross_kwh"
+        ]
+      },
+      {
+        "id": "net_energy",
+        "term": "Net energy",
+        "definition": "Net energy in kWh after losses.",
+        "aliases": [
+          "energia netta",
+          "énergie nette"
+        ],
+        "columns": [
+          "battery_sessions.net_kwh"
+        ]
+      }
+    ],
+    "definitions": []
+  },
+  "acoustic": {
+    "schema": "CREATE TABLE sound_readings (\n  reading_id integer PRIMARY KEY,\n  room text NOT NULL,\n  sample_date date NOT NULL,\n  registration_date date,\n  level_db numeric,\n  period_code text NOT NULL\n);",
+    "seed_data": "INSERT INTO sound_readings VALUES\n (1,'Gallery','2026-06-07','2026-06-09',32,'DAY'),\n (2,'Gallery','2026-06-08','2026-07-06',57,'DAY'),\n (3,'Studio','2026-07-06','2026-07-07',31,'NIGHT'),\n (4,'Studio','2026-07-07',NULL,49,'DAY'),\n (5,'Gallery','2026-06-06','2026-06-07',19,'NIGHT'),\n (6,'Annex','2026-06-08','2026-06-08',NULL,'DAY'),\n (7,'Annex','2026-07-08','2026-07-08',44,'DAY');",
+    "column_meanings": {
+      "acoustic|sound_readings|reading_id": "One reading identifier.",
+      "acoustic|sound_readings|room": "Room name.",
+      "acoustic|sound_readings|sample_date": "Calendar date on which the sound was sampled.",
+      "acoustic|sound_readings|registration_date": "Date when the reading entered the register. NULL if missing.",
+      "acoustic|sound_readings|level_db": "Measured sound level in dB. NULL if missing.",
+      "acoustic|sound_readings|period_code": "The literal periods are DAY and NIGHT."
+    },
+    "glossary": [
+      {
+        "id": "sample_date",
+        "term": "Sample date",
+        "definition": "Calendar date on which the sound was sampled.",
+        "aliases": [
+          "data di rilevazione",
+          "date de mesure"
+        ],
+        "columns": [
+          "sound_readings.sample_date"
+        ]
+      },
+      {
+        "id": "registration_date",
+        "term": "Registration date",
+        "definition": "Date when the reading entered the register.",
+        "aliases": [
+          "data di registrazione",
+          "date d’enregistrement"
+        ],
+        "columns": [
+          "sound_readings.registration_date"
+        ]
+      }
+    ],
+    "definitions": []
+  },
+  "repair": {
+    "schema": "CREATE TABLE mending_jobs (\n  job_id integer PRIMARY KEY,\n  intake_site text NOT NULL,\n  completion_site text,\n  actual_minutes integer,\n  billable_minutes integer,\n  outcome text NOT NULL\n);",
+    "seed_data": "INSERT INTO mending_jobs VALUES\n (1,'Bench A','Bench B',18,12,'DONE'),(2,'Bench A','Bench A',22,12,'DONE'),\n (3,'Bench B','Bench B',33,20,'WAIT'),(4,'Bench B','Bench A',33,25,'DONE'),\n (5,'Bench B',NULL,45,NULL,'WAIT'),(6,'Bench C','Bench B',11,0,'DONE'),\n (7,'Bench A','Bench A',NULL,8,'DONE'),(8,'Bench C',NULL,20,NULL,'WAIT');",
+    "column_meanings": {
+      "repair|mending_jobs|job_id": "Unique repair job.",
+      "repair|mending_jobs|intake_site": "Site where the job was received.",
+      "repair|mending_jobs|completion_site": "Site where the job was finished. May be NULL.",
+      "repair|mending_jobs|actual_minutes": "Elapsed working time in minutes.",
+      "repair|mending_jobs|billable_minutes": "Time billed in minutes. This can differ from actual time.",
+      "repair|mending_jobs|outcome": "Exact stored values DONE for completed and WAIT for waiting."
+    },
+    "glossary": [
+      {
+        "id": "intake_site",
+        "term": "Intake site",
+        "definition": "Site where the job was received.",
+        "aliases": [
+          "sede di accettazione",
+          "site de réception"
+        ],
+        "columns": [
+          "mending_jobs.intake_site"
+        ]
+      },
+      {
+        "id": "completion_site",
+        "term": "Completion site",
+        "definition": "Site where the job was finished.",
+        "aliases": [
+          "sede di completamento",
+          "site de clôture"
+        ],
+        "columns": [
+          "mending_jobs.completion_site"
+        ]
+      }
+    ],
+    "definitions": []
+  }
+}

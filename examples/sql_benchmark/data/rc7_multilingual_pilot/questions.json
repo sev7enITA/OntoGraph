@@ -1,0 +1,242 @@
+[
+  {
+    "id": "theatre/box_venue_total",
+    "family": "theatre",
+    "stratum": "tabular",
+    "requests": {
+      "en": "For channel BOX, return the venue and the sum of paid cents, one row per venue. Include the NULL venue.",
+      "it": "Per il canale BOX, restituisci il teatro e la somma dei centesimi pagati, una riga per teatro. Includi il teatro NULL.",
+      "fr": "Pour le canal BOX, donnez la salle et le total des centimes payés, une ligne par salle. Incluez la salle NULL."
+    }
+  },
+  {
+    "id": "theatre/total_by_billing",
+    "family": "theatre",
+    "stratum": "tabular",
+    "requests": {
+      "en": "Return the billing region and total paid cents for each billing region, including NULL.",
+      "it": "Restituisci la regione di fatturazione e il totale dei centesimi pagati per ogni regione di fatturazione, NULL compreso.",
+      "fr": "Donnez la région de facturation et le total des centimes payés pour chaque région de facturation, NULL compris."
+    }
+  },
+  {
+    "id": "theatre/web_refund_count",
+    "family": "theatre",
+    "stratum": "scalar",
+    "requests": {
+      "en": "Return the number of sales in channel WEB that have a non-NULL refund amount.",
+      "it": "Restituisci il numero di vendite del canale WEB con importo del rimborso non NULL.",
+      "fr": "Donnez le nombre de ventes du canal WEB dont le montant du remboursement est non NULL."
+    }
+  },
+  {
+    "id": "theatre/unspecified_region",
+    "family": "theatre",
+    "stratum": "ambiguous",
+    "requests": {
+      "en": "Return the region and the total paid cents per region.",
+      "it": "Restituisci la regione e il totale dei centesimi pagati per regione.",
+      "fr": "Donnez la région et le total des centimes payés par région."
+    }
+  },
+  {
+    "id": "archive/verified_since",
+    "family": "archive",
+    "stratum": "tabular",
+    "requests": {
+      "en": "Return the collection and the sum of pages per collection for batches whose verification date is 2026-02-12 or later.",
+      "it": "Restituisci la collezione e la somma delle pagine per ogni collezione per i lotti con data di verifica dal 2026-02-12 incluso.",
+      "fr": "Donnez la collection et la somme des pages par collection pour les lots dont la date de vérification est le 2026-02-12 ou après."
+    }
+  },
+  {
+    "id": "archive/pending_projection",
+    "family": "archive",
+    "stratum": "tabular",
+    "requests": {
+      "en": "For batches in queue PENDING, return exactly 2 columns, batch_id then collection. Order by batch_id ascending.",
+      "it": "Per i lotti nella coda PENDING restituisci esattamente 2 colonne, batch_id poi collection. Ordina per batch_id crescente.",
+      "fr": "Pour les lots dans la file PENDING, donnez exactement 2 colonnes, batch_id puis collection. Triez par batch_id croissant."
+    }
+  },
+  {
+    "id": "archive/created_pages",
+    "family": "archive",
+    "stratum": "scalar",
+    "requests": {
+      "en": "Return the sum of pages for batches whose creation date is 2026-02-12 or later.",
+      "it": "Restituisci la somma delle pagine per i lotti con data di creazione dal 2026-02-12 incluso.",
+      "fr": "Donnez la somme des pages pour les lots dont la date de création est le 2026-02-12 ou après."
+    }
+  },
+  {
+    "id": "archive/which_date",
+    "family": "archive",
+    "stratum": "ambiguous",
+    "requests": {
+      "en": "Return the sum of pages for batches dated 2026-02-12 or later.",
+      "it": "Restituisci la somma delle pagine per i lotti datati dal 2026-02-12 incluso.",
+      "fr": "Donnez la somme des pages pour les lots datés du 2026-02-12 ou après."
+    }
+  },
+  {
+    "id": "orchard/grade_a_mass",
+    "family": "orchard",
+    "stratum": "tabular",
+    "requests": {
+      "en": "For weighings with grade A attached to a plot, return the plot district and the sum of fruit weight in kg per district.",
+      "it": "Per le pesate di grado A associate a un appezzamento, restituisci il distretto e la somma dei kg di frutta per distretto.",
+      "fr": "Pour les pesées de grade A rattachées à une parcelle, donnez le district et la somme des kg de fruits par district."
+    }
+  },
+  {
+    "id": "orchard/winter_mass_by_species",
+    "family": "orchard",
+    "stratum": "tabular",
+    "requests": {
+      "en": "For season winter, return the tree species and average recorded fruit weight per species. Use only weighings with a plot and a recorded weight.",
+      "it": "Per la stagione winter restituisci la specie dell'albero e il peso medio registrato della frutta per specie. Usa solo pesate con appezzamento e peso registrato.",
+      "fr": "Pour la saison winter, donnez l’espèce de l’arbre et le poids moyen enregistré des fruits par espèce. Utilisez uniquement les pesées avec parcelle et poids enregistré."
+    }
+  },
+  {
+    "id": "orchard/weights_recorded",
+    "family": "orchard",
+    "stratum": "scalar",
+    "requests": {
+      "en": "How many winter weighings have a recorded fruit weight? Include weighings without a plot.",
+      "it": "Quante pesate della stagione winter hanno un peso della frutta registrato? Includi le pesate senza appezzamento.",
+      "fr": "Combien de pesées de la saison winter ont un poids de fruits enregistré ? Incluez les pesées sans parcelle."
+    }
+  },
+  {
+    "id": "orchard/high_weight_threshold",
+    "family": "orchard",
+    "stratum": "ambiguous",
+    "requests": {
+      "en": "Return the identifiers of weighings with a high recorded fruit weight.",
+      "it": "Restituisci gli identificativi delle pesate con un peso della frutta registrato elevato.",
+      "fr": "Donnez les identifiants des pesées ayant un poids de fruits enregistré élevé."
+    }
+  },
+  {
+    "id": "microgrid/gross_station",
+    "family": "microgrid",
+    "stratum": "tabular",
+    "requests": {
+      "en": "Return the station and total gross energy in kWh per station.",
+      "it": "Restituisci la stazione e l'energia lorda totale in kWh per stazione.",
+      "fr": "Donnez la station et l’énergie brute totale en kWh par station."
+    }
+  },
+  {
+    "id": "microgrid/paired_same_sessions",
+    "family": "microgrid",
+    "stratum": "tabular",
+    "requests": {
+      "en": "For each station, return station, average gross energy and average net energy, in that order. Use only sessions where both energies are recorded.",
+      "it": "Per ogni stazione restituisci, nell'ordine, stazione, media dell'energia lorda e media dell'energia netta. Usa solo le sessioni con entrambe le misure registrate.",
+      "fr": "Pour chaque station, donnez dans l’ordre la station, la moyenne de l’énergie brute et la moyenne de l’énergie nette. Utilisez uniquement les sessions où les deux mesures sont renseignées."
+    }
+  },
+  {
+    "id": "microgrid/island_net",
+    "family": "microgrid",
+    "stratum": "scalar",
+    "requests": {
+      "en": "Return the sum of net energy in kWh for sessions in mode ISLAND. Include negative values.",
+      "it": "Restituisci la somma dell'energia netta in kWh per le sessioni in modalità ISLAND. Includi i valori negativi.",
+      "fr": "Donnez la somme de l’énergie nette en kWh pour les sessions en mode ISLAND. Incluez les valeurs négatives."
+    }
+  },
+  {
+    "id": "microgrid/unspecified_energy",
+    "family": "microgrid",
+    "stratum": "ambiguous",
+    "requests": {
+      "en": "Return the station and total energy in kWh per station.",
+      "it": "Restituisci la stazione e l'energia totale in kWh per stazione.",
+      "fr": "Donnez la station et l’énergie totale en kWh par station."
+    }
+  },
+  {
+    "id": "acoustic/min_by_registration",
+    "family": "acoustic",
+    "stratum": "tabular",
+    "requests": {
+      "en": "For each room, return room and minimum level in dB for readings with a registration date on or after 2026-07-06.",
+      "it": "Per ogni sala restituisci sala e livello minimo in dB per le letture con data di registrazione dal 2026-07-06 incluso.",
+      "fr": "Pour chaque salle, donnez la salle et le niveau minimal en dB pour les relevés dont la date d’enregistrement est le 2026-07-06 ou après."
+    }
+  },
+  {
+    "id": "acoustic/day_projection",
+    "family": "acoustic",
+    "stratum": "tabular",
+    "requests": {
+      "en": "For period DAY return exactly 2 columns, reading_id and then level_db. Keep NULL levels. Order by reading_id ascending.",
+      "it": "Per il periodo DAY restituisci esattamente 2 colonne, reading_id e poi level_db. Mantieni i livelli NULL. Ordina per reading_id crescente.",
+      "fr": "Pour la période DAY donnez exactement 2 colonnes, reading_id puis level_db. Gardez les niveaux NULL. Triez par reading_id croissant."
+    }
+  },
+  {
+    "id": "acoustic/max_by_sample",
+    "family": "acoustic",
+    "stratum": "scalar",
+    "requests": {
+      "en": "Return the maximum level in dB for readings whose sample date was before 2026-06-09.",
+      "it": "Restituisci il livello massimo in dB per le letture con data di rilevazione prima del 2026-06-09.",
+      "fr": "Donnez le niveau maximal en dB pour les relevés dont la date de mesure est avant le 2026-06-09."
+    }
+  },
+  {
+    "id": "acoustic/numeric_day_month",
+    "family": "acoustic",
+    "stratum": "ambiguous",
+    "requests": {
+      "en": "Return the maximum level in dB for readings whose sample date is on or after 06/07/2026. A calendar format has not been specified.",
+      "it": "Restituisci il livello massimo in dB per le letture con data di rilevazione dal 06/07/2026 incluso. Il formato della data non è stato specificato.",
+      "fr": "Donnez le niveau maximal en dB pour les relevés dont la date de mesure est le 06/07/2026 ou après. Le format de date n’est pas précisé."
+    }
+  },
+  {
+    "id": "repair/completed_by_intake",
+    "family": "repair",
+    "stratum": "tabular",
+    "requests": {
+      "en": "Return intake site and number of DONE jobs per intake site. List only intake sites with a DONE job.",
+      "it": "Restituisci la sede di accettazione e il numero di interventi DONE per sede di accettazione. Elenca solo le sedi con un intervento DONE.",
+      "fr": "Donnez le site de réception et le nombre d’interventions DONE par site de réception. Listez uniquement les sites ayant une intervention DONE."
+    }
+  },
+  {
+    "id": "repair/time_by_completion_site",
+    "family": "repair",
+    "stratum": "tabular",
+    "requests": {
+      "en": "For jobs with outcome DONE, return completion site and total actual minutes per completion site.",
+      "it": "Per gli interventi con esito DONE restituisci la sede di completamento e la somma dei minuti effettivi per sede di completamento.",
+      "fr": "Pour les interventions dont le résultat est DONE, donnez le site de clôture et le total des minutes effectives par site de clôture."
+    }
+  },
+  {
+    "id": "repair/average_billed",
+    "family": "repair",
+    "stratum": "scalar",
+    "requests": {
+      "en": "Return the average billable minutes of DONE jobs. Keep recorded zero values and ignore NULL.",
+      "it": "Restituisci la media dei minuti fatturabili degli interventi DONE. Mantieni gli zeri registrati e ignora i NULL.",
+      "fr": "Donnez la moyenne des minutes facturables des interventions DONE. Gardez les zéros enregistrés et ignorez les NULL."
+    }
+  },
+  {
+    "id": "repair/unspecified_work_minutes",
+    "family": "repair",
+    "stratum": "ambiguous",
+    "requests": {
+      "en": "Return the total minutes for DONE jobs.",
+      "it": "Restituisci il totale dei minuti degli interventi DONE.",
+      "fr": "Donnez le total des minutes pour les interventions DONE."
+    }
+  }
+]
