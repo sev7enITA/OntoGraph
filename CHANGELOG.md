@@ -1,5 +1,13 @@
 # OnToGraPh changelog
 
+## 1.0.0rc5 · Clarification delivery evidence
+
+- Carry per-ASK parser and reply status through the local simulator response into P1 recovery.
+- Preserve incomplete replies for audit and keep them out of obligation binding and recovery prompts.
+- Freeze a 12-pair pilot with the same build and equal budgets in both arms. The obligation ledger is the sole toggle.
+
+[Release scope and gate](docs/releases/1.0.0rc5/README.md)
+
 ## 1.0.0rc4 · Evidence-tracked P1 recovery
 
 - After a rejected P1 submission, track unresolved obligations and attach clarification evidence to the corresponding binding. Keep residual ambiguity visible to the next action.
