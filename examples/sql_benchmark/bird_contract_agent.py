@@ -279,7 +279,8 @@ async def run_recovery_contract(state, record, tool, complete, *, join_observer=
                                 blind_retry_guard="shadow", p1_zero_shot=None, p1_zero_shot_grounding=False,
                                 p1_case_metrics=False, p1_plan_first=False, p1_deterministic_plan=False,
                                 p1_prediction_store=None, p1_prediction_namespace=None, p1_plan_fallback=False,
-                                p1_obligation_recovery=False, p1_compact_recovery_plan=True, p1_join_repair=True):
+                                p1_obligation_recovery=False, p1_compact_recovery_plan=True, p1_join_repair=True,
+                                p1_obligation_ledger=True):
     """Use zero-shot for the first P1 submission and leave frozen truncation arms on their recorded path."""
     if p1_zero_shot is None:
         p1_zero_shot = p1_truncation_pilot is None
@@ -293,7 +294,8 @@ async def run_recovery_contract(state, record, tool, complete, *, join_observer=
                               p1_plan_first=p1_plan_first, p1_deterministic_plan=p1_deterministic_plan,
                               p1_prediction_store=p1_prediction_store, p1_prediction_namespace=p1_prediction_namespace,
                               p1_plan_fallback=p1_plan_fallback, p1_obligation_recovery=p1_obligation_recovery,
-                              p1_compact_recovery_plan=p1_compact_recovery_plan, p1_join_repair=p1_join_repair)
+                              p1_compact_recovery_plan=p1_compact_recovery_plan, p1_join_repair=p1_join_repair,
+                              p1_obligation_ledger=p1_obligation_ledger)
 
 
 async def run_contract(state, record, tool, complete, *, recover_rejections=False, join_observer=None,
@@ -303,7 +305,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                        p1_zero_shot=False, p1_zero_shot_grounding=False, p1_case_metrics=False, p1_plan_first=False,
                        p1_deterministic_plan=False, p1_prediction_store=None, p1_prediction_namespace=None,
                        p1_plan_fallback=False, p1_obligation_recovery=False, p1_compact_recovery_plan=True,
-                       p1_join_repair=True):
+                       p1_join_repair=True, p1_obligation_ledger=True):
     """Run the controller, optionally assigning the first P1 length retry to a pilot arm."""
     if tool_costs is None:
         from system_agent.callbacks import TOOL_COSTS
@@ -531,6 +533,10 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                     reply = OUT_OF_SCOPE_REPLY
                     history.append({"revision": "The clarification did not yield an authoritative fact. "
                                                 "Keep the obligation open and ask for the missing rule."})
+                elif reply not in recovery_evidence.authority_replies():
+                    clarification_context = None
+                    p1_clarification_unanswered = True
+                    reply = OUT_OF_SCOPE_REPLY
             else:
                 p1_clarification_unanswered = reply.strip().casefold() == OUT_OF_SCOPE_REPLY.casefold()
             if (latest_p1_rejection and reply.strip() and not p1_clarification_unanswered
@@ -582,15 +588,12 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         if physical and remaining_slots and budget >= probe_cost + submit_cost and (
                 remaining_slots == 1 or budget < clarification_budget + probe_cost
                 or obligation_recovery["preferred_first_action"] == "PROBE"):
-            from .bird_obligation_recovery import value_variant_observed
-
             recovery_evidence.pending_value_probe = None
             statement = physical.sql
             observed = await tool("execute_sql", {"sql": statement})
             explored[phase] = explored.get(phase, 0) + 1
             guard.probed(phase, statement, observed)
-            if value_variant_observed(observed):
-                recovery_evidence.value_witness = physical
+            recovery_evidence.observe_value(physical, observed)
             history.append({"explored": statement, "observed": observed[:2400]})
             obligation_recovery["literal_probe"]["status"] = (
                 "variant_witnessed" if recovery_evidence.value_witness else "unconfirmed"
@@ -614,14 +617,15 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             mapped = [item["field"] for item in resolution.bindings if "field" in item]
             candidates = [candidate for gap in resolution.unresolved for candidate in gap["candidates"]]
             probe_context = " ".join((latest_p1_rejection, question, *mapped, *candidates))
-            if recovery_evidence.needs_clarification and "ASK" in actions:
-                preferred_evidence = "ASK"
-                actions = ["ASK", "SUBMIT"]
-                salvage = recovery_evidence.follow_up()
+            if "ASK" in actions and explored.get(phase, 0):
+                salvage = recovery_evidence.follow_up(targeted_only=not recovery_evidence.needs_clarification)
                 if salvage and not guard.known_question(salvage):
                     await ask(phase, salvage)
                     obligation_recovery["clarification_rephrased"] = True
                     continue
+            if recovery_evidence.needs_clarification and "ASK" in actions:
+                preferred_evidence = "ASK"
+                actions = ["ASK", "SUBMIT"]
         if guided_retry and not explored.get(phase, 0):
             preferred_evidence = obligation_recovery["preferred_first_action"]
             if preferred_evidence in actions:
@@ -670,6 +674,10 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 "obligations": recovery_evidence.obligations,
                 "clarification_needed": recovery_evidence.needs_clarification,
             }
+            if recovery_evidence.transitions:
+                live = prompt["p1_recovery"]
+                del live["open_from_first_plan"], live["obligations"]
+                live.update(recovery_evidence.context())
             if recovery_evidence.value_witness:
                 witness = recovery_evidence.value_witness
                 prompt["p1_recovery"]["verified_value_comparison"] = {
@@ -701,19 +709,21 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             recovery_evidence.compact_retry or recovery_evidence.replies or recovery_evidence.value_witness
         )
         if guided_compact:
-            from .bird_recovery_plan import RECOVERY_PLAN_SYSTEM
+            from .bird_recovery_plan import RECOVERY_PLAN_SYSTEM, RECOVERY_PLAN_WITHOUT_LEDGER
 
+            replies = recovery_evidence.authority_replies()
             compact = {
                 "request": question, "phase": 1, "allowed_actions": actions,
                 "plan_evidence": planner_evidence(
-                    "\n".join((question, *recovery_evidence.replies)), plan_catalog, definitions),
-                "clarifications": recovery_evidence.replies,
+                    "\n".join((question, *replies)), plan_catalog, definitions),
+                "clarifications": replies,
                 "p1_recovery": prompt["p1_recovery"],
             }
             if "plan_feedback" in obligation_recovery:
                 compact["plan_feedback"] = obligation_recovery["plan_feedback"]
             state["model_turns"] = state.get("model_turns", 0) + 1
-            raw = await complete(RECOVERY_PLAN_SYSTEM, stress_budget_prompt(
+            compact_system = RECOVERY_PLAN_SYSTEM if p1_obligation_ledger else RECOVERY_PLAN_WITHOUT_LEDGER
+            raw = await complete(compact_system, stress_budget_prompt(
                 state, TOOL_COSTS, json.dumps(compact, ensure_ascii=False, separators=(",", ":"))))
         elif guided_retry and recovery_evidence.compact_retry:
             compact = _p1_action_recovery_prompt(prompt, schema, record["glossary"], review_index)
@@ -816,8 +826,12 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             plan = compact_plan(text)
 
             def compile_candidate(candidate):
+                if "unresolved" not in candidate and (reason := recovery_evidence.category_error()):
+                    raise PlanError(reason)
                 statement = compile_recovery_plan(candidate, plan_catalog, question, definitions,
-                                                  clarifications=recovery_evidence.replies)
+                                                  clarifications=recovery_evidence.authority_replies())
+                if reason := recovery_evidence.category_error(statement):
+                    raise PlanError(reason)
                 witness = recovery_evidence.value_witness
                 if witness:
                     normalized = witness.patch(statement)
@@ -1179,7 +1193,8 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                     or physical is not None and state["budget_remaining"] >= probe_cost + submit_cost
                 )
                 if defer_diagnostic:
-                    recovery_evidence = RecoveryEvidence(resolution.unresolved)
+                    recovery_evidence = RecoveryEvidence(resolution.unresolved, plan_catalog, definitions,
+                                                         track_obligations=p1_obligation_ledger)
                     recovery_evidence.record_rejection(sql)
                     recovery_evidence.pending_value_probe = physical
                     obligation_recovery = {
@@ -1189,6 +1204,8 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                         "reserved_submit_coins": submit_cost,
                         "obligations": recovery_evidence.obligations,
                     }
+                    if p1_obligation_ledger:
+                        obligation_recovery["evidence_transitions"] = recovery_evidence.transitions
                     if recovery_evidence.pending_value_probe:
                         obligation_recovery["literal_probe"] = {
                             "field": ".".join(recovery_evidence.pending_value_probe.field),

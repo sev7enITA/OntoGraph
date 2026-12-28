@@ -7,7 +7,9 @@ from unittest.mock import patch
 
 from examples.sql_benchmark.bird_blind_retry import OUT_OF_SCOPE_REPLY
 from examples.sql_benchmark.bird_contract_agent import GENERIC_PHASE_ONE_REJECTION, run_recovery_contract
-from examples.sql_benchmark.bird_obligation_recovery import ClarificationObservation, simulator_clarification_status
+from examples.sql_benchmark.bird_obligation_recovery import (
+    ClarificationObservation, RecoveryEvidence, simulator_clarification_status,
+)
 from examples.sql_benchmark.bird_plan_resolver import Decision
 from examples.sql_benchmark.bird_plan_sql import PlanError, build_plan_catalog
 from examples.sql_benchmark.bird_recovery_plan import compile_recovery_plan
@@ -55,7 +57,8 @@ RETRY_PLAN = {
 class P1ObligationRecoveryTests(unittest.IsolatedAsyncioTestCase):
     async def episode(self, actions, *, budget, reply=OUT_OF_SCOPE_REPLY, reason="population_predicate_not_selected",
                       request="What is the average sale price in the relevant warehouse area?",
-                      observation="region\n------\nNorth\nSouth", compact=True, join_repair=True):
+                      observation="region\n------\nNorth\nSouth", compact=True, join_repair=True,
+                      metadata=METADATA, record=RECORD, ledger=True):
         submissions, trace, prompts = [], [], []
         model = iter(actions)
         replies = iter(reply) if isinstance(reply, tuple) else None
@@ -66,8 +69,8 @@ class P1ObligationRecoveryTests(unittest.IsolatedAsyncioTestCase):
             before = state["budget_remaining"]
             state["budget_remaining"] -= COSTS[name]
             trace.append((name, args, before, state["budget_remaining"]))
-            if name in METADATA:
-                return METADATA[name]
+            if name in metadata:
+                return metadata[name]
             if name == "ask_user":
                 return next(replies) if replies is not None else reply
             if name == "execute_sql":
@@ -93,9 +96,10 @@ class P1ObligationRecoveryTests(unittest.IsolatedAsyncioTestCase):
                                     "reason": reason, "candidates": ["stocks.region"]},))
         with patch("examples.sql_benchmark.bird_plan_resolver.resolve_plan", return_value=plan):
             await run_recovery_contract(
-                state, RECORD, tool, complete, tool_costs=COSTS, p1_plan_first=True, p1_deterministic_plan=True,
+                state, record, tool, complete, tool_costs=COSTS, p1_plan_first=True, p1_deterministic_plan=True,
                 p1_plan_fallback=True, p1_obligation_recovery=True, p1_compact_recovery_plan=compact,
                 p1_join_repair=join_repair,
+                p1_obligation_ledger=ledger,
             )
         self.assertIsNone(next(model, None))
         self.assertEqual(["SUBMIT"], prompts[0]["allowed_actions"])
@@ -160,6 +164,72 @@ class P1ObligationRecoveryTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(["SUBMIT"], prompts[-1]["allowed_actions"])
         self.assertNotIn("Use only South", json.dumps(prompts))
         self.assertTrue(state["p1_obligation_recovery"]["literal_probe"]["applied"])
+        self.assertIn("literal_comparison", prompts[-1]["p1_recovery"]["verified_observations"])
+        self.assertIn("p1", prompts[-1]["p1_recovery"]["remaining_obligations"])
+
+    async def test_second_ask_uses_residual_and_compact_prompt_drops_closed_gap(self):
+        meanings = PAID | {"demo|stocks|region": "Warehouse region. Possible values: North, South."}
+        metadata = METADATA | {"get_all_column_meanings": json.dumps(meanings)}
+        record = RECORD | {"column_meanings_sha256": digest(meanings)}
+        state, prompts, trace, _ = await self.episode(
+            [("SUBMIT", FIRST), ("ASK", "What counts as the warehouse area?"), ("SUBMIT", RETRY_PLAN)],
+            budget=13, reply=("For stocks.region, consider North or South.", "stocks.region = 'North'."),
+            metadata=metadata, record=record,
+        )
+        self.assertEqual([*METADATA, "submit_sql", "ask_user", "ask_user", "submit_sql"], [x[0] for x in trace])
+        self.assertIn("North or South", trace[-2][1]["question"])
+        recovery = prompts[-1]["p1_recovery"]
+        self.assertNotIn("open_from_first_plan", recovery)
+        self.assertEqual({}, recovery["remaining_obligations"])
+        self.assertEqual(("North",), state["p1_obligation_recovery"]["obligations"]["p1"]["binding"]["values"])
+
+    async def test_unresolved_category_cannot_submit_after_clarification_slots_close(self):
+        meanings = PAID | {"demo|stocks|region": "Warehouse region. Possible values: North, South."}
+        metadata = METADATA | {"get_all_column_meanings": json.dumps(meanings)}
+        record = RECORD | {"column_meanings_sha256": digest(meanings)}
+        state, _, _, submitted = await self.episode(
+            [("SUBMIT", FIRST), ("ASK", "What counts as the warehouse area?"),
+             ("SUBMIT", RETRY_PLAN), ("SUBMIT", RETRY_PLAN)],
+            budget=12, reply="For stocks.region, consider North or South.", metadata=metadata, record=record,
+        )
+        self.assertEqual([FIRST], submitted)
+        self.assertEqual("partial", state["p1_obligation_recovery"]["obligations"]["p1"]["status"])
+        self.assertIn("Which exact stored values", state["p1_obligation_recovery"]["plan_feedback"])
+
+    async def test_ledger_control_keeps_compact_plan_without_residual_enforcement(self):
+        meanings = PAID | {"demo|stocks|region": "Warehouse region. Possible values: North, South."}
+        metadata = METADATA | {"get_all_column_meanings": json.dumps(meanings)}
+        record = RECORD | {"column_meanings_sha256": digest(meanings)}
+        state, prompts, trace, _ = await self.episode(
+            [("SUBMIT", FIRST), ("ASK", "What counts as the warehouse area?"), ("SUBMIT", RETRY_PLAN)],
+            budget=13, reply="For stocks.region, consider North or South.",
+            metadata=metadata, record=record, ledger=False,
+        )
+        self.assertEqual([*METADATA, "submit_sql", "ask_user", "submit_sql"], [x[0] for x in trace])
+        self.assertIn("plan_evidence", prompts[-1])
+        self.assertIn("open_from_first_plan", prompts[-1]["p1_recovery"])
+        self.assertNotIn("evidence_transitions", state["p1_obligation_recovery"])
+
+    def test_conflicting_explicit_choices_remain_open_and_cannot_authorize_sql(self):
+        meanings = PAID | {"demo|stocks|region": "Warehouse region. Possible values: North, South."}
+        catalog = build_plan_catalog(SCHEMA, meanings)
+        evidence = RecoveryEvidence([{"slot": "population", "phrase": "warehouse area",
+                                      "candidates": ["stocks.region"]}], catalog)
+        for value in ("North", "South"):
+            self.assertTrue(evidence.clarified("Which warehouse region?", f"stocks.region = '{value}'."))
+        self.assertEqual("partial", evidence.obligations["p1"]["status"])
+        self.assertEqual([], evidence.authority_replies())
+        self.assertIn("North or South", evidence.follow_up(targeted_only=True))
+
+    def test_explicit_category_list_requires_all_literal_values_in_catalogue(self):
+        meanings = PAID | {"demo|stocks|region": "Warehouse region. Possible values: North, South."}
+        catalog = build_plan_catalog(SCHEMA, meanings)
+        gap = {"slot": "population", "phrase": "warehouse area", "candidates": ["stocks.region"]}
+        for requested, verdict in (("'North', 'South'", "resolved"), ("'North', 'East'", "partial")):
+            with self.subTest(requested=requested):
+                evidence = RecoveryEvidence([gap], catalog)
+                self.assertTrue(evidence.clarified("Which warehouse areas?", f"stocks.region IN ({requested})."))
+                self.assertEqual(verdict, evidence.obligations["p1"]["status"])
 
     async def test_compact_plan_must_preserve_the_witnessed_filter(self):
         state, _, trace, submitted = await self.episode(

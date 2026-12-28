@@ -139,6 +139,20 @@ the repair outcome in the private episode audit. Set `p1_join_repair=False` for
 a paired control with the same compact planner, compiler and audit. The control
 uses the standard retry limit after a compiler rejection.
 
+The recovery audit distinguishes clarification delivery from obligation changes.
+The controller derives request-local bindings for explicit catalogue categories,
+two-operand sums and named formulas with unresolved numeric dependencies. It
+records the source span and its digest, keeps partial bindings open, and gives
+an available follow-up to the most specific known residual requirement. A value
+probe records its comparison as a separate obligation. Unusable replies and
+conflicting authoritative choices cannot resolve a requirement. The compact
+prompt replaces the initial list with supported observations and the current
+residual list after an evidence action. The compact compiler holds an
+ambiguous category and requires any resolved category filter to match the
+confirmed set of values.
+Set `p1_obligation_ledger=False` for the paired control. The control keeps the
+compact planner, legacy clarification behavior, value witness and join repair.
+
 When a rejected SQL compares a granted textual column to a value named in the
 request, the controller reserves one exploration slot and its tariff for a
 read-only probe. An initial ASK requires enough coins for the probe and the
