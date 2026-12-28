@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 digraph Workflow {
   graph [bgcolor="#f5f8fc", pad=".3", nodesep=".45", ranksep=".4"];
   node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=12, color="#37546f", fontcolor="#0e253a", fillcolor="white", margin=".19,.12"];

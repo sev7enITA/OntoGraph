@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 digraph alias_review {
   graph [rankdir=TB, bgcolor="#f8fbfb", pad="0.28", nodesep="0.48", ranksep="0.43",
          fontname="Helvetica", fontcolor="#14324b", labelloc=t, fontsize=22,

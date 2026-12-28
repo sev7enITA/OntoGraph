@@ -1,3 +1,5 @@
+/* SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+   SPDX-License-Identifier: MIT */
 .release-layout { width: min(100% - 2rem, 55rem); margin: 0 auto; padding: 2rem 0 4rem; }
 .release-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.35rem; padding-bottom: 1.4rem; }
 .release-nav img { object-fit: contain; }

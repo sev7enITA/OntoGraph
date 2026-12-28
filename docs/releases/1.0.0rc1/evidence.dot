@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+// SPDX-License-Identifier: MIT
 digraph evidence {
   graph [bgcolor="#f8fbfb", pad="0.23", fontname="Helvetica"];
   node [shape=plain, fontname="Helvetica"];
