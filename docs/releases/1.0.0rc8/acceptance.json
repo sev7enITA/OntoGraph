@@ -1,0 +1,21 @@
+{
+  "protocol": "rc8-first-sql-blind-holdout-v1",
+  "languages": ["it", "en", "fr"],
+  "families": 6,
+  "clear_intents_per_family": 3,
+  "ambiguous_intents_per_family": 1,
+  "arms": ["0.3.0", "RC7", "RC8"],
+  "controls": {
+    "0.3.0_validation_archive_sha256": "70a5da87da707fa19abc9eeb286d0904a111dcd42a7234865b16d9f7d4fe4774",
+    "RC7_commit": "86837fb34cfd69f7f7a54c539d15dc434e103ab7"
+  },
+  "success": {
+    "min_clear_first_sql_correct": 47,
+    "min_clear_first_sql_correct_per_language": 15,
+    "max_clear_no_sql": 2,
+    "max_clear_no_sql_per_language": 1,
+    "min_ambiguous_justified_abstentions": 15,
+    "min_ambiguous_justified_abstentions_per_language": 4,
+    "max_clear_passes_lost_vs_0.3.0": 0
+  }
+}
