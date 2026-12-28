@@ -149,7 +149,7 @@ class PlanCatalog:
     joins: tuple[Join, ...]
 
 
-def planner_evidence(request, catalog, definitions):
+def planner_evidence(request, catalog, definitions, *, anchored_fields=()):
     """Project a small request-local catalog. The compiler retains the full paid evidence."""
     query_terms = _terms(request)
     meaningful = [entry for entry in definitions if isinstance(entry.get("knowledge"), str)
@@ -174,13 +174,14 @@ def planner_evidence(request, catalog, definitions):
     ))[:14-len(seeds)]
     definition_terms.update(_terms(" ".join(entry["definition"] for entry in ranked)))
     candidates = []
+    anchored_fields = frozenset(anchored_fields)
     for field in catalog.fields.values():
         reference = _terms(field.reference)
         meaning = _terms(field.meaning)
         score = (6 * len(query_terms & reference) + 4 * len(query_terms & meaning)
                  + 2 * len(definition_terms & reference) + len(definition_terms & meaning))
-        candidates.append((-score, field.reference, field))
-    fields = [field for _, _, field in sorted(candidates)[:56]]
+        candidates.append((field.reference not in anchored_fields, -score, field.reference, field))
+    fields = [field for _, _, _, field in sorted(candidates)[:56]]
     relations = {field.table for field in fields}
     edges = [edge for edge in catalog.joins if edge.left[0] in relations or edge.right[0] in relations]
     return {

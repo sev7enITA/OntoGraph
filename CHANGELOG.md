@@ -1,5 +1,13 @@
 # OnToGraPh changelog
 
+## 1.0.0rc7 · Multilingual first-SQL disambiguation
+
+- Match Italian, English and French request phrases to authorized catalog roles and pinned glossary aliases. Keep the original text, offsets and concept evidence for audit.
+- Distinguish shipping and delivery, residence, creation and delivery dates, and gross and net revenue within the supported vocabulary. Compare competing field bindings before the first SQL.
+- Verify supported localized ISO-date comparisons and explicit output width. Reject ambiguous numeric dates and SQL literals that use only part of a decimal-comma value.
+
+[Candidate workflow and offline qualification](docs/releases/1.0.0rc7/README.md)
+
 ## 1.0.0rc6 · Contrastive first-SQL evaluation
 
 - Propose one typed relational plan from the request and its three initial metadata observations. Check pinned column grants and compile the plan into read-only PostgreSQL.

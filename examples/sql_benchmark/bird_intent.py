@@ -9,6 +9,7 @@ import re
 
 from ontograph.model import digest
 from ontograph.semantic_contract import CONTRADICTED
+from .bird_intent_language import ground_language
 from .bird_interact import readonly_query
 from .bird_plan_sql import PlanCatalog, PlanError, compile_plan
 from .bird_zero_shot import compile_contract, review_submission
@@ -83,20 +84,26 @@ def _intent_slots(plan, catalog):
     return dict(sites)
 
 
-def _binding(request, field, roles):
+def _binding(request, field, roles, language):
     # Exact paid labels can identify a role. A shared noun is useful for retrieval only.
     label = _label(field)
     span = _span(request, label)
-    explicit = span is not None and len(label.split()) > 1 and not _CONTEXT.search(request)
+    explicit = (span is not None and len(label.split()) > 1 and not _CONTEXT.search(request)
+                and not language.contrastive_wording
+                and not any(left <= span[0] and span[1] <= right for left, right in language.quoted))
     if span is None:
         request_terms = _terms(request)
         matches = _terms(label) & request_terms or _terms(field.meaning) & request_terms
         span = _span(request, min(matches, key=lambda word: (-len(word), word))) if matches else None
-    return {
+    result = {
         "reference": field.reference, "postgres_type": field.kind, "roles": sorted(roles),
         "request_span": span, "span_status": "explicit" if explicit else "related" if span else "unlocated",
         "catalog_meaning_sha256": digest(field.meaning),
     }
+    if binding := language.bindings.get(field.reference):
+        if binding["status"] == "explicit" or not explicit or binding.get("shared"):
+            result.update(request_span=binding["span"], span_status=binding["status"], language_evidence=binding)
+    return result
 
 
 def _replace_binding(plan, current, rival):
@@ -119,7 +126,7 @@ def _replace_binding(plan, current, rival):
     return revised
 
 
-def _rivals(request, catalog, bindings):
+def _rivals(request, catalog, bindings, language):
     words = _terms(request)
     candidates = []
     for reference, roles in bindings.items():
@@ -131,14 +138,13 @@ def _rivals(request, catalog, bindings):
                     or (primary.path[:-1], bool(primary.path)) != (field.path[:-1], bool(field.path))):
                 continue
             shared = words & primary_words & _terms(_label(field) + " " + field.meaning)
-            if not shared:
-                continue
             # At least one shared word must be the name of the semantic attribute, not prose alone.
             shared_label = shared & (primary_label | _terms(_label(field)))
-            if not shared_label:
+            axes = language.axes[reference] & language.axes[field.reference]
+            if not shared_label and not axes:
                 continue
-            anchor = _binding(request, field, roles)
-            rank = (anchor["span_status"] == "explicit", len(shared_label), len(shared))
+            anchor = _binding(request, field, roles, language)
+            rank = (anchor["span_status"] == "explicit", len(shared_label | axes), len(shared | axes))
             candidates.append((rank, reference, field.reference, anchor))
     candidates.sort(key=lambda item: (*(-n for n in item[0]), item[1], item[2]))
     return candidates
@@ -154,13 +160,19 @@ def _compile(plan, request, catalog, definitions, columns):
     sql = compile_plan(plan, catalog, request, definitions)
     if not readonly_query(sql):
         raise PlanError("The compiled query failed the read-only check")
-    _, checks = review_submission(compile_contract(request), sql, columns)
+    _, checks = review_submission(compile_contract(request, multilingual=True), sql, columns)
     if any(check.status == CONTRADICTED for check in checks):
         return sql, "request_mismatch"
     return sql, None
 
 
-def decide_intent(profile, plan, request, catalog, definitions, columns, *, fixed_rival=None):
+def _date_fields(plan, catalog, comparison):
+    return {field for op, field, value in plan.get("where", ())
+            if op == comparison["operator"] and value == comparison["value"]
+            and isinstance(field, str) and field in catalog.fields and catalog.fields[field].kind == "DATE"}
+
+
+def decide_intent(profile, plan, request, catalog, definitions, columns, *, fixed_rival=None, language=None):
     """Use metadata only. Explicit fixed rivals enter through the offline qualification helper."""
     if profile not in INTENT_PROFILES:
         raise ValueError(f"Unknown intent profile: {profile!r}")
@@ -179,9 +191,23 @@ def decide_intent(profile, plan, request, catalog, definitions, columns, *, fixe
         audit.update(reason="unsupported_or_unbound_plan", detail=str(error)[:240])
         return IntentDecision(None, audit)
     bindings = _intent_slots(plan, catalog)
-    anchors = {name: _binding(request, catalog.fields[name], roles) for name, roles in bindings.items()}
+    language = language if language is not None else ground_language(request, catalog)
+    anchors = {name: _binding(request, catalog.fields[name], roles, language) for name, roles in bindings.items()}
     audit.update(primary_bindings=list(anchors.values()), definition_sources=plan.get("sources", []),
                  primary_sql_sha256=digest(sql), primary_check=mismatch or "compiled")
+    if language.date_ambiguous and any("population" in roles and catalog.fields[name].kind.startswith(("DATE", "TIMESTAMP"))
+                                       for name, roles in bindings.items()):
+        audit.update(reason="ambiguous_date_literal")
+        return IntentDecision(None, audit)
+    if any(type(value) in (int, float) and str(value) in language.partial_numbers for _, _, value in plan.get("where", ())):
+        audit.update(reason="partial_localized_numeric_literal")
+        return IntentDecision(None, audit)
+    comparison = language.date_comparison
+    if comparison:
+        audit["request_date_comparison"] = comparison
+        if not _date_fields(plan, catalog, comparison):
+            audit.update(reason="request_date_comparison_missing")
+            return IntentDecision(None, audit)
     if mismatch:
         audit.update(reason=mismatch)
         return IntentDecision(None, audit)
@@ -189,7 +215,7 @@ def decide_intent(profile, plan, request, catalog, definitions, columns, *, fixe
     if profile == "typed":
         return IntentDecision(sql, audit)
 
-    candidates = _rivals(request, catalog, bindings)
+    candidates = _rivals(request, catalog, bindings, language)
     audit["material_candidates"] = len(candidates)
     if fixed_rival is not None:
         candidates = [item for item in candidates if item[1:3] == fixed_rival]
@@ -197,6 +223,9 @@ def decide_intent(profile, plan, request, catalog, definitions, columns, *, fixe
             raise ValueError("Fixed rival must be an eligible contrast in the fixture")
     if not candidates:
         audit["contrast"] = "no_rival_on_supported_axes"
+        if profile == "contrastive" and comparison and _date_fields(plan, catalog, comparison) != {comparison["field"]}:
+            audit.update(decision="abstain", reason="request_date_role_mismatch")
+            return IntentDecision(None, audit)
         return IntentDecision(sql, audit)
     rank, original, alternative, binding = candidates[0]
     revised = _replace_binding(plan, original, alternative)
@@ -228,13 +257,17 @@ def decide_intent(profile, plan, request, catalog, definitions, columns, *, fixe
             contrast, chosen = "explicit_rival", rival_sql
         else:
             contrast, chosen = "material_binding_ambiguous", None
+    if comparison and chosen is not None:
+        selected = plan if chosen == sql else revised
+        if _date_fields(selected, catalog, comparison) != {comparison["field"]}:
+            contrast, chosen = "request_date_role_mismatch", None
     audit["contrast"] = contrast
     if profile == "guard-shadow":
         audit["would_dispatch"] = "abstain" if chosen is None else "rival" if chosen != sql else "primary"
         return IntentDecision(sql, audit)
     if chosen is None:
-        audit.update(decision="abstain", reason="unsupported_or_unbound_plan" if rival_sql is None
-                     else "insufficient_evidence")
+        reason = "unsupported_or_unbound_plan" if rival_sql is None else "insufficient_evidence"
+        audit.update(decision="abstain", reason=contrast if contrast == "request_date_role_mismatch" else reason)
     elif chosen != sql:
         audit.update(decision="submit_rival", reason="explicit_request_binding")
     return IntentDecision(chosen, audit)

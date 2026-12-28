@@ -328,6 +328,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         raise ValueError("The plan fallback requires the deterministic resolver")
     if p1_intent_profile is not None:
         from .bird_intent import INTENT_PROFILES, INTENT_SYSTEM, decide_intent, scoped_catalog
+        from .bird_intent_language import ground_language
 
         if p1_intent_profile not in INTENT_PROFILES or not (p1_zero_shot and p1_plan_fallback):
             raise ValueError("Typed intent options require the hybrid zero-shot recovery profile")
@@ -408,13 +409,15 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 state["p1_plan_resolution"]["prediction"] = prediction_audit
         if p1_intent_profile is not None:
             intent_catalog = scoped_catalog(build_plan_catalog(schema, paid), record["physical_columns"])
+            intent_language = ground_language(state["user_query"], intent_catalog, record["glossary"])
+            intent_hints = intent_language.prompt_hints()
     if p1_zero_shot:
         from .bird_zero_shot import (
             ZERO_SHOT_BINDING_RULE, ZERO_SHOT_FIELD_REVIEW, ZERO_SHOT_SYSTEM, anchored_bindings,
             compile_contract, declared_columns, episode_grounding,
             paid_columns, review_submission, unbound_fields, verifies_field_revision,
         )
-        zero_shot_contract = compile_contract(state["user_query"])
+        zero_shot_contract = compile_contract(state["user_query"], multilingual=p1_intent_profile is not None)
         zero_shot_requirements = zero_shot_contract.prompt()
         zero_shot_metric = None
         if p1_case_metrics:
@@ -704,7 +707,10 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         context = zero_shot_context if zero_shot_first else pinned_context
         if plan_phase and not deterministic_phase:
             compact_evidence = planner_evidence("\n".join((question, *clarifications)),
-                                                intent_catalog if intent_first else plan_catalog, definitions)
+                                                intent_catalog if intent_first else plan_catalog, definitions,
+                                                anchored_fields=tuple(item["field"] for item in intent_hints
+                                                                      if item["status"] == "explicit")
+                                                if intent_first else ())
             prompt.pop("other_visible_definitions")
             prompt.pop("priority_definitions")
             prompt["plan_evidence"] = compact_evidence
@@ -715,6 +721,12 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             if intent_first:
                 # All typed arms receive the very same proposal prompt. Their contrast runs locally.
                 system += INTENT_SYSTEM
+                if intent_hints:
+                    prompt["request_field_bindings"] = intent_hints
+                    system += " Match multilingual request phrases to the supplied fields; keep literals verbatim."
+                if intent_language.date_comparison:
+                    prompt["request_date_comparison"] = intent_language.date_comparison
+                    system += " Include the supplied explicit DATE comparison in where; it does not define a group key."
 
         async def generate():
             user_prompt = stress_budget_prompt(
@@ -932,7 +944,8 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 "decision": "compiled", "plan_sha256": digest(plan), "draft_sql_sha256": digest(text),
             })
         if intent_first:
-            outcome = decide_intent(p1_intent_profile, text, question, intent_catalog, definitions, zero_shot_columns)
+            outcome = decide_intent(p1_intent_profile, text, question, intent_catalog, definitions, zero_shot_columns,
+                                    language=intent_language)
             state["p1_intent"] = {**outcome.audit, "response_sha256": digest(raw)}
             if outcome.sql is None:
                 break

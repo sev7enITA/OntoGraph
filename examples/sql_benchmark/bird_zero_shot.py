@@ -42,6 +42,11 @@ _WIDTH = re.compile(r"\bexactly\s+([1-9]\d{0,2})\s+(?:columns|fields)\b", re.I)
 _POPULATION = re.compile(r"\b(?:only|where|whose|who have|who've|that have|excluding|ignoring)\b[^.;?!\n]{0,135}", re.I)
 _MEASURE = re.compile(r"\b(?:average|total|sum|count|percentage|ratio|rate|score|cost|share|median|minimum|maximum)\b[^,.;?!\n]{0,70}", re.I)
 _AVERAGE = re.compile(r"\b(?:average|mean)\b", re.I)
+_LOCAL_GRAIN = re.compile(r"\b(?:una riga per|per ciascun[ao]?|per ogni|raggruppa per|une ligne par|pour chaque|"
+                          r"regrouper par|group(?:é|ée) par)\s+[^.;?!,\n]{1,100}", re.I)
+_LOCAL_WIDTH = re.compile(r"\b(?:esattamente|exactement)\s+([1-9]\d{0,2})\s+"
+                          r"(?:colonn[ae]|camp[oi]|colonnes?|champs?)\b", re.I)
+_LOCAL_AVERAGE = re.compile(r"\b(?:moyennes?|medi[ae]\s+(?:di|del[laei]?|dei|delle|degli))\b", re.I)
 _ORDER = re.compile(r"\b(?:top|bottom|rank(?:ed)?|sort(?:ed)?|order(?:ed)?|highest|lowest|fastest|latest)\b[^.;?!\n]{0,100}", re.I)
 _TABLE = re.compile(r"\b(?:one row|list each|list all|their ids|each [^.;?!\n]{0,40}(?:id|name)|top \d+ \w+)\b", re.I)
 _IDENTIFIER = re.compile(r'"(?:[^"\n]|"")+"|[a-z_][a-z0-9_]*', re.I)
@@ -82,13 +87,18 @@ def _phrases(pattern, request):
     return tuple(dict.fromkeys(match[0].strip() for match in pattern.finditer(request)))[:4]
 
 
-def compile_contract(request):
+def compile_contract(request, *, multilingual=False):
     """Record request spans. Empty entries are open slots, not defaults."""
     grain = _phrases(_GRAIN, request)
     lists = tuple(match[1].strip() for match in _LIST.finditer(request))[:4]
     explicit = _COLUMNS.search(request)
     fields = tuple(field.strip() for field in explicit[1].split(",")) if explicit else ()
     raw_widths = {int(match[1]) for match in _WIDTH.finditer(request)}
+    averages = len(_AVERAGE.findall(request))
+    if multilingual:
+        grain = tuple(dict.fromkeys((*grain, *_phrases(_LOCAL_GRAIN, request))))[:4]
+        raw_widths.update(int(match[1]) for match in _LOCAL_WIDTH.finditer(request))
+        averages += len(_LOCAL_AVERAGE.findall(request))
     width = next(iter(raw_widths)) if len(raw_widths) == 1 else None
     # Free-text output lists are context for the actor, not an independently proven width.
     explicit_names = fields if fields and all(_IDENTIFIER.fullmatch(field) for field in fields) else ()
@@ -99,7 +109,7 @@ def compile_contract(request):
     table = bool(grain or _TABLE.search(request) or (width and width > 1)
                  or any(clause.count(",") >= 1 for clause in lists))
     return ZeroShotContract(table, _phrases(_POPULATION, request), grain, lists, _phrases(_MEASURE, request),
-                            _phrases(_ORDER, request), explicit_names, width, len(_AVERAGE.findall(request)) >= 2)
+                            _phrases(_ORDER, request), explicit_names, width, averages >= 2)
 
 
 def declared_columns(schema):
