@@ -351,6 +351,18 @@ class P1ObligationRecoveryTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn('GROUP BY "capacity"."location"', result)
         self.assertIn('ON "d"."key" = "c"."key"', result)
 
+    async def test_unverified_delivery_does_not_enter_recovery_prompt_in_either_arm(self):
+        for ledger in (False, True):
+            with self.subTest(ledger=ledger):
+                state, prompts, _, _ = await self.episode(
+                    [("SUBMIT", FIRST), ("ASK", "Which warehouse region should be included?"), None, None],
+                    budget=13, reply=ClarificationObservation("UNVERIFIED_BOUNDARY_MARKER", "delivery_unverified"),
+                    ledger=ledger,
+                )
+                self.assertNotIn("UNVERIFIED_BOUNDARY_MARKER", json.dumps(prompts))
+                self.assertEqual(state["p1_obligation_recovery"]["clarifications"][0]["delivery"],
+                                 "delivery_unverified")
+
     def test_simulator_requires_valid_parser_action_and_complete_response(self):
         self.assertEqual("parser_truncated", simulator_clarification_status(
             [("length", "<think>\nWhich formula?"), ("stop", "<s>Use both inputs.</s>")]))

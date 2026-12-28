@@ -14,6 +14,7 @@ from ontograph.model import digest
 from .bird_blind_retry import answered
 from .bird_clarification_grounding import _field_domains, _field_reference, _mentioned, _positive_enum_filters
 from .bird_obligation_bindings import bind_clarification, residual_question
+from .bird_simulator_evidence import ClarificationObservation, simulator_clarification_status
 from .bird_revision_audit import _parse, audit_revision
 
 
@@ -22,8 +23,6 @@ _UNANSWERED = re.compile(
     r"no (?:answer|clarification)|unable to answer)\b)", re.I,
 )
 _EXACT = re.compile(r"\b(?:case[- ]sensitive|verbatim|exact (?:case|spelling|text)|without trimming)\b", re.I)
-_TAGGED = re.compile(r"<s>\s*(.*?)\s*</s>", re.S)
-_SIMULATOR_ACTION = re.compile(r'(?:labeled|unlabeled)\(\s*["\'].*["\']\s*\)|unanswerable\(\)', re.S)
 _VALUE_WITNESS = "case_or_space_variant"
 _SEMANTIC_CLAUSES = {"select", "joins", "where", "group", "having", "with_"}
 _CLAUSE_BY_SLOT = {
@@ -33,29 +32,6 @@ _CLAUSE_BY_SLOT = {
     "coverage": {"where", "joins", "with_"},
     "intent": _SEMANTIC_CLAUSES,
 }
-
-
-class ClarificationObservation(str):
-    """Keep the original reply and attach an adapter's delivery status."""
-
-    def __new__(cls, reply, status):
-        observation = super().__new__(cls, reply)
-        observation.evidence_status = status
-        return observation
-
-
-def simulator_clarification_status(stages):
-    """Keep the pinned simulator behavior while withholding incomplete replies as semantic evidence."""
-    ((parser_finish, parser), (reply_finish, reply)) = stages
-    tag = _TAGGED.search(parser)
-    if tag is None and parser_finish == "length":
-        return "parser_truncated"
-    first_line = parser.partition("\n")[0].removesuffix("</s>").strip()
-    if not _SIMULATOR_ACTION.fullmatch(tag[1] if tag else first_line):
-        return "parser_invalid"
-    if reply_finish == "length" and not _TAGGED.search(reply):
-        return "reply_truncated"
-    return "complete"
 
 
 def clarification_received(question, reply):

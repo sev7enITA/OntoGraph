@@ -10,6 +10,7 @@ from types import SimpleNamespace
 
 from .bird_interact import load_catalog
 from .bird_interact_grounded import run_candidate
+from .bird_simulator_evidence import ask_simulator
 
 
 def stress_budget_prompt(state, costs, prompt):
@@ -20,7 +21,7 @@ def stress_budget_prompt(state, costs, prompt):
             f"Action costs in bird-coins: {options}.\n{prompt}")
 
 
-def build_service(catalog, complete, *, episode_runner=None):
+def build_service(catalog, complete, *, episode_runner=None, simulator_delivery=False):
     from fastapi import FastAPI, HTTPException
     from system_agent import callbacks, tools
     from system_agent.server import SessionInitRequest, SessionRunRequest
@@ -63,7 +64,11 @@ def build_service(catalog, complete, *, episode_runner=None):
                 denied = await callbacks.before_tool_callback(spec, args, context)
                 if denied is not None:
                     raise RuntimeError("Action refused by the official budget callback")
-                reply = await asyncio.to_thread(getattr(tools, name), tool_context=context, **args)
+                if (simulator_delivery and name == "ask_user" and state.get("current_phase") == 1
+                        and "p1_obligation_recovery" in state):
+                    reply = await asyncio.to_thread(ask_simulator, tools._user_url("/ask"), state, args["question"])
+                else:
+                    reply = await asyncio.to_thread(getattr(tools, name), tool_context=context, **args)
                 if reply.startswith(("Error:", "Error calling DB environment:", "No response from user.",
                                      "SQL Error: Server returned status", "Budget remaining:")):
                     raise RuntimeError("Benchmark service failed on " + name)
