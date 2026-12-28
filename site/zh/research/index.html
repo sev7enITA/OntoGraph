@@ -1,13 +1,11 @@
 <!doctype html>
-<!-- SPDX-FileCopyrightText: 2026 OnToGraPh contributors
-     SPDX-License-Identifier: MIT -->
 <html lang="zh-Hans">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101419">
-  <title>研究与证据 | OnToGraPh</title>
-  <meta name="description" content="OnToGraPh 的预印本、文本转 SQL 基准测试，以及关于业务规则发布和撤回的应用实证。">
+  <title>研究与开发 | OnToGraPh</title>
+  <meta name="description" content="查看 OnToGraPh 文本转 SQL 与语义规则撤回实验，包括 BIRD 配对结果、基准排行榜、依赖图、源代码与可复核的证据。">
   <link rel="canonical" href="https://openontograph.org/zh/research/">
   <link rel="alternate" hreflang="en" href="https://openontograph.org/research/">
   <link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/research/">
@@ -15,20 +13,54 @@
   <link rel="icon" type="image/png" href="/assets/icon.png">
   <link rel="stylesheet" href="/assets/site.css">
   <link rel="stylesheet" href="/assets/research.css?v=6">
+<link rel="stylesheet" href="/assets/site-navigation.css?v=2">
+<link rel="stylesheet" href="/assets/research-dev.css?v=1">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"研究与开发 | OnToGraPh","inLanguage":"zh-Hans","url":"https://openontograph.org/zh/research/","description":"查看 OnToGraPh 文本转 SQL 与语义规则撤回实验，包括 BIRD 配对结果、基准排行榜、依赖图、源代码与可复核的证据。","hasPart":[{"@type":"Dataset","name":"BIRD-Interact Full Query 配对敏感性分析","url":"https://openontograph.org/research/methodology/paired-sensitivity.json","@id":"https://openontograph.org/research/methodology/paired-sensitivity.json#dataset","description":"本数据集比较两种 OnToGraPh 适配器配置在 BIRD-Interact Full Query 的 410 个任务和 22 个数据库上的第一阶段结果，报告改善、退步以及按数据库聚类的敏感性估计。","distribution":{"@type":"DataDownload","contentUrl":"https://openontograph.org/research/methodology/paired-sensitivity.json","encodingFormat":"application/json"}}]}</script>
 </head>
 <body>
   <a class="skip-link" href="#content">跳到正文</a>
-  <header class="research-head"><div class="wrap">
-    <a href="/zh/"><img src="/assets/on-tograph-logo.png" alt="OnToGraPh · 首页" width="126" height="30"></a>
-    <nav><a href="/research/" lang="en" hreflang="en">English</a><a href="/zh/research/" lang="zh-Hans" hreflang="zh-Hans" aria-current="page">简体中文</a></nav>
-  </div></header>
-  <main class="wrap research-main" id="content">
-    <div class="research-overview">
-      <div class="research-intro">
-        <h1>研究与证据</h1>
-        <p>了解版本化定义如何影响文本转 SQL，以及应用落实规则后实际发生了哪些变化。</p>
-        <nav class="research-nav" aria-label="本页目录"><a href="/zh/research/semantic-planning/">基于证据的 SQL 计划</a><a href="/zh/research/ontology-benchmarks/">本体基准评估全景</a><a href="/zh/research/dataagentbench/">DataAgentBench 结果</a><a href="/zh/research/paired-sql-agents/">SQL 智能体配对研究</a><a href="#sql">基准测试</a><a href="#method">评估方法</a><a href="#rank-preview">排行榜</a><a href="#papers">出版物</a></nav>
-      </div>
+  <!-- site-navigation:start -->
+<header class="site-shell">
+  <div class="site-shell-core">
+    <a class="site-identity" href="/zh/" aria-label="OnToGraPh"><img src="/assets/on-tograph-logo.png" width="126" height="30" alt="OnToGraPh"></a>
+    <nav class="site-primary" aria-label="主导航">
+      <a href="/zh/visual-studio/">工作台</a>
+      <a href="/zh/academy/">学习中心</a>
+      <a href="/zh/research/" aria-current="page">研究与开发</a>
+      <a href="/zh/sitemap/?view=taxonomy&amp;entity=theory">理论</a>
+      <a href="/zh/sitemap/?view=taxonomy&amp;entity=apply">实践</a>
+      <a href="/zh/explore/#collaborate">参与项目</a>
+      <a href="/zh/sitemap/?view=taxonomy&amp;entity=company">项目</a>
+      <a href="/zh/sitemap/">图谱导航</a>
+    </nav>
+    <details class="site-menu"><summary>菜单</summary><nav aria-label="主导航">
+      <a href="/zh/visual-studio/">工作台</a>
+      <a href="/zh/academy/">学习中心</a>
+      <a href="/zh/research/" aria-current="page">研究与开发</a>
+      <a href="/zh/sitemap/?view=taxonomy&amp;entity=theory">理论</a>
+      <a href="/zh/sitemap/?view=taxonomy&amp;entity=apply">实践</a>
+      <a href="/zh/explore/#collaborate">参与项目</a>
+      <a href="/zh/sitemap/?view=taxonomy&amp;entity=company">项目</a>
+      <a href="/zh/sitemap/">图谱导航</a>
+    </nav></details>
+    <nav class="site-locales" aria-label="语言"><a href="/research/" lang="en" hreflang="en" title="English">EN</a> <a href="/zh/research/" lang="zh-Hans" hreflang="zh-Hans" title="简体中文" aria-current="true">简体中文</a></nav>
+  </div>
+  <div class="site-trail"><nav aria-label="当前位置"><ol><li><a href="/zh/">首页</a></li><li aria-current="page">研究与开发</li></ol></nav><a class="site-locate" href="/zh/sitemap/?entity=research">在地图中查找此页</a></div>
+</header>
+<!-- site-navigation:end -->
+  <main class="wrap research-main research-lab" id="content"><p><a href="/zh/research/semantic-planning/">基于证据的 SQL 计划</a></p>
+<header class="lab-mast">
+    <div class="lab-lede"><h1>研究与开发</h1><p>语义上下文能否改变 SQL 查询的结果？规则撤回后，应用是否真的停止执行？这里从实验及其失败案例，一直追踪到执行记录与源代码。</p><p class="lab-landscape-link"><a href="/zh/research/ontology-landscape/"><strong>探索本体技术版图 →</strong></a></p><p class="lab-landscape-link"><a href="/zh/research/third-axis/"><strong>交互阅读《本体评估的第三轴》 →</strong></a></p><p class="lab-landscape-link"><a href="/zh/research/context-engineering/"><strong>阅读上下文工程研究 →</strong></a></p></div>
+    <figure class="lab-run"><figcaption>BIRD-Interact · Full Query · 第一阶段</figcaption>
+      <h2>410 道题的复跑结果有哪些变化？</h2>
+      <p>OnToGraPh 0.3.0 在第一阶段答对 <strong>85/410</strong>，12 月 5 日的评测结果为 <strong>82/410</strong>。</p>
+      <div class="lab-strip" aria-hidden="true"><i class="lab-both" style="flex:62"></i><i class="lab-gain" style="flex:23"></i><i class="lab-loss" style="flex:20"></i><i class="lab-neither" style="flex:305"></i></div><dl class="lab-outcomes"><div class="lab-outcome lab-both"><dt>两次均通过</dt><dd>62</dd></div><div class="lab-outcome lab-gain"><dt>新增通过</dt><dd>23</dd></div><div class="lab-outcome lab-loss"><dt>由对变错</dt><dd>20</dd></div><div class="lab-outcome lab-neither"><dt>两次均未通过</dt><dd>305</dd></div></dl>
+      <a href="#bird-rerun-2026-12-21">查看完整复跑</a></figure></header>
+<nav class="lab-contents" aria-label="研究目录"><a href="/zh/research/ontology-benchmarks/">本体基准评估全景</a><a href="/zh/research/dataagentbench/">DataAgentBench 结果</a><a href="#rank-preview">基准排行榜</a><a href="#paired-sql-agents">SQL 智能体配对研究</a><a href="#methodology">实验图谱</a><a href="#reproduce">复核实验结果</a><a href="#papers">论文与出版物</a><a href="#governance">规则撤回</a></nav>
+    <div class="research-overview lab-minidev">
+      <div class="research-intro"><h2>本体能提高文本转 SQL 的执行准确率吗？</h2>
+      <p>在 BIRD Mini-Dev 中，使用 OnToGraPh 的 500 个查询中有 31 个返回参考结果，NVIDIA Auto Ontology 原生方案有 34 个。本实验衡量 SQLite 执行准确率，下面的 BIRD-Interact 则评估多轮交互智能体。</p>
+      <a href="#sql">比较基准测试条件</a> · <a href="#method">查看评估方法</a></div>
       <figure class="main-chart" aria-labelledby="mini-dev-title">
         <p class="study-meta">本地基准测试 · 500 道题</p>
         <h2 id="mini-dev-title">BIRD Mini-Dev 执行评估</h2>
@@ -68,6 +100,11 @@
     <section id="dataagentbench-results" aria-labelledby="dataagentbench-results-title">
       <h2 id="dataagentbench-results-title"><a href="/zh/research/dataagentbench/">DataAgentBench 结果</a></h2>
       <p><strong>Qwen4-35B-A3B</strong> 使用目录获得 <strong>27.12%</strong>（第 70 名），无目录为 <strong>24.39%</strong>（第 71 名）。Qwen2.5 7B 无目录为 3.33%（第 74 名），使用目录为 0.56%（第 75 名）。两轮共 1,080 次试验，可查阅答案与轨迹。 <a href="https://ucbepic.github.io/DataAgentBench/">官方榜单</a></p>
+    </section>
+    <section id="llm-maintenance" aria-labelledby="llm-maintenance-title">
+      <h2 id="llm-maintenance-title">136 项测试全部通过后，还遗漏了什么？</h2>
+      <p>我请 DeepSeek V4.1 Flash 1214、MiniMax M4 和 Mistral 5 Flash 修复一个差异比较错误，并将 Excel 读取逻辑拆分到两个文件中。六份最终补丁都通过了代码库中已启用的测试。随后增加的三项检查发现，两份重构补丁改变了原有行为，例如如何处理数字两侧的空格。每个模型针对每项任务仅做了一次初始尝试。预印本列出了每次请求的费用和每次修复的结果。</p>
+      <p><a href="/research/ontograph-model-evaluation.pdf">阅读英文技术预印本（PDF，9 页）</a> · <a href="https://github.com/sev7enITA/OntoGraph/releases/tag/research/llm-maintenance-2026-12-22">在 GitHub 上查看复现实验的材料</a></p>
     </section>
     <section id="paired-sql-agents"><h2><a href="/zh/research/paired-sql-agents/">BIRD-Interact SQL 智能体对照研究</a></h2><p>BIRD-Interact 是基准测试，Claude Opus 5.5 是本研究的模型参照。在同一组 12 道题中，Opus 答对 5 题，Kimi 与 DeepSeek Pro 各答对 3 题，Flash 答对 2 题，GLM 答对 1 题。Qwen 27B 只有两道已评分题。所有本地组均使用 Haiku 4.5 模拟用户。</p></section>
     <section id="sql" aria-labelledby="sql-title">
@@ -117,7 +154,7 @@
         <strong class="followup-score">均为 29／39</strong>
         <div><h3 id="followup-title">连接与计数提示</h3><p>两种方案在另 39 道 Spider Dev 问题中得分相同。补充键和计数提示后，提示词元增加 25.3%。</p></div>
       </aside>
-      <details class="research-details">
+      <details class="research-details" open>
         <summary>完整结果、失败分析及局限</summary>
         <table class="research-table">
     <thead><tr><th scope="col">研究</th><th scope="col">观察结果</th><th scope="col">指标</th></tr></thead>
@@ -162,12 +199,12 @@
       <p>这是作者自行完成的评测，正在等待 BIRD 确认验证模式、数据库设置分组和正式排行榜资格。</p>
       <p><a href="/research/deepseek-recovery/rerun-2026-12-21.json">结果和评测协议摘要（JSON）</a> · <a href="https://github.com/sev7enITA/OntoGraph/tree/5f668c46f4aee0d19cc0cf2c2194097fcdba8aba">评测使用的源码版本</a> · <a href="https://github.com/bird-bench/BIRD-Interact/issues/21">BIRD 议题 #21</a></p>
     </section>
-    <section id="latest-full-query"><h2 id="deepseek-recovery">DeepSeek V4 Pro：拒绝后的修订</h2><p>改进后的 OnToGraPh 使用 DeepSeek V4 Pro 和 Haiku 4.5，在 410 道题的全新会话中第一阶段答对 82/410（20.00%），首次提交答对 57 题，第二阶段答对 58/410。目标为 66 题，相差 +16 题。</p><p>与 Raw DB 视图的 25 个公开条目比较，实测结果排在第 6/26 位。原第九名为 GPT-5（15.61%）。NVIDIA 使用 Opus 5.5 同时担任两个角色，第一阶段答对 172/410。正式分组与名次由 BIRD 确认。</p><p>此前 Qwen 答对但 DeepSeek 未答对的 24 题中，5 题没有提交 SQL；其余 19 题的首个答案中，5 题列数不同、2 题观察到的结果长度不同、12 题数值或顺序不同。离线重放显示，有 3 题仅将首次提交改为十进制输出即可通过，且原始预算足以支付检查和再次提交。</p><p>首次提交被拒绝后，适配器可付费检查输出类型或查看查询结果，并保留再次提交所需的预算。若生成因长度限制中断，该会话下一次调用的上限从 3,000 提高到 6,000 个 token。</p><p>24 道已分析的题中恢复 11 题，其余 386 题答对 71 题。此前领先 Qwen 的 28 题中保住 17 题。与前一次 DeepSeek 评测相比有 35 题由错变对、17 题由对变错。此前项目评测用过全部 410 道题。独立数据库重放了全部 1112 次提交，结论完全一致。推理费用回执合计 7.8006 美元。 在最先完成审计的 94 题中，24 题答对；70 题中，32 题的值不同，21 题列数不同，12 题不同的行数不符，2 题仅顺序不同，1 题 SQL 执行失败，2 题未提交。共复查 194 次被拒提交。 完整评测中，有 5 题的参考 SQL 在官方规范化前可运行，规范化后出现语法错误。全部 410 题均计入原始评分。</p><p><a href="/research/deepseek-recovery/regressions.csv">24 题诊断</a> · <a href="/research/deepseek-recovery/episodes.csv">410 道题逐题结果</a> · <a href="/research/deepseek-recovery/results.json">结果与费用</a> · <a href="/research/deepseek-recovery/validation-source.zip">验证源码</a> · <a href="/research/ontograph-text-to-sql.pdf?v=referee-20261205">论文 PDF</a> · <a href="/research/deepseek-recovery/paper-source.zip">LaTeX 源码</a> · <a href="/research/deepseek-recovery/checkpoint94.csv">94 题错误分析</a></p><p>这项评测衡量整个 SQL 智能体的表现。OnToGraPh 中可复用的部分按应用获准访问的数据库列，从指定版本提取相应定义。 <a href="https://github.com/sev7enITA/OntoGraph/blob/bird-interact-recovery-2026-12-05-r1/docs/BIRD-VALIDATION.md">评审指南与带标签的源代码（英文）</a>.</p></section>
+    <section id="latest-full-query"><h2 id="deepseek-recovery">DeepSeek V4 Pro：拒绝后的修订</h2><p>改进后的 OnToGraPh 使用 DeepSeek V4 Pro 和 Haiku 4.5，在 410 道题的全新会话中第一阶段答对 82/410（20.00%），首次提交答对 57 题，第二阶段答对 58/410。目标为 66 题，相差 +16 题。</p><p id="bird-validation-status">OnToGraPh 已向 BIRD 提交这项作者评测结果，申请验证模式评估。目前等待独立验证与数据库分组确认。<a href="https://github.com/bird-bench/BIRD-Interact/issues/21">BIRD 议题 #21</a>。</p><p>按 2026 年 12 月的 Raw DB 榜单快照比较，20.00% 对应第六位。正式分组与榜单排名由 BIRD 确认。</p><p>此前 Qwen 答对但 DeepSeek 未答对的 24 题中，5 题没有提交 SQL；其余 19 题的首个答案中，5 题列数不同、2 题观察到的结果长度不同、12 题数值或顺序不同。离线重放显示，有 3 题仅将首次提交改为十进制输出即可通过，且原始预算足以支付检查和再次提交。</p><p>首次提交被拒绝后，适配器可付费检查输出类型或查看查询结果，并保留再次提交所需的预算。若生成因长度限制中断，该会话下一次调用的上限从 3,000 提高到 6,000 个 token。</p><p>24 道已分析的题中恢复 11 题，其余 386 题答对 71 题。此前领先 Qwen 的 28 题中保住 17 题。与前一次 DeepSeek 评测相比有 35 题由错变对、17 题由对变错。此前项目评测用过全部 410 道题。独立数据库重放了全部 1112 次提交，结论完全一致。推理费用回执合计 7.8006 美元。 在最先完成审计的 94 题中，24 题答对；70 题中，32 题的值不同，21 题列数不同，12 题不同的行数不符，2 题仅顺序不同，1 题 SQL 执行失败，2 题未提交。共复查 194 次被拒提交。 完整评测中，有 5 题的参考 SQL 在官方规范化前可运行，规范化后出现语法错误。全部 410 题均计入原始评分。</p><p><a href="/research/deepseek-recovery/regressions.csv">24 题诊断</a> · <a href="/research/deepseek-recovery/episodes.csv">410 道题逐题结果</a> · <a href="/research/deepseek-recovery/results.json">结果与费用</a> · <a href="/research/deepseek-recovery/validation-source.zip">验证源码</a> · <a href="/research/ontograph-text-to-sql.pdf?v=referee-20261205">论文 PDF</a> · <a href="/research/deepseek-recovery/paper-source.zip">LaTeX 源码</a> · <a href="/research/deepseek-recovery/checkpoint94.csv">94 题错误分析</a></p><p>这项评测衡量整个 SQL 智能体的表现。OnToGraPh 中可复用的部分按应用获准访问的数据库列，从指定版本提取相应定义。 <a href="https://github.com/sev7enITA/OntoGraph/blob/bird-interact-recovery-2026-12-05-r1/docs/BIRD-VALIDATION.md">评审指南与带标签的源代码（英文）</a>.</p></section>
     <section id="methodology"><h2>从模型对比到适配器修改</h2><p>排除开发时检查的 24 道退步题后，其余 386 道此前已评估的题目中，第一阶段成功数由 64 变为 71。配对差异为 +1.81 个百分点，按数据库聚类的描述性 95% 区间为 −1.88 至 +5.93。 <a href="/research/methodology/paired-sensitivity.json">敏感性分析（JSON）</a> · <a href="https://github.com/sev7enITA/OntoGraph/blob/main/docs/BIRD-FINAL-AUDIT.md">最终方法审查（英文）</a></p>
-<figure><h3>五个智能体在相同十二道题上的表现</h3><a href="/research/methodology/model-screen.png"><img loading="lazy" src="/research/methodology/model-screen.png" alt="五个智能体在相同十二道题上的表现" style="width:100%;height:auto"></a><figcaption>深色部分表示首次提交成功。Qwen 只完成两题，另行报告。</figcaption></figure>
-<figure><h3>哪些假设得到回放验证？</h3><a href="/research/methodology/discovery-map.png"><img loading="lazy" src="/research/methodology/discovery-map.png" alt="哪些假设得到回放验证？" style="width:100%;height:auto"></a><figcaption>三个早期提案只改变数值类型即可通过。两种终止前提交策略均未增加正确答案。</figcaption></figure>
-<figure><h3>五个表与一个条件表达式</h3><a href="/research/methodology/case85.png"><img loading="lazy" src="/research/methodology/case85.png" alt="五个表与一个条件表达式" style="width:100%;height:auto"></a><figcaption>第 85 例。箭头表示外键。保留原来的三个表，只改一个条件常量即可通过回放。</figcaption></figure>
-<figure><h3>净增加的 18 道正确答案来自哪里？</h3><a href="/research/methodology/paired-full.png"><img loading="lazy" src="/research/methodology/paired-full.png" alt="净增加的 18 道正确答案来自哪里？" style="width:100%;height:auto"></a><figcaption>410 题中 35 题由错变对，17 题由对变错。右图展示 328 道最终失败题的类别。</figcaption></figure>
+<figure><h3>五个智能体在相同十二道题上的表现</h3><a href="/research/methodology/model-screen.png"><img loading="lazy" src="/research/methodology/model-screen.png" width="1464" height="555" alt="十二题模型筛选，深色柱表示首次 SQL 提交成功的题数。" style="width:100%;height:auto"></a><figcaption>深色部分表示首次提交成功。Qwen 只完成两题，另行报告。</figcaption></figure>
+<figure><h3>哪些假设得到回放验证？</h3><a href="/research/methodology/discovery-map.png"><img loading="lazy" src="/research/methodology/discovery-map.png" width="1105" height="473" alt="验证假设的路径图，列出了数值类型调整和两项候补策略的重放结果。" style="width:100%;height:auto"></a><figcaption>三个早期提案只改变数值类型即可通过。两种终止前提交策略均未增加正确答案。<span class="lab-artifacts"><a href="/research/methodology/discovery-graph.json">假设与证据（JSON）</a> · <a href="/research/methodology/discovery-map.dot">Graphviz 源文件（DOT）</a></span></figcaption></figure>
+<figure><h3>五个表与一个条件表达式</h3><a href="/research/methodology/case85.png"><img loading="lazy" src="/research/methodology/case85.png" width="1170" height="259" alt="五个表及其外键：A、B、C 为两种查询共有，D 和 E 仅出现在参考查询中。" style="width:100%;height:auto"></a><figcaption>第 85 例。箭头表示外键。保留原来的三个表，只改一个条件常量即可通过回放。<span class="lab-artifacts"><a href="/research/methodology/case85.dot">外键关系图源文件（DOT）</a></span></figcaption></figure>
+<figure><h3>净增加的 18 道正确答案来自哪里？</h3><a href="/research/methodology/paired-full.png"><img loading="lazy" src="/research/methodology/paired-full.png" width="1396" height="620" alt="410 道题的配对比较：35 道新增通过、17 道退化，右侧对最终失败进行分类。" style="width:100%;height:auto"></a><figcaption>410 题中 35 题由错变对，17 题由对变错。右图展示 328 道最终失败题的类别。<span class="lab-artifacts"><a href="/research/deepseek-recovery/episodes.csv">逐题结果（CSV）</a> · <a href="/research/methodology/paired-sensitivity.json">配对估计（JSON）</a></span></figcaption></figure>
 <section id="regression-evidence" data-public-regressions>
 <h3>查看此前的 24 个回归案例</h3><p>选择一个案例，查看观察到的差异、修订后的完整测试结果和已记录的独立回放。</p>
 <label>问题 <select aria-label="问题"></select></label>
@@ -235,7 +272,7 @@
         <div class="research-progress"><strong class="followup-score">410／410</strong></div>
         <div><h3 id="bird-cloud-title">完整 Query 评估与首次提交实验</h3><p>新版 OnToGraPh 在第一阶段通过 31/410（7.56%），其中首次提交通过 25 道。第二阶段通过 20/410（4.88%）。先前提交的版本使用 Haiku 4.5 模拟用户，分别通过 42 和 26 道，其快照比较名次为第 16/26 名。</p><p>新版使用 Qwen 27B 作为智能体和独立会话中的模拟用户，逐次显示剩余预算。独立数据库重放复现 51 次成功提交。NVIDIA 使用 Opus 5.5 同时承担两个角色。方法和模拟用户的差异限制了对本体本身的归因。官方名次与赛道归属由 BIRD 确认。</p><p>在 22 道真实 BIRD 题目上，显示列释义时首次通过 1 道，隐藏时通过 1 道。先规划输出再写 SQL 时通过 1 道，直接生成通过 1 道。在另外 21 道有澄清记录的题目上，澄清后重新检索列释义通过 1 道，原始检索通过 2 道。</p><p>仅将 SQL 生成模型改为 Qwen3-Coder-Next，在预先选定的 24 道题目上答对 0 道，Qwen 27B 答对 0 道。逐题比较有 0 道由错转对，0 道由对转错。扩展评测的预设门槛是至少答对 4 道且净增加至少 2 道。</p><h4>原提交系统的主要失分点</h4><p>需要返回表格的问题仅答对 11/282（3.90%），返回单值的问题答对 31/128（24.22%）。165 道高层次表格问题中答对 3 道。仅看已提交 SQL 的题目，表格类为 11/124，单值类为 31/84。整个数据集只有 128 道单值问题，因此 NVIDIA 至少答对了 44 道表格问题。</p><p>193 道未提交的题目仍有足够预算。预先固定的规则找到 6 个完整 SQL 代码块和 134 条探索性查询，重放后均未通过，另外 53 道无可用查询。在原提交系统的 23 条适用语句上，仅修改数值精度可挽回 5 道，另有 1 道由对转错。</p><p>新版评测另行预注册了 206 道题目，其中 15 道在首次被拒后符合精度重试条件。替换第二次提交后，1 道由错转对，0 道由对转错。</p><p>重放复现了 157 个被拒结果和全部 42 个通过结果。7 个被拒查询返回了完全相同的行，仅顺序不同。另外 12 个查询在用精确十进制比较已舍入的数值后与参考结果一致。按预算检查代理输出列类型，在原评分规则下挽回了 9 个历史失败案例。在另行预注册的 160 道题目上，替换第二次提交后有 2 道由错转对，1 道由对转错。</p><div class="cloud-comparison" role="group" aria-label="完整评估成功率"><div class="comparison-stage"><strong>第1阶段</strong><div class="comparison-bar on"><span>已提交</span><span class="comparison-track" aria-hidden="true"><i style="width:10.24%"></i></span><span>10.24%</span></div><div class="comparison-bar on"><span>新版</span><span class="comparison-track" aria-hidden="true"><i style="width:7.56%"></i></span><span>7.56%</span></div><div class="comparison-bar on"><span>Qwen 27B</span><span class="comparison-track" aria-hidden="true"><i style="width:14.63%"></i></span><span>14.63%</span></div><div class="comparison-bar on"><span>DeepSeek V4 Pro</span><span class="comparison-track" aria-hidden="true"><i style="width:15.61%"></i></span><span>15.61%</span></div><div class="comparison-bar on"><span>DeepSeek V4 Pro · 修订版</span><span class="comparison-track" aria-hidden="true"><i style="width:20.00%"></i></span><span>20.00%</span></div><div class="comparison-bar on"><span>第十名</span><span class="comparison-track" aria-hidden="true"><i style="width:15.61%"></i></span><span>15.61%</span></div><div class="comparison-bar nv"><span>NVIDIA</span><span class="comparison-track" aria-hidden="true"><i style="width:41.95%"></i></span><span>41.95%</span></div></div><div class="comparison-stage"><strong>第2阶段</strong><div class="comparison-bar on"><span>已提交</span><span class="comparison-track" aria-hidden="true"><i style="width:6.34%"></i></span><span>6.34%</span></div><div class="comparison-bar on"><span>新版</span><span class="comparison-track" aria-hidden="true"><i style="width:4.88%"></i></span><span>4.88%</span></div><div class="comparison-bar on"><span>Qwen 27B</span><span class="comparison-track" aria-hidden="true"><i style="width:7.56%"></i></span><span>7.56%</span></div><div class="comparison-bar on"><span>DeepSeek V4 Pro</span><span class="comparison-track" aria-hidden="true"><i style="width:10.24%"></i></span><span>10.24%</span></div><div class="comparison-bar on"><span>DeepSeek V4 Pro · 修订版</span><span class="comparison-track" aria-hidden="true"><i style="width:14.15%"></i></span><span>14.15%</span></div><div class="comparison-bar nv"><span>NVIDIA</span><span class="comparison-track" aria-hidden="true"><i style="width:24.88%"></i></span><span>24.88%</span></div></div></div></div>
       </aside>
-      <details class="rank-details">
+      <details class="rank-details" open>
         <summary id="beaver-ranks">BEAVER · Setting 0</summary>
         <div class="rank-table-meta"><p>执行正确率 · 按 Setting 0 排序</p><a href="https://beaverbench.github.io/#leaderboard">官方排行榜</a></div>
         <div class="rank-container" role="region" aria-label="BEAVER 执行正确率排名" tabindex="0">
@@ -282,6 +319,16 @@
       </details>
     </section>
 
+<section id="reproduce" aria-labelledby="reproduce-title" class="lab-reproduce">
+<h2 id="reproduce-title">复核实验证据</h2>
+<div class="lab-recipe"><div><h3>重新计算 SQL 配对结果</h3>
+<p>在仓库根目录用 Python 3 运行校验器。它按冻结的协议核对题目 ID，重算新增通过与退化的题目，并按数据库整组重采样来估计 95% 区间。另有一项计算排除了开发期间检查过的 24 道题。</p>
+<pre><code>python3 tools/verify_bird_paired_results.py site/research</code></pre>
+<p><a href="https://github.com/sev7enITA/OntoGraph/blob/52c07651281f50ba2b4a081dfb0d0a586a10bce6/tools/verify_bird_paired_results.py">校验器源代码</a> · <a href="https://github.com/sev7enITA/OntoGraph/blob/52c07651281f50ba2b4a081dfb0d0a586a10bce6/tools/build_bird_method_figures.py">图表生成代码</a> · <a href="/research/methodology/paired-sensitivity.json">参考输出（JSON）</a></p></div>
+<div><h3>跟踪规则在两个应用中的行为</h3>
+<p>Aurora 21 样例将有版本的规则绑定到应用范围。检查发布清单与 JSON-LD 投影，再比较启用和撤回后的交付回执与独立观测。</p>
+<pre><code>python3 -m ontograph validate examples/aurora-21.json</code></pre>
+<p><a href="https://github.com/sev7enITA/OntoGraph/blob/52c07651281f50ba2b4a081dfb0d0a586a10bce6/examples/aurora-21.json">发布样例</a> · <a href="https://github.com/sev7enITA/OntoGraph/blob/52c07651281f50ba2b4a081dfb0d0a586a10bce6/ontograph/model.py">依赖图与 JSON-LD</a> · <a href="https://github.com/sev7enITA/OntoGraph/blob/52c07651281f50ba2b4a081dfb0d0a586a10bce6/docs/PROTOCOL.md">注册表协议</a></p></div></div></section>
 <section id="papers" aria-labelledby="papers-title">
   <h2 id="papers-title">出版物</h2>
   <div class="research-grid">
@@ -295,13 +342,14 @@
       <p class="status">作者手稿 · 更新于 2026 年 12 月 5 日</p>
       <h3 lang="en">Versioned Semantic Context for Text-to-SQL</h3>
       <p>作者 Fabrizio Degni，全球负责任人工智能理事会首席人工智能官。此次修订加入了 DeepSeek V4 Pro 两次完整评测（64/410 和 82/410）、与 Qwen 的逐题比较、推理费用和 NVIDIA 的公开成绩。</p>
-      <p><a href="/research/ontograph-text-to-sql.pdf?v=referee-20261205">阅读英文手稿（PDF）</a> · <a href="/research/benchmark-results.json?v=recovery-20261205">基准测试结果（JSON）</a></p>
+      <p><a href="/research/geoquery/manuscript.pdf">阅读英文手稿（PDF）</a> · <a href="/research/geoquery/paper-source.zip">论文源文件（ZIP）</a> · <a href="/research/geoquery/paired-cases.csv?v=geoquery-manuscript">GeoQuery 逐题结果（CSV）</a> · <a href="/research/benchmark-results.json?v=recovery-20261205">基准测试结果（JSON）</a></p>
     </article>
   </div>
 </section>
 <section id="governance" aria-labelledby="governance-title">
   <h2 id="governance-title">治理与应用证据</h2>
   <div class="research-grid">
+    <article class="research-card"><h3>上下文工程始于字段的含义</h3><p>了解如何用带版本的本体定义和字段依赖，为单个智能体及多个协作智能体提供可审查的上下文。</p><a href="/zh/research/context-engineering/">阅读上下文工程研究</a></article>
     <article class="research-card"><h3>WBS 0017</h3><p>原生 Beancount 账本和 LibreOffice Calc 表格处理合成交易。规则撤回后，表格仍将 800 欧元计入。重新读取结果后，确认两个应用中的合格金额均为零。</p><a href="/wbs/zh/">查看试点证据</a></article>
     <article class="research-card"><h3>Aurora 21</h3><p>两个模拟应用都确认收到相同版本。记录显示，其中一个应用继续使用旧决策，之后出现访问中断，随后观察到恢复。</p><a href="/demo/zh/">查看 Aurora 证据</a></article>
     <article class="research-card"><h3>PolicyWatcher 与 PALO</h3><p>PolicyWatcher 信号经本地注册表传递至 PALO 的评估路径。范围不匹配的信号被搁置，匹配的信号重新打开衡量和验证环节，交由人员审查。</p><a href="/pilot/zh/">运行政策交接试点</a></article>
