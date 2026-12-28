@@ -51,11 +51,15 @@
     }
   }
 
+  function clearFilters() {
+    for (const field of [search, evidence, stage]) field.value = "";
+    apply();
+  }
+
   function revealPermalink() {
     const target = document.getElementById(location.hash.slice(1));
     if (!target?.classList.contains("audit-item") || !target.hidden) return;
-    controls.reset();
-    apply();
+    clearFilters();
     target.scrollIntoView();
   }
 
@@ -69,9 +73,10 @@
 
   controls.addEventListener("input", () => apply());
   controls.addEventListener("submit", event => event.preventDefault());
-  controls.addEventListener("reset", () => queueMicrotask(() => {
-    apply();
+  controls.addEventListener("reset", event => {
+    event.preventDefault();
+    clearFilters();
     search.focus();
-  }));
+  });
   window.addEventListener("hashchange", revealPermalink);
 })();
