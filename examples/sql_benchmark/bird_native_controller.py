@@ -110,7 +110,12 @@ def _candidates(proposal):
 
 def _episode_key(state, record):
     return digest((state["user_query"], state["current_phase"], state["budget_remaining"],
-                   record["glossary"], tuple(record["physical_columns"]), record["column_meanings_sha256"]))
+                   _record_scope(record)))
+
+
+def _record_scope(record):
+    return digest((record["glossary"], tuple(record["physical_columns"]), record["column_meanings_sha256"],
+                   record.get("knowledge_definitions_sha256")))
 
 
 async def _commit(state, record, tool, trace, decision, snapshot, costs):
@@ -151,12 +156,19 @@ async def run_atomic_native(state, record, tool, complete, costs):
     from .bird_contract_agent import GENERIC_PHASE_ONE_REJECTION, SYSTEM
 
     trace = state["p1_atomic_native"] = {"status": "reading_metadata", "decisions": [], "repairs": []}
+    scope_at_read = _record_scope(record)
     schema = compact_schema(await tool("get_schema", {}))
     paid = json.loads(await tool("get_all_column_meanings", {}))
     if digest(paid) != record["column_meanings_sha256"]:
         trace["status"] = "metadata_mismatch"
         raise ValueError("Column meanings differ from the pinned release")
     definitions = json.loads(await tool("get_all_knowledge_definitions", {}))
+    policy_digest = record.get("knowledge_definitions_sha256")
+    if scope_at_read != _record_scope(record) or (policy_digest and policy_digest != digest(definitions)):
+        trace.update(status="metadata_mismatch", evidence_sha256=digest((schema, paid, definitions, scope_at_read)))
+        await _commit(state, record, tool, trace, Decision("ABSTAIN", "stale_evidence_snapshot"),
+                      _episode_key(state, record), costs)
+        return
     grants = frozenset(record["physical_columns"])
     glossary = record["glossary"]
     catalog = scoped_catalog(build_plan_catalog(schema, paid), grants)
@@ -181,7 +193,7 @@ async def run_atomic_native(state, record, tool, complete, costs):
                                              wallet=wallet, ask_cost=costs["ask_user"], submit_cost=costs["submit_sql"])
         trace["language"] = language_report["language"]
         trace["ambiguity"] = ambiguity
-        blocker, predicates = required_authority(request, definitions)
+        blocker, predicates = required_authority(request, definitions if policy_digest else ())
         if wallet < costs["submit_sql"] or blocker:
             await _commit(state, record, tool, trace,
                           Decision("ABSTAIN", blocker or "submit_reserve_unavailable"), snapshot, costs)
@@ -209,13 +221,15 @@ async def run_atomic_native(state, record, tool, complete, costs):
                                     if phase not in prior_choices and wallet >= costs[tool_name] + costs["submit_sql"]]
             prompt = {"request": request, "phase": phase, "allowed_actions": actions,
                       "priority_definitions": priority, "other_visible_definitions": other, "history": history}
+            prior_reason = None
             for attempt in range(2):
                 state["model_turns"] = state.get("model_turns", 0) + 1
                 raw = await complete(system, stress_budget_prompt(
                     state, costs, json.dumps(prompt, ensure_ascii=False, separators=(",", ":"))))
                 proposal = _proposal(raw)
                 action, value = proposal.get("action"), proposal.get("value")
-                reason = "unverified_model_abstention" if action == "ABSTAIN" else "invalid_native_proposal"
+                reason = ("unverified_model_abstention" if action == "ABSTAIN" else
+                          (prior_reason or "invalid_native_proposal"))
                 if action == "SUBMIT" and isinstance(value, str):
                     checked = check(value)
                     if checked.sql and (phase, checked.sql) not in previous and not material_gap:
@@ -230,6 +244,7 @@ async def run_atomic_native(state, record, tool, complete, costs):
                 if attempt:
                     decision = Decision("ABSTAIN", reason)
                 else:
+                    prior_reason = reason
                     trace["repairs"].append({"phase": phase, "reason": reason, "proposal_sha256": digest(str(raw))})
                     prompt = {**prompt, "native_repair": {"reason": reason, "language": language_report["language"],
                               "bindings": language.prompt_hints(),
@@ -251,8 +266,7 @@ async def run_atomic_native(state, record, tool, complete, costs):
                 await _commit(state, record, tool, trace, Decision("ABSTAIN", "unresolved_clarification"), current, costs)
                 break
             if (state["budget_remaining"] != wallet - costs["ask_user"]
-                    or digest((schema, paid, definitions, record["glossary"], sorted(record["physical_columns"])))
-                    != trace["evidence_sha256"]):
+                    or _record_scope(record) != scope_at_read):
                 await _commit(state, record, tool, trace, Decision("ABSTAIN", "stale_evidence_snapshot"), current, costs)
                 break
             choice, statement = selected

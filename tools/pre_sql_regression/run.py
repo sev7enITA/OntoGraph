@@ -152,6 +152,8 @@ async def episode(inputs):
 
     async def complete(system, prompt):
         if len(generations) >= 2:
+            if arm == "atomic":
+                return ""
             raise PlanningLimit
         if inputs.get("scripted"):
             first = inputs["scripted"]
@@ -179,6 +181,8 @@ async def episode(inputs):
         if "replay_generations" in inputs:
             archived = inputs["replay_generations"]
             if len(generations) >= len(archived):
+                if arm == "atomic":
+                    return ""
                 raise PlanningLimit
             previous = archived[len(generations)]
             if digest(previous["content"]) != previous["response_sha256"]:

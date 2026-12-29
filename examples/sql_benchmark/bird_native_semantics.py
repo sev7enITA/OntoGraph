@@ -73,6 +73,9 @@ _NUMBERS = {
 }
 _PREDICATES = (exp.EQ, exp.NEQ, exp.GT, exp.GTE, exp.LT, exp.LTE, exp.Like, exp.ILike, exp.In, exp.Between)
 _OPS = {"eq": exp.EQ, "gt": exp.GT, "ge": exp.GTE, "lt": exp.LT, "le": exp.LTE}
+_NULL_CUE = re.compile(r"\b(?:null|missing|recorded|numeric|unavailable|no\s+\w+\s+date|"
+                       r"registrat\w*|mancant\w*|numeric\w*|aucun\w*|enregistr\w*|"
+                       r"ausent\w*|fehlend\w*)\b", re.I)
 
 
 @dataclass(frozen=True)
@@ -202,6 +205,16 @@ def _authority_applied(tree, predicates):
                and (item["op"], item["field"], str(item["value"])) in actual for item in predicates)
 
 
+def _authority_literal(predicate, literal, scopes, authority):
+    if not authority or literal is not predicate.expression or not isinstance(predicate.this, exp.Column):
+        return False
+    key = next((name for name, cls in _OPS.items() if isinstance(predicate, cls)), None)
+    ref = next((_reference(scope, predicate.this) for scope in scopes
+                if any(column is predicate.this for column in scope.columns)), None)
+    return any(item["op"] == key and item["field"] == ref and str(item["value"]) == literal.this
+               for item in authority)
+
+
 def validate_native(sql, *, request, catalog, grants, glossary, contract, predicates=(), clarification=None):
     if not readonly_query(sql):
         return NativeEvidence(None, None, (), "read_only_query_required")
@@ -244,10 +257,15 @@ def validate_native(sql, *, request, catalog, grants, glossary, contract, predic
     if predicates and not _authority_applied(scoped, predicates):
         return NativeEvidence(None, None, gates, "authority_predicates_unbound")
     dates, months = _calendar_literals(request)
+    scopes = traverse_scope(scoped)
     for predicate, value in _filter_literals(scoped):
-        if (any(isinstance(item, dict) and str(item.get("value")) == value.this for item in predicates)
+        if (_authority_literal(predicate, value, scopes, predicates)
                 or clarification == value.this
                 or _literal_support(value, predicate, request, glossary, dates, months)):
             continue
         return NativeEvidence(None, None, gates, "filter_without_request_evidence")
+    if not _NULL_CUE.search(_fold(_unquoted(request))) and any(
+            isinstance(check.expression, exp.Null) and check.find_ancestor(exp.Where, exp.Having, exp.Join, exp.Filter)
+            for check in scoped.find_all(exp.Is)):
+        return NativeEvidence(None, None, gates, "null_filter_without_request_evidence")
     return NativeEvidence(statement, scoped, gates + ("response_contract", "authority", "predicate_evidence"))
