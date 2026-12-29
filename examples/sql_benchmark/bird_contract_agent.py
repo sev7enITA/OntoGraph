@@ -435,6 +435,10 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             response_language = ground_language(state["user_query"], response_catalog, record["glossary"])
         response_contract = build_response_contract(state["user_query"], response_catalog,
                                                     record["glossary"], response_language)
+    if state["current_phase"] == 1 and (p1_intent_profile is not None or p1_response_contract is not None):
+        from .bird_language_observer import observe_request_language
+
+        state["p1_language_evidence"] = observe_request_language(state["user_query"])
     if p1_zero_shot:
         from .bird_zero_shot import (
             ZERO_SHOT_BINDING_RULE, ZERO_SHOT_FIELD_REVIEW, ZERO_SHOT_SYSTEM, anchored_bindings,
