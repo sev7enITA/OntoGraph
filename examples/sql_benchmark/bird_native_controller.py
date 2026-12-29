@@ -18,7 +18,7 @@ from .bird_intent_language import ground_language
 from .bird_interact_grounded import compact_schema, rank_knowledge
 from .bird_language_observer import observe_request_language
 from .bird_month_clarification import compile_month_contrast, infer_month_contrast
-from .bird_native_semantics import _PREDICATES, _reference, required_authority, validate_native
+from .bird_native_semantics import _PREDICATES, _reference, documented_population, required_authority, validate_native
 from .bird_plan_sql import build_plan_catalog
 from .bird_pre_sql_ambiguity import clarification_options, observe_pre_sql_ambiguity
 from .bird_response_contract import build_response_contract
@@ -220,20 +220,24 @@ async def run_atomic_native(state, record, tool, complete, costs):
                           Decision("ABSTAIN", blocker or "submit_reserve_unavailable"), snapshot, costs)
             break
 
-        def check(sql, *, clarification=None):
-            return validate_native(sql, request=request, catalog=catalog, grants=grants, glossary=glossary,
-                                   contract=contract, predicates=predicates, clarification=clarification)
-
-        decision = None
         month = (infer_month_contrast(request, catalog, glossary, language)
                  if ambiguity["recommendation"] == "continue" else None)
+        population = ()
         if month:
+            population = documented_population(request, catalog, catalog.fields[month.roles[0][0]].table)
             trace["calendar_contrast"] = {"period": month.period, "roles": month.roles,
-                                          "bounds": (month.lower, month.upper)}
+                                          "bounds": (month.lower, month.upper), "population": population}
             if phase in prior_choices or wallet < costs["ask_user"] + costs["submit_sql"]:
                 reason = "clarification_already_used" if phase in prior_choices else "submit_reserve_unavailable"
                 await _commit(state, record, tool, trace, Decision("ABSTAIN", reason), snapshot, costs)
                 break
+
+        def check(sql, *, clarification=None):
+            return validate_native(sql, request=request, catalog=catalog, grants=grants, glossary=glossary,
+                                   contract=contract, predicates=predicates, population=population,
+                                   clarification=clarification)
+
+        decision = None
         material_gap = ambiguity["recommendation"] in ("clarify_candidate", "preserve_submit_budget")
         if phase not in prior_choices and material_gap:
             finding, = ambiguity["findings"]
@@ -253,6 +257,8 @@ async def run_atomic_native(state, record, tool, complete, costs):
                       "priority_definitions": priority, "other_visible_definitions": other, "history": history}
             if month:
                 prompt.update(allowed_actions=["SUBMIT"], month_population=month.prompt_hints())
+                if population:
+                    prompt["month_population"]["required_population_predicates"] = population
             prior_reason = None
             for attempt in range(2):
                 state["model_turns"] = state.get("model_turns", 0) + 1

@@ -314,13 +314,15 @@ def main(args):
             raise ValueError("The replay source must have complete fresh receipts from both arms")
     revision = check_output(["git", "rev-parse", "--verify", args.atomic_commit or protocol["engines"]["dev_commit"]],
                             cwd=ROOT, text=True).strip()
-    if not args.replay and (args.model_file is None or pilot.sha(args.model_file) != WEIGHTS_SHA256):
+    if ((not args.replay or args.refresh_ambiguous)
+            and (args.model_file is None or pilot.sha(args.model_file) != WEIGHTS_SHA256)):
         raise ValueError("Wrong pinned local actor weights")
     args.output.mkdir(parents=True, exist_ok=False)
     (args.output / "run.json").write_text(json.dumps({
         "protocol": protocol["id"], "gate_sha256": GATE_SHA256, "cohort_sha256": seal,
         "baseline_sha256": BASELINE, "dev_commit": revision, "postgresql": POSTGRES,
-        "mode": "replay" if args.replay else "live", "arms": arms,
+        "mode": "mixed" if args.refresh_ambiguous else "replay" if args.replay else "live", "arms": arms,
+        "fresh_ambiguous_candidate": args.refresh_ambiguous,
         "require_assisted_ambiguities": args.require_assisted_ambiguities,
         **({"protected_receipts_sha256": pilot.sha(args.protected_receipts)} if protected is not None else {}),
         **({"paired_generation_receipts_sha256": pilot.sha(args.replay_from_paired)} if paired_replay else {}),
@@ -358,13 +360,15 @@ def main(args):
             failures = []
             with (args.output / "episodes.jsonl").open("x", buffering=1) as stream:
                 with ThreadPoolExecutor(max_workers=CONCURRENCY) as pool:
-                    def completions(arm, case_id):
+                    def completions(arm, case):
+                        if args.refresh_ambiguous and arm == candidate and case["stratum"] == "ambiguous":
+                            return None
                         if paired_replay:
-                            return paired_replay[arm, case_id]["generations"]
-                        return recorded[case_id]["generations"] if args.replay else None
+                            return paired_replay[arm, case["id"]]["generations"]
+                        return recorded[case["id"]]["generations"] if args.replay else None
 
                     futures = {pool.submit(_invoke, arm, engines[arm], case, cohort["schemas"][case["family"]],
-                                           protocol, socket, gold, completions(arm, case["id"])): (arm, case["id"])
+                                           protocol, socket, gold, completions(arm, case)): (arm, case["id"])
                                for arm, case in queue}
                     for future in as_completed(futures):
                         try:
@@ -400,11 +404,14 @@ if __name__ == "__main__":
     parser.add_argument("--protected-receipts", type=Path)
     parser.add_argument("--replay", action="store_true", help="reuse sealed historical stable completions offline")
     parser.add_argument("--replay-from-paired", type=Path, help="reuse both arms of a completed atomic live comparison")
+    parser.add_argument("--refresh-ambiguous", action="store_true",
+                        help="generate only the ambiguous candidate episodes afresh during a paired replay")
     parser.add_argument("--preflight", action="store_true")
     parser.add_argument("--require-assisted-ambiguities", action="store_true",
                         help="also require every ambiguous case to pass after exactly one clarification")
     args = parser.parse_args()
     if (bool(args.atomic_commit) != bool(args.protected_receipts) or (args.replay and not args.protected_receipts)
-            or (args.replay_from_paired and not args.replay)):
+            or (args.replay_from_paired and not args.replay)
+            or (args.refresh_ambiguous and not args.replay_from_paired)):
         parser.error("The atomic comparison requires its ten historical protection receipts")
     main(args)

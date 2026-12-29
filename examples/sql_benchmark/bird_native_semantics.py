@@ -146,7 +146,11 @@ def _calendar_literals(request):
 def _literal_support(literal, predicate, request, glossary, dates, months):
     value = literal.this
     numeric_text = re.fullmatch(r"[+-]?\d+(?:\.\d+)?", value)
-    if (not numeric_text and _present(value, request)) or value in dates:
+    midnight_date, suffix = value[:10], value[10:]
+    parent = literal.parent
+    if ((not numeric_text and _present(value, request)) or value in dates
+            or (midnight_date in dates and suffix == " 00:00:00" and isinstance(parent, exp.Cast)
+                and parent.to.sql(dialect="postgres") == "TIMESTAMP")):
         return True
     folded = _fold(request)
     if value in _CATEGORY_WORDING and any(re.search(rf"\b(?:{pattern})\b", folded)
@@ -173,14 +177,14 @@ def _literal_support(literal, predicate, request, glossary, dates, months):
     return bool(extract and extract.this.name.casefold() == "month" and numeric in months)
 
 
-def _documented_completion(scope, predicate, literal, request, catalog):
-    """Treat completed sailings as a categorical value only with a documented outcome domain."""
-    if (not isinstance(predicate, exp.EQ) or predicate.expression is not literal
-            or not isinstance(predicate.this, exp.Column) or literal.this != "sailed"
-            or not re.search(r"\bcompleted sailings?\b", _fold(_unquoted(request)))):
-        return False
-    field = catalog.fields.get(_reference(scope, predicate.this))
-    return bool(field and re.search(r"\beither sailed or cancel(?:l)?ed\b", _fold(field.meaning)))
+def documented_population(request, catalog, relation):
+    """Bind the requested operational outcome to its paid categorical definition."""
+    if not re.search(r"\bcompleted sailings?\b", _fold(_unquoted(request))):
+        return ()
+    fields = [field.reference for field in catalog.fields.values()
+              if field.table == relation and not field.path
+              and re.search(r"\beither sailed or cancel(?:l)?ed\b", _fold(field.meaning))]
+    return ({"op": "eq", "field": fields[0], "value": "sailed"},) if len(fields) == 1 else ()
 
 
 def _filter_literals(tree):
@@ -273,7 +277,8 @@ def _authority_literal(predicate, literal, scopes, authority):
                for item in authority)
 
 
-def validate_native(sql, *, request, catalog, grants, glossary, contract, predicates=(), clarification=None):
+def validate_native(sql, *, request, catalog, grants, glossary, contract, predicates=(), population=(),
+                    clarification=None):
     if not readonly_query(sql):
         return NativeEvidence(None, None, (), "read_only_query_required")
     physical = {field.reference: field for field in catalog.fields.values()
@@ -314,12 +319,12 @@ def validate_native(sql, *, request, catalog, grants, glossary, contract, predic
         return NativeEvidence(None, None, gates, anchor)
     if predicates and not _authority_applied(scoped, predicates):
         return NativeEvidence(None, None, gates, "authority_predicates_unbound")
+    if population and not _authority_applied(scoped, population):
+        return NativeEvidence(None, None, gates, "documented_population_unbound")
     dates, months = _calendar_literals(request)
     scopes = traverse_scope(scoped)
     for predicate, value in _filter_literals(scoped):
-        if (_authority_literal(predicate, value, scopes, predicates)
-                or any(_documented_completion(scope, predicate, value, request, catalog) for scope in scopes
-                       if predicate.find_ancestor(exp.Query) is scope.expression)
+        if (_authority_literal(predicate, value, scopes, predicates + population)
                 or clarification == value.this
                 or _literal_support(value, predicate, request, glossary, dates, months)):
             continue

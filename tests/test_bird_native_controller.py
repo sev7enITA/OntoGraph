@@ -29,10 +29,10 @@ MONTH_GLOSSARY = {**GLOSSARY, "terms": [*GLOSSARY["terms"], *MONTH_TERMS]}
 
 class NativeControllerTests(unittest.IsolatedAsyncioTestCase):
     async def episode(self, question, replies=(), *, wallet=8, answer="2", definitions=(), pin=False,
-                      timeout=False, drift=False, phase_drift=False, glossary=GLOSSARY, schema=SCHEMA):
+                      timeout=False, drift=False, phase_drift=False, glossary=GLOSSARY, schema=SCHEMA, meanings=MEANINGS):
         state = {"user_query": question, "current_phase": 1, "initial_budget": wallet,
                  "budget_remaining": wallet}
-        record = {"glossary": glossary, "column_meanings_sha256": digest(MEANINGS), "physical_columns": GRANTS}
+        record = {"glossary": glossary, "column_meanings_sha256": digest(meanings), "physical_columns": GRANTS}
         if pin:
             record["knowledge_definitions_sha256"] = digest(definitions)
         responses = iter(replies)
@@ -52,7 +52,7 @@ class NativeControllerTests(unittest.IsolatedAsyncioTestCase):
                 else:
                     state["task_done"] = True
                 return "Accepted by local scorer"
-            return {"get_schema": schema, "get_all_column_meanings": json.dumps(MEANINGS),
+            return {"get_schema": schema, "get_all_column_meanings": json.dumps(meanings),
                     "get_all_knowledge_definitions": json.dumps(definitions)}[action]
 
         async def complete(*_):
@@ -134,6 +134,20 @@ class NativeControllerTests(unittest.IsolatedAsyncioTestCase):
                 audit, calls = await self.episode(MONTHLY, [proposal(bad_sql)] * 2, glossary=MONTH_GLOSSARY)
                 self.assertFalse(calls)
                 self.assertEqual("unverified_calendar_population", audit["decisions"][-1]["reason"])
+
+    async def test_month_clarifier_keeps_documented_outcomes_for_both_dates(self):
+        question = "For the December 2026 rollup, return total volume for completed sailings."
+        meanings = {**MEANINGS, "yard|yard_dispatches|memo": "Operational result, either sailed or cancelled"}
+        schema = SCHEMA.replace("created_date date", "created_date timestamp")
+        seed = (TOTAL + " WHERE created_date >= TIMESTAMP '2026-12-01 00:00:00'"
+                " AND created_date < TIMESTAMP '2027-01-01 00:00:00'")
+        audit, calls = await self.episode(question, [proposal(seed), proposal(seed + " AND memo = 'sailed'")],
+                                          schema=schema, meanings=meanings, glossary=MONTH_GLOSSARY,
+                                          answer="delivery date")
+        self.assertEqual("documented_population_unbound", audit["repairs"][0]["reason"])
+        self.assertEqual(["ask_user", "submit_sql"], [name for name, _ in calls])
+        self.assertIn(""""memo" = 'sailed'""", calls[-1][1]["sql"])
+        self.assertIn('"delivered_date"', calls[-1][1]["sql"])
 
     async def test_month_clarifier_rejects_negated_or_conflicting_replies(self):
         for answer in ("Use a different field, not yard_dispatches.delivered_date.",
