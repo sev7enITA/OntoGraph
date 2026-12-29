@@ -1,5 +1,14 @@
 # OnToGraPh changelog
 
+## 1.0.0rc12 · Qualification only, promotion on hold
+
+- Put a single-use decision at the native SQL tool boundary. Bind the exact statement, scoped physical grants, paid facts, clarification, session and contract to the dispatch.
+- Reject unverified semantics, unsupported probes, stale decisions and incomplete model output. Record previews separately from execution.
+- Keep the independent freeze separate from subsequent development changes to calendar, grouping, aggregate and JOIN validation. The latter also guard against catalog replacement at the server boundary.
+- Retire historical unguarded proposal profiles from the execution API. Test-only copies preserve historical comparisons.
+
+[SEG implementation, qualification limits and replay instructions](docs/releases/1.0.0rc12/README.md)
+
 ## 1.0.0rc11 · Atomic native SQL and verified calendar clarification
 
 - Check native PostgreSQL against catalog grants, required authority, response shape and predicate evidence before submission.
