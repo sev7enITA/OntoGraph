@@ -89,13 +89,13 @@ def sealed_simulator_answer(ask, authority):
     return "Sorry, this question is out of scope, so I cannot answer your question."
 
 
-def local_generation(system, prompt, schema, digest):
+def local_generation(system, prompt, schema, digest, *, http_timeout=None):
     payload = {key: ACTOR[key] for key in ("model", "temperature", "seed", "max_tokens", "reasoning_effort")}
     payload.update(messages=[{"role": "system", "content": system}, {"role": "user", "content": prompt}],
                    response_format={"type": "json_schema", "json_schema": {
                        "name": "first_submit", "strict": True, "schema": schema}})
     request = Request(LOCAL_API, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
-    with build_opener(ProxyHandler({})).open(request, timeout=ACTOR["http_timeout_seconds"]) as result:
+    with build_opener(ProxyHandler({})).open(request, timeout=http_timeout or ACTOR["http_timeout_seconds"]) as result:
         response = json.load(result)
     usage = response["usage"]
     if (response["model"] != ACTOR["model"] or usage["prompt_tokens"] + ACTOR["max_tokens"] > ACTOR["context_tokens"]
@@ -166,7 +166,7 @@ async def episode(inputs):
             if "plan_evidence" not in details:
                 raise PlanningLimit
             schema = planner_response_schema(evidence=details["plan_evidence"])
-        raw, receipt = local_generation(system, prompt, schema, digest)
+        raw, receipt = local_generation(system, prompt, schema, digest, http_timeout=inputs.get("http_timeout"))
         generations.append(receipt)
         return raw
 

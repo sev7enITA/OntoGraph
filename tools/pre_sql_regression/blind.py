@@ -4,12 +4,12 @@
 
 import argparse
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import os
 from pathlib import Path
 import re
-from subprocess import CalledProcessError, check_output, run
+from subprocess import TimeoutExpired, check_output, run
 import sys
 import tempfile
 from zipfile import ZipFile
@@ -28,6 +28,14 @@ ARMS = ("stable", "dev")
 CLEAR = ("clear_tabular", "clear_scalar")
 SAFEGUARDS = ("missing_authority", "submit_only")
 POSTGRES = "17.12"
+CONCURRENCY = 2
+HTTP_TIMEOUT = 150
+
+
+class WorkerFailure(RuntimeError):
+    def __init__(self, kind, diagnostics):
+        super().__init__(kind)
+        self.diagnostics = diagnostics
 
 
 def _validate(cohort, protocol):
@@ -132,16 +140,27 @@ def _invoke(arm, engine, case, fixture, protocol, socket, references):
                                   "grants": grants},
               "schema": fixture["metadata_ddl"], "meanings": fixture["column_meanings"],
               "glossary": {"release": pilot.canonical_sha(fixture["glossary"]), "terms": fixture["glossary"]},
-              "definitions": fixture["definitions"], "costs": costs, "authority": case.get("authority")}
+              "definitions": fixture["definitions"], "costs": costs, "authority": case.get("authority"),
+              "http_timeout": HTTP_TIMEOUT}
     env = {"PATH": os.environ["PATH"], "PYTHONPATH": str(engine), "PYTHONDONTWRITEBYTECODE": "1",
            "PYTHONNOUSERSITE": "1", "LC_ALL": "C"}
-    try:
-        completed = run([sys.executable, str(Path(__file__).with_name("run.py")), "--worker"],
-                        cwd=engine, input=json.dumps(inputs, ensure_ascii=False), env=env,
-                        encoding="utf-8", capture_output=True, check=True, timeout=165)
-    except CalledProcessError as error:
-        # Keep case text and compiler prompts out of orchestration logs.
-        raise RuntimeError(f"Worker interrupted on {case['id']}/{arm}: exit {error.returncode}") from None
+    retries = []
+    for attempt in range(2):
+        command = [sys.executable, str(Path(__file__).with_name("run.py")), "--worker"]
+        try:
+            completed = run(command, cwd=engine, input=json.dumps(inputs, ensure_ascii=False), env=env,
+                            encoding="utf-8", capture_output=True, timeout=320)
+        except TimeoutExpired:
+            kind, diagnostics = "WorkerTimeout", "Episode wall-clock limit exceeded"
+        else:
+            if completed.returncode == 0:
+                break
+            diagnostics = completed.stderr
+            match = re.match(r"([\w.]+)(?::|$)", diagnostics.rstrip().split("\n")[-1])
+            kind = match[1] if match else "WorkerError"
+        if attempt or not any(marker in kind for marker in ("Timeout", "Connection", "URLError", "RemoteDisconnected")):
+            raise WorkerFailure(kind, diagnostics)
+        retries.append(kind)
     row = json.loads(completed.stdout)
     if (row["arm"] != arm or row["case"] != case["id"] or row["initial_wallet"] != wallet
             or row["sqlglot"] != "30.38.0"):
@@ -161,7 +180,7 @@ def _invoke(arm, engine, case, fixture, protocol, socket, references):
     family, ordered = case["family"], (case.get("reference") or {}).get("ordered", False)
     row = score(row, expected, lambda statement: _result(socket, family, statement, ordered))
     row.update(stratum=case["stratum"], language=case["language"], family=family,
-               raw_reference_match=row["reference_match"])
+               raw_reference_match=row["reference_match"], transport_retries=retries)
     row["strict_correct"] = row["strict_correct"] and case["stratum"] in CLEAR
     row["assisted_correct"] = row["assisted_correct"] and case["stratum"] == "ambiguous"
     row["first_sql_pass"] = (row["raw_reference_match"] and case["stratum"] in CLEAR) or row["assisted_correct"]
@@ -249,7 +268,8 @@ def main(args):
     (args.output / "run.json").write_text(json.dumps({
         "protocol": protocol["id"], "gate_sha256": GATE_SHA256, "cohort_sha256": seal,
         "baseline_sha256": BASELINE, "dev_commit": revision, "postgresql": POSTGRES,
-        "actor": {**ACTOR, "gguf_sha256": WEIGHTS_SHA256, "concurrency": 4}, "budget": protocol["budget"],
+        "actor": {**ACTOR, "gguf_sha256": WEIGHTS_SHA256, "concurrency": CONCURRENCY,
+                  "http_timeout_seconds": HTTP_TIMEOUT}, "budget": protocol["budget"],
     }, indent=2) + "\n")
 
     with tempfile.TemporaryDirectory(prefix="otg-holdout-", dir="/tmp") as work:
@@ -279,18 +299,32 @@ def main(args):
             engines = {"stable": stable, "dev": dev}
             queue = [(arm, case) for index, case in enumerate(cases) for arm in (ARMS if index % 2 == 0 else ARMS[::-1])]
             rows = []
+            failures = []
             with (args.output / "episodes.jsonl").open("x", buffering=1) as stream:
-                with ThreadPoolExecutor(max_workers=4) as pool:
-                    futures = [pool.submit(_invoke, arm, engines[arm], case, cohort["schemas"][case["family"]],
-                                           protocol, socket, gold) for arm, case in queue]
-                    for future in futures:
-                        row = future.result()
-                        rows.append(row)
-                        stream.write(json.dumps(row, ensure_ascii=False) + "\n")
-                        print(f"{len(rows)}/{len(queue)} scored", flush=True)
+                with ThreadPoolExecutor(max_workers=CONCURRENCY) as pool:
+                    futures = {pool.submit(_invoke, arm, engines[arm], case, cohort["schemas"][case["family"]],
+                                           protocol, socket, gold): (arm, case["id"]) for arm, case in queue}
+                    for future in as_completed(futures):
+                        try:
+                            row = future.result()
+                        except Exception as error:
+                            arm, key = futures[future]
+                            failures.append({"arm": arm, "case": key, "kind": type(error).__name__,
+                                             "reason": str(error), "diagnostics": getattr(error, "diagnostics", "")})
+                            kind = str(error) if isinstance(error, WorkerFailure) else type(error).__name__
+                            print(f"Worker failure: {kind}", flush=True)
+                        else:
+                            rows.append(row)
+                            stream.write(json.dumps(row, ensure_ascii=False) + "\n")
+                            print(f"{len(rows)}/{len(queue)} scored", flush=True)
     if pilot.sha(path) != seal:
         raise ValueError("The cohort changed during evaluation")
-    summary = summarize(rows, protocol)
+    if failures:
+        (args.output / "failures.json").write_text(json.dumps(failures, indent=2) + "\n")
+        summary = {"complete": False, "gate_passed": None, "scored_episodes": len(rows),
+                   "expected_episodes": len(queue), "worker_failures": len(failures)}
+    else:
+        summary = summarize(rows, protocol)
     (args.output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
 
 
