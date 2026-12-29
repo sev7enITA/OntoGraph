@@ -7,6 +7,7 @@ from examples.sql_benchmark.bird_intent import decide_intent
 from examples.sql_benchmark.bird_intent_contract import request_obligations
 from examples.sql_benchmark.bird_intent_language import ground_language
 from examples.sql_benchmark.bird_plan_sql import build_plan_catalog
+from examples.sql_benchmark.bird_response_contract import build_response_contract
 from examples.sql_benchmark.bird_zero_shot import paid_columns
 
 
@@ -102,3 +103,38 @@ class FirstSQLContractTests(unittest.TestCase):
         self.assertEqual("compile", outcome.audit["stage"])
         self.assertEqual("grain_mismatch", outcome.audit["error_code"])
         self.assertEqual("/project/0/expr", outcome.audit["error_path"])
+
+    def test_count_repair_uses_the_declared_entity_key_and_preserves_a_requested_cap(self):
+        schema = """CREATE TABLE pending_tickets (
+            ticket_id INT, desk TEXT, weight INT, PRIMARY KEY(ticket_id)
+        );"""
+        catalog = build_plan_catalog(schema, {})
+        question = "Return desk and number of tickets per desk. Keep the top 1."
+        language = ground_language(question, catalog)
+        contract = build_response_contract(question, catalog, None, language)
+        self.assertEqual("pending_tickets.ticket_id", contract.count["key"])
+        plan = {"project": [{"name": "desk", "expr": "pending_tickets.desk"},
+                            {"name": "n", "expr": ["sum", "pending_tickets.ticket_id"]}],
+                "group": ["pending_tickets.desk"], "limit": 1}
+        revised, _ = contract.reconcile(plan)
+        self.assertEqual(["count", "pending_tickets.ticket_id"], revised["project"][1]["expr"])
+        self.assertEqual(1, revised["limit"])
+        plan["project"][1]["expr"] = ["sum", "pending_tickets.weight"]
+        revised, _ = contract.reconcile(plan)
+        self.assertEqual(["sum", "pending_tickets.weight"], revised["project"][1]["expr"])
+
+    def test_shadow_handles_order_alias_and_unsupported_sql(self):
+        question = "Return exactly 2 columns, id then station. Order by id ascending."
+        contract = build_response_contract(question, self.catalog, GLOSSARY, ground_language(question, self.catalog))
+        self.assertEqual([], contract.review("SELECT id AS key, station FROM desk_log ORDER BY key")["findings"])
+        self.assertEqual([], contract.review("SELECT id, station FROM desk_log ORDER BY 1")["findings"])
+        self.assertEqual({"coverage": [], "findings": []}, contract.review("SELECT ("))
+
+    def test_projection_and_row_limit_are_independent_when_both_are_explicit(self):
+        question = "Return exactly 2 columns, id then station. Return exactly 2 rows. Order by id ascending."
+        contract = build_response_contract(question, self.catalog, GLOSSARY, ground_language(question, self.catalog))
+        sql = "SELECT id, station FROM desk_log ORDER BY id LIMIT 2"
+        self.assertEqual([], contract.review(sql)["findings"])
+        plan = {"project": [{"name": "id", "expr": "desk_log.id"},
+                            {"name": "station", "expr": "desk_log.station"}], "limit": 2}
+        self.assertEqual(2, contract.reconcile(plan)[0]["limit"])

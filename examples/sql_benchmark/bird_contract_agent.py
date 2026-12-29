@@ -280,7 +280,7 @@ async def run_recovery_contract(state, record, tool, complete, *, join_observer=
                                 p1_case_metrics=False, p1_plan_first=False, p1_deterministic_plan=False,
                                 p1_prediction_store=None, p1_prediction_namespace=None, p1_plan_fallback=False,
                                 p1_obligation_recovery=False, p1_compact_recovery_plan=True, p1_join_repair=True,
-                                p1_obligation_ledger=True, p1_intent_profile=None):
+                                p1_obligation_ledger=True, p1_intent_profile=None, p1_response_contract=None):
     """Use zero-shot for the first P1 submission and leave frozen truncation arms on their recorded path."""
     if p1_zero_shot is None:
         p1_zero_shot = p1_truncation_pilot is None
@@ -295,7 +295,8 @@ async def run_recovery_contract(state, record, tool, complete, *, join_observer=
                               p1_prediction_store=p1_prediction_store, p1_prediction_namespace=p1_prediction_namespace,
                               p1_plan_fallback=p1_plan_fallback, p1_obligation_recovery=p1_obligation_recovery,
                               p1_compact_recovery_plan=p1_compact_recovery_plan, p1_join_repair=p1_join_repair,
-                              p1_obligation_ledger=p1_obligation_ledger, p1_intent_profile=p1_intent_profile)
+                              p1_obligation_ledger=p1_obligation_ledger, p1_intent_profile=p1_intent_profile,
+                              p1_response_contract=p1_response_contract)
 
 
 async def run_contract(state, record, tool, complete, *, recover_rejections=False, join_observer=None,
@@ -305,7 +306,8 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                        p1_zero_shot=False, p1_zero_shot_grounding=False, p1_case_metrics=False, p1_plan_first=False,
                        p1_deterministic_plan=False, p1_prediction_store=None, p1_prediction_namespace=None,
                        p1_plan_fallback=False, p1_obligation_recovery=False, p1_compact_recovery_plan=True,
-                       p1_join_repair=True, p1_obligation_ledger=True, p1_intent_profile=None):
+                       p1_join_repair=True, p1_obligation_ledger=True, p1_intent_profile=None,
+                       p1_response_contract=None):
     """Run the controller, optionally assigning the first P1 length retry to a pilot arm."""
     if tool_costs is None:
         from system_agent.callbacks import TOOL_COSTS
@@ -318,6 +320,12 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         raise ValueError("p1_zero_shot cannot be used with a frozen truncation arm")
     if (p1_zero_shot_grounding or p1_case_metrics) and not p1_zero_shot:
         raise ValueError("experimental first-SQL profiles require p1_zero_shot")
+    if p1_response_contract not in (None, "shadow", "candidate"):
+        raise ValueError("p1_response_contract must be None, 'shadow' or 'candidate'")
+    if p1_response_contract is not None and not p1_zero_shot:
+        raise ValueError("The first-response contract requires the zero-shot path")
+    if p1_response_contract == "candidate" and p1_intent_profile is None:
+        raise ValueError("The response contract candidate requires a typed intent profile")
     if p1_plan_first and (not p1_zero_shot or p1_case_metrics or p1_zero_shot_grounding):
         raise ValueError("Plan-first requires its own zero-shot profile without draft-specific rewrites")
     if p1_deterministic_plan and not p1_plan_first:
@@ -413,6 +421,20 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             intent_language = ground_language(state["user_query"], intent_catalog, record["glossary"])
             intent_hints = intent_language.prompt_hints()
             intent_obligations = request_obligations(state["user_query"], intent_catalog, record["glossary"])
+    response_contract = None
+    if p1_response_contract is not None:
+        from .bird_intent import scoped_catalog
+        from .bird_intent_language import ground_language
+        from .bird_plan_sql import build_plan_catalog
+        from .bird_response_contract import build_response_contract
+
+        if p1_intent_profile is not None:
+            response_catalog, response_language = intent_catalog, intent_language
+        else:
+            response_catalog = scoped_catalog(build_plan_catalog(schema, paid), record["physical_columns"])
+            response_language = ground_language(state["user_query"], response_catalog, record["glossary"])
+        response_contract = build_response_contract(state["user_query"], response_catalog,
+                                                    record["glossary"], response_language)
     if p1_zero_shot:
         from .bird_zero_shot import (
             ZERO_SHOT_BINDING_RULE, ZERO_SHOT_FIELD_REVIEW, ZERO_SHOT_SYSTEM, anchored_bindings,
@@ -708,11 +730,12 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 system += ZERO_SHOT_BINDING_RULE
         context = zero_shot_context if zero_shot_first else pinned_context
         if plan_phase and not deterministic_phase:
+            anchored = tuple(item["field"] for item in intent_hints if item["status"] == "explicit") if intent_first else ()
+            if intent_first and p1_response_contract == "candidate":
+                anchored += response_contract.field_references()
             compact_evidence = planner_evidence("\n".join((question, *clarifications)),
                                                 intent_catalog if intent_first else plan_catalog, definitions,
-                                                anchored_fields=tuple(item["field"] for item in intent_hints
-                                                                      if item["status"] == "explicit")
-                                                if intent_first else ())
+                                                anchored_fields=anchored)
             prompt.pop("other_visible_definitions")
             prompt.pop("priority_definitions")
             prompt["plan_evidence"] = compact_evidence
@@ -721,9 +744,13 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             ]
             system, context = PLAN_SYSTEM, ""
             if intent_first:
-                # All typed arms receive the very same proposal prompt. Their contrast runs locally.
+                # The frozen typed profiles share a prompt. The response candidate has its own supplied evidence.
                 system += INTENT_SYSTEM
-                if semantic_contract := intent_obligations.prompt():
+                if p1_response_contract == "candidate":
+                    if signature := response_contract.prompt():
+                        prompt["response_contract"] = signature
+                        system += " Preserve the requested response contract using its evidence and catalog fields."
+                elif semantic_contract := intent_obligations.prompt():
                     prompt["request_obligations"] = semantic_contract
                 if intent_hints:
                     prompt["request_field_bindings"] = intent_hints
@@ -949,7 +976,8 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             })
         if intent_first:
             outcome = decide_intent(p1_intent_profile, text, question, intent_catalog, definitions, zero_shot_columns,
-                                    language=intent_language, obligations=intent_obligations)
+                                    language=intent_language, obligations=intent_obligations,
+                                    response_contract=response_contract if p1_response_contract == "candidate" else None)
             state["p1_intent"] = {**outcome.audit, "proposal": text, "response_sha256": digest(raw)}
             if outcome.sql is None:
                 break
@@ -1130,6 +1158,9 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                     state["p1_tabular_attestation"] = {"error": type(error).__name__}
             if p1_attestor is not None and original != sql:
                 alternate_drafts.add(original)
+        if p1_response_contract == "shadow" and zero_shot_first and name == "SUBMIT":
+            state["p1_response_contract"] = {"mode": "shadow", "requirements": response_contract.prompt(),
+                                             "sql_sha256": digest(sql), **response_contract.review(sql)}
         description = None
         if targeted_review or guided_retry:
             measure = json.loads(raw).get("measure")

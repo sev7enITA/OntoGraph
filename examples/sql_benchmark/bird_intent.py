@@ -176,7 +176,7 @@ def _date_fields(plan, catalog, comparison):
 
 
 def decide_intent(profile, plan, request, catalog, definitions, columns, *, fixed_rival=None, language=None,
-                  obligations=None):
+                  obligations=None, response_contract=None):
     """Use metadata only. Explicit fixed rivals enter through the offline qualification helper."""
     if profile not in INTENT_PROFILES:
         raise ValueError(f"Unknown intent profile: {profile!r}")
@@ -189,8 +189,13 @@ def decide_intent(profile, plan, request, catalog, definitions, columns, *, fixe
     if "unresolved" in plan:
         audit.update(reason="insufficient_evidence", detail=plan.get("unresolved"))
         return IntentDecision(None, audit)
+    if response_contract is not None:
+        obligations = response_contract.obligations
     obligations = obligations if obligations is not None else request_obligations(request, catalog)
     plan, revisions = revise_plan(plan, request, obligations)
+    if response_contract is not None:
+        plan, edits = response_contract.reconcile(plan)
+        revisions.extend(edits)
     audit.update(stage="compile", request_obligations=obligations.prompt(), plan_revisions=revisions,
                  effective_plan_sha256=digest(plan))
     try:
@@ -199,6 +204,13 @@ def decide_intent(profile, plan, request, catalog, definitions, columns, *, fixe
         audit.update(reason="unsupported_or_unbound_plan", detail=str(error)[:240],
                      error_code=getattr(error, "code", "plan_compile_error"), error_path=getattr(error, "path", None))
         return IntentDecision(None, audit)
+    if response_contract is not None:
+        review = response_contract.review(sql)
+        audit["response_contract"] = {"requirements": response_contract.prompt(), **review}
+        if review["findings"]:
+            audit.update(stage="contract", reason="response_contract_mismatch",
+                         error_path=review["findings"][0]["path"])
+            return IntentDecision(None, audit)
     bindings = _intent_slots(plan, catalog)
     language = language if language is not None else ground_language(request, catalog)
     anchors = {name: _binding(request, catalog.fields[name], roles, language) for name, roles in bindings.items()}
@@ -270,6 +282,8 @@ def decide_intent(profile, plan, request, catalog, definitions, columns, *, fixe
     explicit_primary = explicit and binding["span_status"] != "explicit" and len(candidates) == 1
     try:
         rival_sql, rival_mismatch = _compile(revised, request, catalog, definitions, columns)
+        if response_contract is not None and response_contract.review(rival_sql)["findings"]:
+            rival_mismatch = "response_contract_mismatch"
     except (ValueError, KeyError, TypeError, RecursionError):
         rival_sql, rival_mismatch = None, None
     if rival_sql is not None:

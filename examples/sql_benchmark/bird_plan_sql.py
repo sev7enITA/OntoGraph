@@ -3,7 +3,7 @@
 """Compile per-request relational plans from paid PostgreSQL observations."""
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from math import isfinite
 from types import MappingProxyType
@@ -139,6 +139,7 @@ class Field:
     kind: str
     path: tuple[str, ...] = ()
     meaning: str = ""
+    primary_key: bool = False
 
 
 @dataclass(frozen=True)
@@ -279,13 +280,19 @@ def build_plan_catalog(schema, paid):
                     kind = constraint.kind
                     if isinstance(kind, (exp.PrimaryKeyColumnConstraint, exp.UniqueColumnConstraint)):
                         keys.add((name, item.name))
+                    if isinstance(kind, exp.PrimaryKeyColumnConstraint):
+                        fields[reference] = replace(fields[reference], primary_key=True)
                     if isinstance(kind, exp.Reference):
                         references.append((name, (item.name,), kind))
             for constraint in item.expressions if isinstance(item, exp.Constraint) else (item,):
                 if isinstance(constraint, exp.ForeignKey):
                     references.append((name, tuple(key.name for key in constraint.expressions), constraint.args.get("reference")))
                 elif isinstance(constraint, exp.PrimaryKey) and len(constraint.expressions) == 1:
-                    keys.add((name, constraint.expressions[0].name))
+                    column = constraint.expressions[0].name
+                    keys.add((name, column))
+                    reference = f"{name}.{column}"
+                    if reference in fields:
+                        fields[reference] = replace(fields[reference], primary_key=True)
                 elif isinstance(constraint, exp.UniqueColumnConstraint) and isinstance(constraint.this, exp.Schema):
                     if len(constraint.this.expressions) == 1:
                         keys.add((name, constraint.this.expressions[0].name))
@@ -299,7 +306,7 @@ def build_plan_catalog(schema, paid):
             continue
         meaning = definition.get("column_meaning") if isinstance(definition, dict) else definition
         if isinstance(meaning, str):
-            fields[field.reference] = Field(field.reference, field.table, field.column, field.kind, meaning=meaning)
+            fields[field.reference] = replace(field, meaning=meaning)
         if not isinstance(definition, dict) or field.kind not in ("JSON", "JSONB"):
             continue
         for leaf in _paid_fields((field.table, field.column), definition.get("fields_meaning")):

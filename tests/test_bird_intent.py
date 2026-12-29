@@ -129,7 +129,7 @@ class ContrastiveIntentTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(ValueError, "eligible contrast"):
             self.decide("guard-shadow", grouped(ORIGIN), request, fixed_rival=(ORIGIN, "invented"))
 
-    async def episode(self, profile, request, completion):
+    async def episode(self, profile, request, completion, response_contract=None):
         state = {"user_query": request, "current_phase": 1, "initial_budget": 8, "budget_remaining": 8}
         record = {"column_meanings_sha256": digest(PAID), "physical_columns": tuple(physical_columns(DDL).values()),
                   "glossary": {"release": "a" * 64, "terms": []}}
@@ -150,7 +150,8 @@ class ContrastiveIntentTests(unittest.IsolatedAsyncioTestCase):
             return completion
 
         await run_recovery_contract(state, record, tool, complete, tool_costs=COSTS, p1_plan_first=True,
-                                    p1_deterministic_plan=True, p1_plan_fallback=True, p1_intent_profile=profile)
+                                    p1_deterministic_plan=True, p1_plan_fallback=True, p1_intent_profile=profile,
+                                    p1_response_contract=response_contract)
         return state, calls, reads, submissions
 
     async def test_real_controller_same_generation_for_all_typed_arms(self):
@@ -186,6 +187,32 @@ class ContrastiveIntentTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([*SCHEMA_TOOLS, "submit_sql"], reads)
         self.assertEqual(1, len(prompts))
         self.assertNotIn("p1_intent", state)
+
+    async def test_response_contract_candidate_repairs_projection_and_order_in_one_turn(self):
+        question = "Return exactly 2 columns, id then volume. Order by id ascending."
+        plan = {"from": "consignments", "project": [
+            {"name": "id", "expr": "consignments.id"}, {"name": "volume", "expr": ["count", "consignments.volume"]}],
+            "limit": 2, "order": [{"expr": "consignments.id", "desc": True}]}
+        state, prompts, reads, submissions = await self.episode(
+            "contrastive", question, json.dumps({"action": "SUBMIT", "value": plan}), "candidate")
+        self.assertEqual(1, len(prompts))
+        self.assertEqual([*SCHEMA_TOOLS, "submit_sql"], reads)
+        self.assertIn("response_contract", json.loads(prompts[0][1].split("\n", 1)[1]))
+        self.assertIn('ORDER BY "consignments"."id" ASC', submissions[0])
+        self.assertNotIn("COUNT", submissions[0])
+        self.assertNotIn("LIMIT", submissions[0])
+        self.assertEqual([], state["p1_intent"]["response_contract"]["findings"])
+
+    async def test_response_contract_shadow_keeps_direct_prompt_and_verbatim_sql(self):
+        question = "Return exactly 2 columns, id then volume. Order by id ascending."
+        sql = "SELECT id, volume FROM consignments ORDER BY id DESC LIMIT 2"
+        completion = json.dumps({"action": "SUBMIT", "value": sql})
+        _, plain_prompts, plain_reads, plain = await self.episode(None, question, completion)
+        state, shadow_prompts, shadow_reads, submitted = await self.episode(None, question, completion, "shadow")
+        self.assertEqual((plain_prompts, plain_reads, plain), (shadow_prompts, shadow_reads, submitted))
+        audit = state["p1_response_contract"]
+        self.assertEqual(digest(sql), audit["sql_sha256"])
+        self.assertEqual({"requested_order", "column_count_used_as_row_limit"}, {item["code"] for item in audit["findings"]})
 
 
 class IntentPilotGateTests(unittest.TestCase):
