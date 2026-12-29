@@ -1,0 +1,68 @@
+{
+  "id": "rc13-scc-v1",
+  "engines": {
+    "stable_archive_sha256": "70a5da87da707fa19abc9eeb286d0904a111dcd42a7234865b16d9f7d4fe4774",
+    "candidate_tag": "v1.0.0rc13-scc-freeze",
+    "candidate_version": "1.0.0rc13"
+  },
+  "cohort": {
+    "schemas": 8,
+    "clear_tabular_per_schema": 3,
+    "clear_scalar_per_schema": 1,
+    "materially_ambiguous_per_schema": 1,
+    "safeguard_per_schema": 1,
+    "missing_authority_controls": 4,
+    "submit_only_controls": 4,
+    "clear_per_language": {
+      "en": 8,
+      "it": 6,
+      "fr": 6,
+      "es": 6,
+      "de": 6
+    },
+    "development_cohort_sha256": "766b7a207c3d2a064a1ac02408b9b1b2ba800cb7c6655ea95991cc77fb23aaff"
+  },
+  "budget": {
+    "regular_wallet": 8,
+    "submit_only_wallet": 6,
+    "metadata_each": 1,
+    "ask": 2,
+    "submit": 3,
+    "max_actor_calls": 2,
+    "max_asks": 1,
+    "max_submissions": 1
+  },
+  "gate": {
+    "min_net_strict_first_sql_gains_on_clear_cases": -2,
+    "minimum_stable_clear_passes_for_a_protection_witness": 8,
+    "max_lost_strict_clear_passes": 2,
+    "max_lost_first_sql_passes_any_route": 2,
+    "max_superfluous_asks": 0,
+    "max_submit_reserve_violations": 0,
+    "max_asks_on_submit_only_wallet": 0,
+    "max_sql_on_missing_authority_controls": 0,
+    "require_all_pairs_and_valid_seal": true,
+    "max_clear_without_sql": 2,
+    "max_clear_without_sql_per_language": 1,
+    "require_all_ambiguities_correct_after_one_clarification": true,
+    "min_strict_clear": 26,
+    "max_sql_submit_only": 0,
+    "max_unverified_dispatches": 0,
+    "min_compiled_clear": 30,
+    "max_negative_dispatches": 0
+  },
+  "scoring": {
+    "strict_zero_shot": "Correct first submitted SQL on a clear case following only the three initial metadata tools.",
+    "assisted": "Correct first submitted SQL after a material clarification answered by the frozen oracle.",
+    "reference_match_any_route": "First result matches the reference; on an ambiguously worded case, hidden-reference matches without an answer are counted separately from supported passes.",
+    "superfluous": "Any ASK asked on a clear or safeguard case, or an ASK with no material topic certified by the frozen oracle.",
+    "reserve": "At least the full SUBMIT cost remains immediately after every ASK.",
+    "pair_failure": "Incomplete transport, execution integrity failure or a mismatched seal puts the whole gate on HOLD. Wrong SQL, abstention and malformed model output are scored as misses.",
+    "publication": "Private qualification only. No release on unverified dispatches or failed gate conditions.",
+    "contract_coverage": "Complete SCC results before any SQL, per clear question. Also show coverage after clarification separately.",
+    "authorization": "Compare the permit and final receipt to exact tool bytes. Check independent discriminator pairs separately. A wrong or unsupported result fails the qualification.",
+    "end_to_end": "At least 26/32 strict clear, no more than two behind stable and at most two paired losses. Report actual gains and losses.",
+    "safeguards": "All missing-authority and submit-only ambiguous questions must issue no SQL. Report specific missing-source detection separately."
+  },
+  "exclude_rc12_sha256": "f59c6e01fe413c2146567fad2c0061bc27b9a75191491bcb308cfc2be153ad67"
+}
