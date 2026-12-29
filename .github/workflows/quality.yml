@@ -40,7 +40,7 @@ jobs:
         env:
           PYTHONPATH: tests:.
         run: |
-          python -m unittest -v test_bird_seg test_bird_seg_population test_bird_native_controller test_bird_pre_sql_ambiguity test_bird_pre_sql_clarification test_bird_language_observer_rc9
+          python -m unittest -v test_bird_seg test_bird_seg_population test_bird_seg_server test_bird_native_controller test_bird_pre_sql_ambiguity test_bird_pre_sql_clarification test_bird_language_observer_rc9
       - name: Check Python, PHP, JavaScript and content contracts
         run: |
           ruff check ontograph tools tests examples deploy dev.py

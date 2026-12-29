@@ -63,17 +63,24 @@ def build_service(catalog, complete, *, episode_runner=None, simulator_delivery=
                 spec = SimpleNamespace(name=name)
                 payload = dict(args)
                 context_pin = guarded.scope()
+                def assert_current():
+                    if name == "submit_sql" and (
+                            payload != args or context_pin != guarded.scope() or spec.name != name
+                            or catalog.get(state["db_name"]) is not record or state.get("task_done")):
+                        raise PermissionError("Changed SQL or authorization after budget callback")
+
                 denied = await callbacks.before_tool_callback(spec, args, context)
                 if denied is not None:
                     raise RuntimeError("Action refused by the official budget callback")
-                if name == "submit_sql" and (payload != args or context_pin != guarded.scope()
-                                             or state.get("task_done") or spec.name != name):
-                    raise PermissionError("Changed SQL or authorization after budget callback")
+                assert_current()
                 if (simulator_delivery and name == "ask_user" and state.get("current_phase") == 1
                         and "p1_obligation_recovery" in state):
                     reply = await asyncio.to_thread(ask_simulator, tools._user_url("/ask"), state, args["question"])
                 else:
-                    reply = await asyncio.to_thread(getattr(tools, name), tool_context=context, **payload)
+                    def dispatch():
+                        assert_current()
+                        return getattr(tools, name)(tool_context=context, **payload)
+                    reply = await asyncio.to_thread(dispatch)
                 if reply.startswith(("Error:", "Error calling DB environment:", "No response from user.",
                                      "SQL Error: Server returned status", "Budget remaining:")):
                     raise RuntimeError("Benchmark service failed on " + name)
