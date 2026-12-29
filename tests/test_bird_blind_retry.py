@@ -7,7 +7,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from examples.sql_benchmark import bird_contract_agent as contract
+import rc11_proposal_replay as contract
 from examples.sql_benchmark.bird_blind_retry import (
     BLIND_RETRY_REVIEW,
     HELD_SUBMISSION_NOTE,

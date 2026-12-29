@@ -59,6 +59,8 @@ class MonthContrast:
         if not selection or len(matches) != 1:
             return None
         number, match = matches[0]
+        if answer[match.end():].strip() not in ("", ".", ")", ")."):
+            return None
         before = answer[selection.end():match.start()]
         if match.start() < selection.end() or re.search(r"[.!?;]", before) or _UNCERTAIN_SELECTION.search(before):
             return None

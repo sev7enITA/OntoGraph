@@ -186,7 +186,7 @@ class ClarificationGroundingTests(unittest.TestCase):
                     draft, accepted, self.meanings, reply, findings, prior_sql=prior), authorized)
 
     def test_controller_selects_once_after_a_fresh_clarification(self):
-        from examples.sql_benchmark import bird_contract_agent as contract
+        import rc11_proposal_replay as contract
         from ontograph.model import digest
 
         prefix = "SELECT COUNT(*) FROM allocations WHERE id > 0"

@@ -3,7 +3,7 @@
 import json
 import unittest
 
-from examples.sql_benchmark.bird_contract_agent import P1_PRE_SUBMISSION_REVIEW, run_recovery_contract
+from rc11_proposal_replay import P1_PRE_SUBMISSION_REVIEW, run_recovery_contract
 from examples.sql_benchmark.bird_p1_semantic_contract import first_submission_contract, review_first_submission
 from ontograph.model import digest
 

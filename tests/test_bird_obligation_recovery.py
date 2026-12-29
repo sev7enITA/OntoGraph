@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from examples.sql_benchmark.bird_blind_retry import OUT_OF_SCOPE_REPLY
-from examples.sql_benchmark.bird_contract_agent import GENERIC_PHASE_ONE_REJECTION, run_recovery_contract
+from rc11_proposal_replay import GENERIC_PHASE_ONE_REJECTION, run_recovery_contract
 from examples.sql_benchmark.bird_obligation_recovery import (
     ClarificationObservation, RecoveryEvidence, simulator_clarification_status,
 )

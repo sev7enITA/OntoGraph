@@ -8,8 +8,8 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
-from examples.sql_benchmark import bird_contract_agent as contract
-from examples.sql_benchmark.bird_contract_agent import parse_action
+import rc11_proposal_replay as contract
+from rc11_proposal_replay import parse_action
 from ontograph.model import digest
 from ontograph.sql_context import index_sql_columns
 
@@ -37,7 +37,7 @@ class ContractActionTests(unittest.TestCase):
     def test_recovery_reserves_the_next_submission(self):
         import asyncio
         from unittest.mock import AsyncMock
-        from examples.sql_benchmark.bird_contract_agent import inspect_rejection
+        from rc11_proposal_replay import inspect_rejection
 
         tool = AsyncMock()
         costs = {"submit_sql": 3, "execute_sql": 1}
@@ -49,7 +49,7 @@ class ContractActionTests(unittest.TestCase):
     def test_float_request_preserves_the_requested_output_type(self):
         import asyncio
         from unittest.mock import AsyncMock
-        from examples.sql_benchmark.bird_contract_agent import inspect_rejection
+        from rc11_proposal_replay import inspect_rejection
 
         tool = AsyncMock(return_value="rate\n----\n0.5")
         sql = "SELECT 0.5::float8 AS rate"

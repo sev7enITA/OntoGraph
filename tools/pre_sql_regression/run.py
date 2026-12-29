@@ -14,6 +14,7 @@ import re
 import runpy
 from subprocess import CalledProcessError
 import sys
+from time import perf_counter_ns
 import tarfile
 import tempfile
 from types import ModuleType
@@ -129,6 +130,9 @@ async def episode(inputs):
     record = {"glossary": inputs["glossary"], "column_meanings_sha256": digest(inputs["meanings"]),
               "physical_columns": case["grants"]}
     if inputs.get("pin_definitions"):
+        if __version__ == "1.0.0rc12":
+            from ontograph.model import text_digest
+            record["schema_sha256"] = text_digest(inputs["schema"])
         record["knowledge_definitions_sha256"] = digest(inputs.get("definitions", []))
     metadata = dict(zip(METADATA, (inputs["schema"], json.dumps(inputs["meanings"], ensure_ascii=False),
                                   json.dumps(inputs.get("definitions", []), ensure_ascii=False)), strict=True))
@@ -194,8 +198,16 @@ async def episode(inputs):
             generations.append({**previous, "current_prompt_sha256": actual,
                                 "archived_prompt_matches": actual == previous["prompt_sha256"], "replayed": True})
             return previous["content"]
+        started = perf_counter_ns()
         raw, receipt = local_generation(system, prompt, schema, digest, http_timeout=inputs.get("http_timeout"))
+        receipt["latency_ns"] = perf_counter_ns() - started
         generations.append(receipt)
+        if arm == "atomic" and __version__ == "1.0.0rc12":
+            class Completion(str):
+                pass
+            raw = Completion(raw)
+            raw.finish_reason = receipt["finish_reason"]
+            raw.usage = receipt["usage"]
         return raw
 
     options = dict(tool_costs=costs, p1_plan_first=True, p1_deterministic_plan=True, p1_plan_fallback=True,
@@ -223,7 +235,7 @@ async def episode(inputs):
     return {"arm": arm, "case": case["id"], "engine": __version__, "sqlglot": sqlglot.__version__,
             "initial_wallet": wallet, "trajectory": trajectory, "generations": generations,
             "audit": state.get("p1_pre_sql_ambiguity"), "intent": state.get("p1_intent", {}).get("reason"),
-            **({"atomic": state["p1_atomic_native"]} if arm == "atomic" else {})}
+            **({"atomic": state["p1_atomic_native"], "seg": state.get("seg_receipts", [])} if arm == "atomic" else {})}
 
 
 def archive(commit, destination):

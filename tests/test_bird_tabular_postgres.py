@@ -3,7 +3,7 @@
 import json
 import unittest
 
-from examples.sql_benchmark.bird_contract_agent import run_recovery_contract
+from rc11_proposal_replay import run_recovery_contract
 from examples.sql_benchmark.bird_join_cardinality import AggregateGrain, TableFacts, UniqueKey
 from examples.sql_benchmark.bird_tabular_postgres import (
     NativeResult,

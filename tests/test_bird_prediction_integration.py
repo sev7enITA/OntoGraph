@@ -10,7 +10,7 @@ from copy import deepcopy
 from pathlib import Path
 from unittest.mock import patch
 
-from examples.sql_benchmark.bird_contract_agent import run_recovery_contract
+from rc11_proposal_replay import run_recovery_contract
 from examples.sql_benchmark.bird_interact import physical_columns
 from examples.sql_benchmark.bird_interact_grounded import compact_schema
 from examples.sql_benchmark.bird_plan_resolver import (

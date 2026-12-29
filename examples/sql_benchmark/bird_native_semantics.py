@@ -104,9 +104,13 @@ def _unquoted(request):
 def required_authority(request, definitions):
     """Match explicit source references to versioned, machine-checkable paid authority."""
     matches = tuple(_SOURCE.finditer(_fold(_unquoted(request))))
-    if not matches:
-        return None, ()
     required = {_normalize(match["document"]) for match in matches}
+    external = re.search(r"\b(?:our|the) (?:signed )?([\w-]+(?: (?!the |our )[\w-]+){0,3} "
+                         r"(?:agreement|policy|contract|rider|protocol))\b", _fold(_unquoted(request)))
+    if external and not required:
+        required.add(_normalize(external[1]))
+    if not required:
+        return None, ()
     resolved = {}
     for entry in definitions:
         authority = entry.get("authority") if isinstance(entry, dict) else None
@@ -118,6 +122,9 @@ def required_authority(request, definitions):
             key = _normalize(name)
             if key not in required:
                 continue
+            if (authority.get("applicable", True) is not True
+                    or any(key in authority for key in ("expires", "effective_from", "effective_until", "scope"))):
+                return "missing_authority", ()
             if key in resolved and resolved[key] != authority:
                 return "conflicting_authority", ()
             resolved[key] = authority

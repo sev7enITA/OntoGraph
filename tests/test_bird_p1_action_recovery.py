@@ -7,7 +7,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from examples.sql_benchmark import bird_contract_agent as contract
+import rc11_proposal_replay as contract
 from ontograph.model import digest
 
 

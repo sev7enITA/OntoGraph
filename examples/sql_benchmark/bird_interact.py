@@ -264,6 +264,8 @@ def install_adapter(catalog, *, context_format="release", completion_recovery=Fa
         return await callbacks.before_model_callback(callback_context, llm_request)
 
     async def before_tool(tool, args, tool_context):
+        if tool.name in {"execute_sql", "submit_sql"}:
+            return {"error": "SEG authorization required. Use the guarded native server."}
         recovery = active_recovery.get()
         if recovery is not None and not recovery.phase1_finished:
             if tool.name != "submit_sql" or recovery.submission_attempted:

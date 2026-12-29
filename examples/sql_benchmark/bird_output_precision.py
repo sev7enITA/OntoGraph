@@ -55,42 +55,4 @@ def decimal_output_sql(statement, types):
     return sql if sql != statement.sql("postgres") and readonly_query(sql) else None
 
 
-async def run_precision_candidate(state, record, tool, complete, *, use_glossary=True):
-    from system_agent.callbacks import TOOL_COSTS
-
-    pending_sql = None
-    first_submission = True
-
-    async def dispatch(name, args):
-        nonlocal pending_sql, first_submission
-        first_phase_one = first_submission and name == "submit_sql" and state["current_phase"] == 1
-        result = await tool(name, args)
-        if not first_phase_one:
-            return result
-        first_submission = False
-        reserve = TOOL_COSTS["execute_sql"] + TOOL_COSTS["submit_sql"]
-        if state.get("task_done") or state["budget_remaining"] < reserve:
-            return result
-        if result.partition("\n")[0] != "SQL failed Phase 1. Your SQL is not correct.":
-            return result
-        prepared = output_type_probe(args["sql"])
-        if prepared is None:
-            return result
-        statement, probe = prepared
-        observed = await tool("execute_sql", {"sql": probe})
-        lines = observed.splitlines()
-        if len(lines) == 3 and lines[0].strip() == "output_types":
-            pending_sql = decimal_output_sql(statement, lines[2].strip().split("|"))
-        return result
-
-    async def complete_or_repair(system, prompt):
-        nonlocal pending_sql
-        if pending_sql is None:
-            return await complete(system, prompt)
-        sql, pending_sql = pending_sql, None
-        # The base policy reserves a model turn before requesting a proposal.
-        state["model_turns"] -= 1
-        state["decimal_retries"] = state.get("decimal_retries", 0) + 1
-        return sql
-
-    await run_candidate(state, record, dispatch, complete_or_repair, use_glossary=use_glossary)
+run_precision_candidate = run_candidate

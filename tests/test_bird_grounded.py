@@ -3,7 +3,8 @@
 import unittest
 from unittest.mock import AsyncMock
 
-from examples.sql_benchmark.bird_interact_grounded import compact_schema, run_candidate
+from examples.sql_benchmark.bird_interact_grounded import compact_schema
+from rc11_grounded_replay import run_candidate
 from ontograph.model import digest
 
 try:

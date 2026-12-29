@@ -14,8 +14,9 @@ from ontograph.model import digest
 # These are lexical families, never database identifiers or observed category values.
 _ROLES = (
     ("region", "residence", ("residence region", "region of residence", "regione di residenza",
-                             "région de résidence")),
-    ("region", "shipping", ("shipping region", "shipment region", "regione di spedizione", "région d’expédition")),
+                             "région de résidence", "región de residencia", "Wohnregion", "Wohnsitzregion")),
+    ("region", "shipping", ("shipping region", "shipment region", "regione di spedizione", "région d’expédition",
+                            "región de envío", "región de expedición", "Versandregion")),
     ("region", "delivery", ("delivery region", "destination region", "regione di consegna", "région de livraison")),
     ("region", "billing", ("billing region", "regione di fatturazione", "région de facturation")),
     ("date", "creation", ("created date", "creation date", "date created", "created at", "data di creazione",
@@ -194,7 +195,7 @@ def ground_language(request, catalog, glossary=None):
         field_axes[reference] = axes
         for phrase in phrases:
             form = _words(phrase.text)
-            if form and form not in generic_lookup and (len(form) > 1 or phrase.origin == "pinned_glossary"):
+            if form and form not in generic_lookup and (len(form) > 1 or phrase.origin in ("pinned_glossary", "role_lexicon")):
                 bound = entries[form]
                 if reference not in bound or phrase.origin == "pinned_glossary":
                     bound[reference] = phrase

@@ -5,7 +5,7 @@ import json
 import unittest
 from unittest.mock import Mock
 
-from examples.sql_benchmark.bird_contract_agent import run_recovery_contract
+from rc11_proposal_replay import run_recovery_contract
 from examples.sql_benchmark.bird_zero_shot import (
     anchored_bindings, compile_contract, declared_columns, episode_grounding, paid_columns, review_submission, unbound_fields,
     verifies_field_revision,

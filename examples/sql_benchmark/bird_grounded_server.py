@@ -9,7 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from .bird_interact import load_catalog
-from .bird_interact_grounded import run_candidate
+from .bird_seg import ExecutionGate
 from .bird_simulator_evidence import ask_simulator
 
 
@@ -61,27 +61,35 @@ def build_service(catalog, complete, *, episode_runner=None, simulator_delivery=
                 if state["budget_remaining"] < callbacks.TOOL_COSTS[name]:
                     raise RuntimeError("Insufficient budget for action")
                 spec = SimpleNamespace(name=name)
+                payload = dict(args)
+                context_pin = guarded.scope()
                 denied = await callbacks.before_tool_callback(spec, args, context)
                 if denied is not None:
                     raise RuntimeError("Action refused by the official budget callback")
+                if name == "submit_sql" and (payload != args or context_pin != guarded.scope()
+                                             or state.get("task_done") or spec.name != name):
+                    raise PermissionError("Changed SQL or authorization after budget callback")
                 if (simulator_delivery and name == "ask_user" and state.get("current_phase") == 1
                         and "p1_obligation_recovery" in state):
                     reply = await asyncio.to_thread(ask_simulator, tools._user_url("/ask"), state, args["question"])
                 else:
-                    reply = await asyncio.to_thread(getattr(tools, name), tool_context=context, **args)
+                    reply = await asyncio.to_thread(getattr(tools, name), tool_context=context, **payload)
                 if reply.startswith(("Error:", "Error calling DB environment:", "No response from user.",
                                      "SQL Error: Server returned status", "Budget remaining:")):
                     raise RuntimeError("Benchmark service failed on " + name)
                 await callbacks.after_tool_callback(spec, args, context, reply)
                 return reply
 
-            async def complete_with_budget(system, prompt):
-                return await complete(system, stress_budget_prompt(state, callbacks.TOOL_COSTS, prompt))
+            from .bird_native_controller import run_atomic_native
 
+            record = catalog[state["db_name"]]
+            guarded = ExecutionGate(tool, state, record, callbacks.TOOL_COSTS)
             if episode_runner is None:
-                await run_candidate(state, catalog[state["db_name"]], tool, complete_with_budget)
+                await run_atomic_native(state, record, guarded, complete, callbacks.TOOL_COSTS)
             else:
-                await episode_runner(state, catalog[state["db_name"]], tool, complete)
+                async def observations(name, args):
+                    return await guarded(name, args)
+                await episode_runner(state, record, observations, complete)
             completed["result"] = {"state": state, "response": "Episode finished."}
             return completed["result"]
 
@@ -112,6 +120,8 @@ def main():
             response = await client.post(base + "/chat/completions", headers=headers, json=payload)
             response.raise_for_status()
             choice = response.json()["choices"][0]
+            if choice.get("finish_reason") != "stop":
+                return ""
             return choice["message"].get("content") or ""
 
     uvicorn.run(build_service(load_catalog(args.catalog), complete), host="127.0.0.1",

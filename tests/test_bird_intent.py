@@ -6,7 +6,7 @@ import sqlite3
 import unittest
 from contextlib import closing
 
-from examples.sql_benchmark.bird_contract_agent import run_recovery_contract
+from rc11_proposal_replay import run_recovery_contract
 from examples.sql_benchmark.bird_intent import decide_intent, scoped_catalog
 from examples.sql_benchmark.bird_intent_pilot import evaluate
 from examples.sql_benchmark.bird_interact import physical_columns

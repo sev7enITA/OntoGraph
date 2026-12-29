@@ -5,7 +5,6 @@
 import argparse
 from pathlib import Path
 from .bird_grounded_server import build_service
-from .bird_gpu_candidate import run_candidate
 from .bird_interact import load_catalog
 
 
@@ -40,12 +39,9 @@ def main():
             response.raise_for_status()
             return response.json()["text"]
 
-    episode_runner = run_candidate
     if args.output_precision_retry:
-        from .bird_output_precision import run_precision_candidate
-
-        episode_runner = run_precision_candidate
-    app = build_service(load_catalog(args.catalog), infer, episode_runner=episode_runner)
+        parser.error("SEG does not permit diagnostic SQL probes")
+    app = build_service(load_catalog(args.catalog), infer)
     uvicorn.run(app, host="127.0.0.1", port=settings.system_agent_port)
 
 

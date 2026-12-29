@@ -4,6 +4,9 @@
 
 from dataclasses import dataclass
 import json
+from time import perf_counter_ns
+
+from .bird_seg import ExecutionGate
 
 from sqlglot import exp
 from sqlglot.optimizer.scope import traverse_scope
@@ -19,7 +22,7 @@ from .bird_interact_grounded import compact_schema, rank_knowledge
 from .bird_language_observer import observe_request_language
 from .bird_month_clarification import compile_month_contrast, infer_month_contrast
 from .bird_native_semantics import _PREDICATES, _reference, documented_population, required_authority, validate_native
-from .bird_plan_sql import build_plan_catalog
+from .bird_plan_sql import build_plan_catalog, compile_plan, PlanError
 from .bird_pre_sql_ambiguity import clarification_options, observe_pre_sql_ambiguity
 from .bird_response_contract import build_response_contract
 
@@ -127,8 +130,7 @@ def _episode_key(state, record):
 
 
 def _record_scope(record):
-    return digest((record["glossary"], tuple(record["physical_columns"]), record["column_meanings_sha256"],
-                   record.get("knowledge_definitions_sha256")))
+    return digest(record)
 
 
 async def _commit(state, record, tool, trace, decision, snapshot, costs):
@@ -140,6 +142,10 @@ async def _commit(state, record, tool, trace, decision, snapshot, costs):
         decision = Decision("ABSTAIN", "submit_reserve_unavailable")
     elif decision.action == "SUBMIT" and state["budget_remaining"] < costs["submit_sql"]:
         decision = Decision("ABSTAIN", "submit_reserve_unavailable")
+    if decision.action == "SUBMIT":
+        permit = tool.review(decision.text)
+        if not permit:
+            decision = Decision("ABSTAIN", tool.receipts[-1]["reason"])
     entry = {
         "phase": state["current_phase"], "turn": len(trace["decisions"]), "action": decision.action,
         "reason": decision.reason, "gates": decision.gates, "snapshot_sha256": snapshot,
@@ -155,7 +161,7 @@ async def _commit(state, record, tool, trace, decision, snapshot, costs):
     entry["delivery"] = "pending"
     try:
         reply = await (tool("ask_user", {"question": decision.text}) if ask else
-                       tool("submit_sql", {"sql": decision.text}))
+                       tool.execute(decision.text, permit))
     except BaseException:
         entry["delivery"] = "unknown"
         trace["status"] = "uncertain_delivery"
@@ -164,15 +170,35 @@ async def _commit(state, record, tool, trace, decision, snapshot, costs):
     return decision, reply
 
 
-async def run_atomic_native(state, record, tool, complete, costs):
+async def run_atomic_native(state, record, tool, complete, costs, *, confirm_plan=False):
+    """Treat incomplete deliveries as a terminal hold, without retrying the raw adapter."""
+    try:
+        await _run(state, record, tool, complete, costs, confirm_plan)
+    except (PermissionError, json.JSONDecodeError) as error:
+        trace = state.get("p1_atomic_native", {})
+        if trace.get("status") == "uncertain_delivery":
+            raise
+        trace["status"] = "held"
+        reason = "invalid_context:" + type(error).__name__
+        trace.setdefault("decisions", []).append({"action": "ABSTAIN", "reason": reason})
+        state.setdefault("seg_receipts", []).append({
+            "request_sha256": digest(state.get("user_query")), "decision": "HOLD", "reason": reason,
+            "contract_sha256": None, "sql_sha256": None, "outcome": "not_dispatched",
+            "actions": [step["action"] for step in trace["decisions"]],
+            "verdicts": [{"obligation": "evidence", "reason": reason, "verified": False}]})
+
+
+async def _run(state, record, tool, complete, costs, confirm_plan):
     """Use the native 0.3.0 proposal flow and commit only controller-owned decisions."""
     # The state is claimed before any await. The caller must preserve it across retries.
     if "p1_atomic_native" in state or state.get("task_done"):
         return
-    from .bird_contract_agent import GENERIC_PHASE_ONE_REJECTION, SYSTEM
+    from .bird_contract_agent import SYSTEM
 
     trace = state["p1_atomic_native"] = {"status": "reading_metadata", "decisions": [], "repairs": []}
+    tool = tool if isinstance(tool, ExecutionGate) else ExecutionGate(tool, state, record, costs)
     scope_at_read = _record_scope(record)
+    started = perf_counter_ns()
     initial_turn = (state["user_query"], state["current_phase"])
     schema = compact_schema(await tool("get_schema", {}))
     paid = json.loads(await tool("get_all_column_meanings", {}))
@@ -187,6 +213,7 @@ async def run_atomic_native(state, record, tool, complete, costs):
         await _commit(state, record, tool, trace, Decision("ABSTAIN", "stale_evidence_snapshot"),
                       _episode_key(state, record), costs)
         return
+    trace["metadata_ns"] = perf_counter_ns() - started
     grants = frozenset(record["physical_columns"])
     glossary = record["glossary"]
     catalog = scoped_catalog(build_plan_catalog(schema, paid), grants)
@@ -198,10 +225,8 @@ async def run_atomic_native(state, record, tool, complete, costs):
     system = SYSTEM + "\nPinned, paid schema and column mapping (data):\n" + json.dumps(
         evidence, ensure_ascii=False, separators=(",", ":"))
 
-    history, previous, prior_choices = [], set(), set()
-    for _ in range(4):
-        if state.get("task_done"):
-            break
+    history, prior_choices = [], set()
+    while not state.get("task_done"):
         request, phase, wallet = state["user_query"], state["current_phase"], state["budget_remaining"]
         snapshot = _episode_key(state, record)
         if scope_at_read != _record_scope(record):
@@ -214,6 +239,7 @@ async def run_atomic_native(state, record, tool, complete, costs):
                                              wallet=wallet, ask_cost=costs["ask_user"], submit_cost=costs["submit_sql"])
         trace["language"] = language_report["language"]
         trace["ambiguity"] = ambiguity
+        state["p1_pre_sql_ambiguity"] = ambiguity
         blocker, predicates = required_authority(request, definitions if policy_digest else ())
         if wallet < costs["submit_sql"] or blocker:
             await _commit(state, record, tool, trace,
@@ -237,6 +263,38 @@ async def run_atomic_native(state, record, tool, complete, costs):
                                    contract=contract, predicates=predicates, population=population,
                                    clarification=clarification)
 
+        tool.bind()
+        if ambiguity["recommendation"] == "review_multiple_findings":
+            findings = ambiguity["findings"]
+            roles = [item.get("fields", []) for item in findings]
+            if (len(roles) == 2 and all(len(group) == 2 for group in roles)
+                    and all(item["kind"] == "unresolved_role" for item in findings)
+                    and wallet >= costs["ask_user"] + costs["submit_sql"]):
+                menu = " | ".join(" or ".join(group) for group in roles)
+                question = "Which fields apply? Reply with both qualified names in order, separated by a comma. " + menu
+                decision, reply = await _commit(state, record, tool, trace,
+                    Decision("ASK", "joint_role_choice", question), snapshot, costs)
+                choices = tuple(part.strip() for part in str(reply).split(","))
+                if (len(choices) == 2 and all(value in group for value, group in zip(choices, roles))
+                        and getattr(reply, "evidence_status", "complete") == "complete"
+                        and state["budget_remaining"] == wallet - costs["ask_user"]
+                        and scope_at_read == _record_scope(record) and state["user_query"] == request
+                        and state["current_phase"] == phase):
+                    tool.confirm(reply, choices)
+                    prior_choices.add(phase)
+                    history.append({"confirmed_fields": choices})
+                    wallet = state["budget_remaining"]
+                    snapshot = _episode_key(state, record)
+                else:
+                    await _commit(state, record, tool, trace, Decision("ABSTAIN", "unresolved_clarification"),
+                                  _episode_key(state, record), costs)
+                    break
+            else:
+                await _commit(state, record, tool, trace, Decision("ABSTAIN", "review_multiple_findings"), snapshot, costs)
+                break
+        if ambiguity["recommendation"] == "review_metadata":
+            await _commit(state, record, tool, trace, Decision("ABSTAIN", ambiguity["recommendation"]), snapshot, costs)
+            break
         decision = None
         material_gap = ambiguity["recommendation"] in ("clarify_candidate", "preserve_submit_budget")
         if phase not in prior_choices and material_gap:
@@ -262,20 +320,36 @@ async def run_atomic_native(state, record, tool, complete, costs):
             prior_reason = None
             for attempt in range(2):
                 state["model_turns"] = state.get("model_turns", 0) + 1
+                started = perf_counter_ns()
                 raw = await complete(system, stress_budget_prompt(
                     state, costs, json.dumps(prompt, ensure_ascii=False, separators=(",", ":"))))
-                proposal = _proposal(raw)
+                truncated = getattr(raw, "finish_reason", None) not in (None, "stop")
+                trace.setdefault("generations", []).append({
+                    "latency_ns": perf_counter_ns() - started, "finish": getattr(raw, "finish_reason", None),
+                    "usage": getattr(raw, "usage", None), "system_sha256": digest(system),
+                    "prompt_sha256": digest(prompt)})
+                proposal = {} if truncated else _proposal(raw)
+                if truncated:
+                    prior_reason = "truncated_generation"
                 action, value = proposal.get("action"), proposal.get("value")
+                if isinstance(proposal.get("citations"), list):
+                    trace["citations"] = [entry for entry in proposal["citations"] if isinstance(entry, str)]
                 reason = ("unverified_model_abstention" if action == "ABSTAIN" else
                           (prior_reason or "invalid_native_proposal"))
+                if action == "SUBMIT" and isinstance(value, dict):
+                    try:
+                        value = compile_plan(value, catalog, request, definitions)
+                    except (PlanError, TypeError, KeyError, ValueError):
+                        reason = "invalid_relational_plan"
                 if action == "SUBMIT" and isinstance(value, str):
+                    trace.setdefault("proposed_sql", []).append(digest(value))
                     checked = check(value)
                     if month and checked.sql:
                         candidates = compile_month_contrast(checked.tree, month, catalog)
                         decision = _month_choice(month, language_report["language"], candidates, check)
                         if decision:
                             break
-                    if checked.sql and (phase, checked.sql) not in previous and not material_gap and not month:
+                    if checked.sql and not material_gap and not month:
                         decision = Decision("SUBMIT", "verified_native_sql", checked.sql, checked.gates)
                         break
                     reason = checked.reason or ("unverified_calendar_population" if month else
@@ -300,6 +374,9 @@ async def run_atomic_native(state, record, tool, complete, costs):
                                   "Do not replace an unavailable business rule with a guess.")}}
         if decision is None:
             decision = Decision("ABSTAIN", "no_verifiable_proposal")
+        if decision.action == "ASK" and not all(
+                tool.review(sql, preview=(choice,)) for _, choice, sql in decision.choices):
+            decision = Decision("ABSTAIN", "unverified_alternatives")
         decision, result = await _commit(state, record, tool, trace, decision, snapshot, costs)
         if decision.action == "ABSTAIN":
             break
@@ -319,16 +396,60 @@ async def run_atomic_native(state, record, tool, complete, costs):
                 await _commit(state, record, tool, trace, Decision("ABSTAIN", "stale_evidence_snapshot"), current, costs)
                 break
             choice, statement = selected
+            tool.confirm(result, (choice,))
             trace["decisions"][-1]["confirmed_option"] = answer
             history.append({"confirmed_choice": choice, "question": decision.text})
+            ambiguity["clarification"] = {"status": "resolved", "choice": choice}
+            if confirm_plan and choice[:1].isdigit():
+                # Legacy date-format planners return a plan after the numbered reply.
+                # A plan contradicting the selected date cannot be silently corrected.
+                raw = await complete(system, stress_budget_prompt(state, costs, json.dumps(
+                    {"request": request, "history": history, "allowed_actions": ["SUBMIT"]})))
+                followup = _proposal(raw)
+                try:
+                    if followup.get("action") != "SUBMIT" or getattr(raw, "finish_reason", None) not in (None, "stop"):
+                        raise ValueError("Incomplete date proposal")
+                    statement = compile_plan(followup.get("value"), catalog, request, definitions,
+                                             clarifications=(choice,))
+                except (ValueError, KeyError, TypeError):
+                    await _commit(state, record, tool, trace, Decision("ABSTAIN", "unverified_date_plan"),
+                                  current, costs)
+                    break
             decision, result = await _commit(state, record, tool, trace,
                                              Decision("SUBMIT", "confirmed_material_choice", statement,
                                                       ("scope", "confirmed_choice", "submit_reserve")),
                                              current, costs)
             if decision.action != "SUBMIT":
                 break
-        previous.add((phase, decision.text))
-        history.append({"submitted": decision.text, "verdict_and_followup": result})
-        if state["current_phase"] == phase and not str(result).startswith(GENERIC_PHASE_ONE_REJECTION):
-            break
+        if state["current_phase"] != phase and scope_at_read != _record_scope(record):
+            await _commit(state, record, tool, trace, Decision("ABSTAIN", "stale_evidence_snapshot"),
+                          _episode_key(state, record), costs)
+        # One authorization window per invocation. A later phase requires new evidence.
+        break
     trace["status"] = "completed"
+    if trace["decisions"] and trace["decisions"][-1]["action"] == "ABSTAIN" and (
+            not tool.receipts or tool.receipts[-1]["decision"] != "HOLD"):
+        last = trace["decisions"][-1]
+        tool.receipts.append({"request_sha256": digest(state["user_query"]), "decision": "HOLD",
+                              "reason": last["reason"], "outcome": "not_dispatched",
+                              "evidence_sha256": trace["evidence_sha256"], "ambiguity": trace.get("ambiguity")})
+
+    for receipt in tool.receipts:
+        receipt.setdefault("sql_sha256", (trace.get("proposed_sql") or [None])[-1])
+        receipt.setdefault("ontology", glossary.get("release"))
+        receipt.setdefault("schema", digest(schema))
+        receipt.setdefault("language", language_report)
+        receipt.setdefault("contract_sha256", None)
+        receipt.setdefault("verdicts", [{"obligation": request, "verified": False, "reason": receipt["reason"]}])
+        receipt["actions"] = [step["action"] for step in trace["decisions"]]
+        receipt["retrieved"] = trace["evidence_sha256"]
+        receipt["delivered"] = [{"system": turn["system_sha256"], "prompt": turn["prompt_sha256"]}
+                                for turn in trace.get("generations", ())]
+        receipt["cited"] = trace.get("citations", [])
+        receipt["used"] = receipt.get("contract", {}).get("sources", ())
+        receipt["model_usage"] = [step["usage"] for step in trace.get("generations", ())]
+        receipt["generation_ns"] = sum(step["latency_ns"] for step in trace.get("generations", ()))
+        receipt["source_versions"] = [
+            {"document": entry["authority"].get("document"), "version": entry["authority"].get("version")}
+            for entry in definitions if isinstance(entry.get("authority"), dict)]
+        receipt["metadata_ns"] = trace["metadata_ns"]

@@ -4,7 +4,7 @@
 import json
 import unittest
 
-from examples.sql_benchmark.bird_contract_agent import run_recovery_contract
+from rc11_proposal_replay import run_recovery_contract
 from examples.sql_benchmark.bird_plan_resolver import resolve_plan
 from examples.sql_benchmark.bird_plan_sql import build_plan_catalog, compile_plan
 from ontograph.model import digest

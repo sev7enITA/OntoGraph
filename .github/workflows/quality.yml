@@ -5,7 +5,7 @@ name: Quality and package
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, 'release/1.0.0rc12']
     tags: ['v[0-9]*']
   schedule:
     - cron: '17 6 * * 1'
@@ -36,6 +36,11 @@ jobs:
         run: |
           uv sync --locked --no-default-groups --group quality --extra rdf --extra mcp --python "$(command -v python)"
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: Require evidence-bound SQL and all paired SEG controls
+        env:
+          PYTHONPATH: tests:.
+        run: |
+          python -m unittest -v test_bird_seg test_bird_native_controller test_bird_pre_sql_ambiguity test_bird_pre_sql_clarification test_bird_language_observer_rc9
       - name: Check Python, PHP, JavaScript and content contracts
         run: |
           ruff check ontograph tools tests examples deploy dev.py
@@ -94,6 +99,10 @@ jobs:
           name: engine-coverage
           path: out/coverage/
           if-no-files-found: error
+      - name: Block RC12 promotion pending independent qualification
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/') || github.event_name == 'pull_request'
+        run: |
+          python -c "import ontograph as o, sys; sys.exit('RC12 is a qualification freeze, not a release') if o.__version__ == '1.0.0rc12' else None"
       - name: Build the wheel from the source distribution
         run: |
           export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)

@@ -11,8 +11,8 @@ import unittest
 from unittest.mock import patch
 
 try:
-    from examples.sql_benchmark import bird_contract_agent as agent
-    from examples.sql_benchmark.bird_contract_agent import review_p1_sql, run_recovery_contract
+    import rc11_proposal_replay as agent
+    from rc11_proposal_replay import review_p1_sql, run_recovery_contract
     from examples.sql_benchmark.dataagent_sql_contract import select_sql_answer
     from examples.sql_benchmark.sql_attestation import OutputGrain, Population, Scope, SqlAttestor, candidate_id
 except ModuleNotFoundError as error:

@@ -4,7 +4,7 @@
 import json
 import unittest
 
-from examples.sql_benchmark.bird_contract_agent import GENERIC_PHASE_ONE_REJECTION, run_recovery_contract
+from rc11_proposal_replay import GENERIC_PHASE_ONE_REJECTION, run_recovery_contract
 from examples.sql_benchmark.bird_zero_shot_metrics import compile_metric_contract, review_metric_submission
 from ontograph.model import digest
 from ontograph.semantic_contract import UNKNOWN, VERIFIED

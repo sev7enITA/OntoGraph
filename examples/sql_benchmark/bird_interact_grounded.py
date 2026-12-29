@@ -95,71 +95,7 @@ def extract_statement(reply):
 
 
 async def run_candidate(state, record, tool, complete, *, use_glossary=True):
-    """tool dispatches through the official a-Interact cost and trajectory callbacks."""
-    schema = compact_schema(await tool("get_schema", {}))
-    live = json.loads(await tool("get_all_column_meanings", {}))
-    if digest(live) != record["column_meanings_sha256"]:
-        raise ValueError("Column metadata differs from the frozen release")
-    physical = record.get("physical_columns", ())
-    kb = json.loads(await tool("get_all_knowledge_definitions", {}))
-    history = []
-    clarify_count = Counter()
-    probe_count = Counter()
-    last_sql = {}
-    malformed = 0
-    while not state.get("task_done") and state["budget_remaining"] >= 3 and state.get("model_turns", 0) < 60:
-        phase = state["current_phase"]
-        budget = state["budget_remaining"]
-        search = state["user_query"] + "\n" + "\n".join(text for role, text in history if role in {"User", "Task"})
-        evidence = {"request": state["user_query"], "schema_and_sample": schema,
-                    "semantics": semantic_context(record, search, kb, use_glossary), "history": history}
-        can_ask = clarify_count[phase] < 2 and budget >= (8 if phase == 1 else 5) and malformed == 0
-        can_probe = probe_count[phase] < 2 and budget >= (7 if phase == 1 else 4) and malformed == 0
-        directive = (
-            "If a material business ambiguity remains, output ASK followed by one targeted question for the user. "
-            "Ask about the missing definition or output choice, never SQL or implementation. Otherwise write the SQL directly. "
-            if can_ask else ""
-        )
-        if can_probe:
-            directive += ("For unknown stored values or a diagnostic check, you may output PROBE followed by "
-                          "one small read-only SELECT. Use equality, DISTINCT or LIMIT as appropriate. ")
-        prompt = directive + (
-            "Return one read-only PostgreSQL query without commentary. For a follow-up, adapt the accepted SQL. "
-            "After a rejection revise the interpretation, output shape, predicates or computation using the evidence.\n"
-        ) + json.dumps(evidence, ensure_ascii=False, separators=(",", ":"))
-        state["model_turns"] = state.get("model_turns", 0) + 1
-        reply = (await complete(SYSTEM, prompt)).strip()
-        action = action_parts(reply)
-        if can_probe and action and action[0] == "PROBE":
-            probe = extract_statement(action[1])
-            if probe:
-                probe = physical_identifiers(probe, physical)
-                observation = await tool("execute_sql", {"sql": probe})
-                history.extend([("Probe", probe), ("Observed", observation[:3000])])
-                probe_count[phase] += 1
-                continue
-        if can_ask and action and action[0] == "ASK" and len(reply) <= 1200:
-            question = action[1].strip()
-            answer = await tool("ask_user", {"question": question})
-            history.extend([("Question", question), ("User", answer)])
-            clarify_count[phase] += 1
-            continue
-        sql = extract_statement(reply)
-        if sql is None:
-            malformed += 1
-            if malformed >= 2:
-                break
-            history.append(("Invalid draft", reply[:4000]))
-            history.append(("Protocol", "The draft could not be parsed as one read-only PostgreSQL query. Repair the SQL syntax, parentheses and function arguments. Return the corrected statement."))
-            continue
-        malformed = 0
-        sql = physical_identifiers(sql, physical)
-        if last_sql.get(phase) == sql:
-            malformed += 1
-            if history[-1][0] == "Duplicate":
-                break
-            history.append(("Duplicate", "This identical SQL has already been rejected. Reconsider the metric, date range and output shape or probe unknown stored values."))
-            continue
-        last_sql[phase] = sql
-        result = await tool("submit_sql", {"sql": sql})
-        history.extend([("SQL", sql), ("Task", result)])
+    """The legacy proposal profile cannot select an unguarded executor."""
+    from .bird_contract_agent import run_contract
+
+    return await run_contract(state, record, tool, complete)

@@ -118,6 +118,8 @@ class Evaluator:
         self.simulator_state = simulator.TaskSimState(task)
 
     async def call(self, endpoint, arguments=None):
+        if endpoint not in {path for path, _ in PUBLIC_TOOLS.values()} | {"/init_session", "/end_session"}:
+            raise PermissionError("Legacy evaluator cannot dispatch SQL under SEG")
         response = await self.client.post(endpoint, json={"task_id": self.state["task_id"], **(arguments or {})})
         need(response.status_code == 200, f"Local ADK {endpoint} returned HTTP {response.status_code}")
         return response.json()
@@ -131,20 +133,8 @@ class Evaluator:
         if name in PUBLIC_TOOLS:
             endpoint, field = PUBLIC_TOOLS[name]
             observation = (await self.call(endpoint, arguments))[field]
-        elif name == "execute_sql":
-            result = await self.call("/execute", arguments)
-            observation = result["result"] if result["success"] else "SQL Error: " + (result["error"] or "Execution failed")
-        elif name == "submit_sql":
-            result = await self.call("/submit", arguments)
-            need(not result["passed"] or result["phase_completed"] == 1, "The evaluator returned a non-P1 verdict")
-            passed = result["passed"]
-            parts = [result["message"].replace("[exec_err_flg] ", "")]
-            if result["reward"] > 0:
-                parts.append(f"Reward: {result['reward']}")
-            if result["has_follow_up"]:
-                parts.append(f"Follow-up question: {result['follow_up_query']}")
-            parts.append(f"Budget remaining: {self.state['budget_remaining']} bird-coins")
-            observation = "\n".join(parts)
+        elif name in {"execute_sql", "submit_sql"}:
+            raise PermissionError("SEG permit required")
         else:
             need(name == "ask_user" and isinstance(answer, str) and bool(answer.strip()),
                  "ASK must receive its answer from the metered ADK simulator")
