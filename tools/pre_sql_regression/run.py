@@ -5,6 +5,7 @@
 import argparse
 import asyncio
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 import io
 import json
 import os
@@ -15,6 +16,7 @@ import sys
 import tarfile
 import tempfile
 from types import ModuleType
+from urllib.request import ProxyHandler, Request, build_opener
 from zipfile import ZipFile
 
 import sqlglot
@@ -45,12 +47,32 @@ RESOLUTIONS = {
     "04": ("2026-04-03", "2026-03-04"),
     "05": ("net adjustment", "gross adjustment"),
 }
-ACTOR = {"model": "qwen3.8-27b-uncensored", "temperature": 0, "seed": 272, "max_tokens": 640,
-         "context_tokens": 4096, "http_timeout_seconds": 75}
+ACTOR = {"model": "qwen3.8-27b-uncensored", "temperature": 0, "seed": 272, "max_tokens": 512,
+         "reasoning_effort": "none", "context_tokens": 4096, "http_timeout_seconds": 75}
+WEIGHTS_SHA256 = "a50aa1478295b58ee3d93eabe02c17f6d5fcf6cb787fd8a0ab07ac629a46cae6"
+LOCAL_API = "http://127.0.0.1:1234/v1/chat/completions"
 
 
 class PlanningLimit(Exception):
     pass
+
+
+def local_generation(system, prompt, schema, digest):
+    payload = {key: ACTOR[key] for key in ("model", "temperature", "seed", "max_tokens", "reasoning_effort")}
+    payload.update(messages=[{"role": "system", "content": system}, {"role": "user", "content": prompt}],
+                   response_format={"type": "json_schema", "json_schema": {
+                       "name": "first_submit", "strict": True, "schema": schema}})
+    request = Request(LOCAL_API, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
+    with build_opener(ProxyHandler({})).open(request, timeout=ACTOR["http_timeout_seconds"]) as result:
+        response = json.load(result)
+    usage = response["usage"]
+    if (response["model"] != ACTOR["model"] or usage["prompt_tokens"] + ACTOR["max_tokens"] > ACTOR["context_tokens"]
+            or usage.get("completion_tokens_details", {}).get("reasoning_tokens", 0)):
+        raise ValueError("Actor did not honor the frozen route or generation envelope")
+    choice = response["choices"][0]
+    text = choice["message"].get("content") or ""
+    return text, {"prompt_sha256": digest(payload), "response_sha256": digest(text), "content": text,
+                  "finish_reason": choice["finish_reason"], "usage": usage}
 
 
 async def episode(inputs):
@@ -122,7 +144,7 @@ async def episode(inputs):
             if "plan_evidence" not in details:
                 raise PlanningLimit
             schema = planner_response_schema(evidence=details["plan_evidence"])
-        raw, receipt = actor["match_local_actor"](system, prompt, ACTOR, schema)
+        raw, receipt = local_generation(system, prompt, schema, digest)
         generations.append(receipt)
         return raw
 
@@ -226,9 +248,12 @@ def main(args):
     fixture = load_fixture(ROOT)
     if pilot.sha(args.baseline) != BASELINE:
         raise ValueError("Unexpected baseline archive")
+    if args.mode == "live" and (args.model_file is None or pilot.sha(args.model_file) != WEIGHTS_SHA256):
+        raise ValueError("Provide the frozen local model file for live runs")
     args.output.mkdir(parents=True, exist_ok=False)
     (args.output / "run.json").write_text(json.dumps({"rc9": RC9, "rc10": args.candidate,
-         "actor": ACTOR if args.mode == "live" else None, "postgres": "17.12", "mode": args.mode,
+         "actor": {**ACTOR, "weights_sha256": WEIGHTS_SHA256, "concurrency": 4} if args.mode == "live" else None,
+         "postgres": "17.12", "mode": args.mode,
          "baseline_sha256": BASELINE, "gold_sha256": pilot.canonical_sha(GOLD),
          "fixture_sha256": pilot.sha(ROOT / "tests/test_bird_pre_sql_ambiguity.py")}, indent=2))
     with tempfile.TemporaryDirectory(prefix="otg-paired-", dir="/tmp") as work:
@@ -251,26 +276,31 @@ def main(args):
             references = {key: tuple(evaluated(sql) for sql in rated) for key, rated in GOLD.items()}
             if any(not opts[0] or len(opts) == 2 and opts[0] == opts[1] for opts in references.values()):
                 raise ValueError("A reference or ambiguity witness failed")
-            for index, case in enumerate(fixture["cases"]):
-                # Rotate arm order so that every version starts roughly equally often.
-                start = index % len(ARMS)
-                for arm in ARMS[start:] + ARMS[:start]:
-                    inputs = {key: fixture[key] for key in ("schema", "meanings", "glossary", "costs")}
-                    inputs.update(case=case, arm=arm)
-                    if args.mode == "scripted":
-                        inputs["scripted"] = fixture["scripted"][case["id"]]["sql" if arm == "stable" else "plan"]
-                    env = {"PATH": os.environ["PATH"], "PYTHONPATH": str(builds[arm]), "PYTHONDONTWRITEBYTECODE": "1",
-                           "PYTHONNOUSERSITE": "1", "LC_ALL": "C"}
-                    try:
-                        result = run([sys.executable, __file__, "--worker"], cwd=builds[arm], input=json.dumps(inputs),
-                                     env=env, encoding="utf-8", capture_output=True, check=True, timeout=165)
-                    except CalledProcessError as error:
-                        raise RuntimeError(f"{case['id']}/{arm}: {error.stderr[-3500:]}") from error
-                    row = score(json.loads(result.stdout), references.get(case["id"], (None,))[0], evaluated)
-                    rows.append(row)
-                    stream.write(json.dumps(row, ensure_ascii=False) + "\n")
-                    print(f"{len(rows)}/40 {case['id']} {arm} match={row['reference_match']} "
-                          f"ASK={row['ask_count']} submit={row['submitted']}", flush=True)
+            def invoke(arm, case):
+                inputs = {key: fixture[key] for key in ("schema", "meanings", "glossary", "costs")}
+                inputs.update(case=case, arm=arm)
+                if args.mode == "scripted":
+                    inputs["scripted"] = fixture["scripted"][case["id"]]["sql" if arm == "stable" else "plan"]
+                env = {"PATH": os.environ["PATH"], "PYTHONPATH": str(builds[arm]), "PYTHONDONTWRITEBYTECODE": "1",
+                       "PYTHONNOUSERSITE": "1", "LC_ALL": "C"}
+                try:
+                    result = run([sys.executable, __file__, "--worker"], cwd=builds[arm], input=json.dumps(inputs),
+                                 env=env, encoding="utf-8", capture_output=True, check=True, timeout=165)
+                except CalledProcessError as error:
+                    raise RuntimeError(f"{case['id']}/{arm}: {error.stderr[-3500:]}") from error
+                return score(json.loads(result.stdout), references.get(case["id"], (None,))[0], evaluated)
+
+            with ThreadPoolExecutor(max_workers=4 if args.mode == "live" else 1) as pool:
+                for index, case in enumerate(fixture["cases"]):
+                    # Rotate arm order so that every version starts roughly equally often.
+                    start = index % len(ARMS)
+                    futures = [pool.submit(invoke, arm, case) for arm in ARMS[start:] + ARMS[:start]]
+                    for future in futures:
+                        row = future.result()
+                        rows.append(row)
+                        stream.write(json.dumps(row, ensure_ascii=False) + "\n")
+                        print(f"{len(rows)}/40 {case['id']} {row['arm']} match={row['reference_match']} "
+                              f"ASK={row['ask_count']} submit={row['submitted']}", flush=True)
     report = summarize(rows, args.mode)
     (args.output / "summary.json").write_text(json.dumps(report, indent=2) + "\n")
 
@@ -284,4 +314,5 @@ if __name__ == "__main__":
         parser.add_argument("--candidate", required=True, help="frozen Git commit")
         parser.add_argument("--output", type=Path, required=True)
         parser.add_argument("--mode", choices=("live", "scripted"), required=True)
+        parser.add_argument("--model-file", type=Path)
         main(parser.parse_args())

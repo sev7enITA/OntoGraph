@@ -1,5 +1,13 @@
 # OnToGraPh changelog
 
+## 1.0.0rc10 · Preventive first-SQL ambiguity
+
+- Observe catalog-backed role, alias and date-format ambiguity before the first planner call. Shadow mode is the default for scoped first-SQL requests.
+- Offer an opt-in contrastive clarification path that preserves the submission reserve, records authoritative choices and checks the chosen interpretation before dispatch.
+- Compare archived 0.3.0, RC9 and both RC10 modes with independent PostgreSQL scoring. Record strict and assisted first SQL, lost passes, unnecessary questions and submission reserve.
+
+[RC10 reference and offline regression](docs/releases/1.0.0rc10/README.md)
+
 ## 1.0.0rc9 · Five-language first-SQL observation
 
 - Extend deterministic request language observation to Spanish and German, including mixed spans and uncertain inputs. Keep grammatical evidence separate from technical terms and protect literal values.
