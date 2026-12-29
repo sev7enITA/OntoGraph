@@ -14,4 +14,6 @@ PostgreSQL 17.12 scores the first submitted query under a read-only role against
 
 The clarification gate requires zero lost clear passes and zero lost reference matches against either archived controller, zero superfluous questions, at most one question per episode, no reserve violations, and at least one independently scored correct assisted first SQL. Both RC10 modes are qualified on the same fixtures, which were used during development.
 
+**Result.** RC10 shadow reproduced all ten RC9 traces. Active clarification scored 0/4 with fresh generations and 4/4 with supplied plans. The default remains shadow. [Read the scored regression](paired-regression.md).
+
 [Runner and score definitions](../../../tools/pre_sql_regression/run.py) · [Frozen cases](../../../tests/test_bird_pre_sql_ambiguity.py)

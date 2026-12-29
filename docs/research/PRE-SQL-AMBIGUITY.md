@@ -1,5 +1,7 @@
 # Disambiguazione preventiva prima del primo SQL
 
+Questo documento descrive il prototipo e i suoi casi congelati. La [scheda RC10](../releases/1.0.0rc10/README.md) documenta la build di riferimento e la regressione appaiata.
+
 La RC9 registra in ombra lingua, segmenti misti, termini ed evidenze deboli. Il prototipo aggiunge **un preflight semantico prima della prima chiamata al modello**, dopo le tre letture autorizzate. Un campanello scatta per una possibile differenza di ruolo, alias o filtro, oppure per un ruolo richiesto senza supporto. La sola incertezza della lingua e il solo vocabolario tecnico non avviano un chiarimento.
 
 ## Workflow
