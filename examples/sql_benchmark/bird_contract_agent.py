@@ -280,7 +280,8 @@ async def run_recovery_contract(state, record, tool, complete, *, join_observer=
                                 p1_case_metrics=False, p1_plan_first=False, p1_deterministic_plan=False,
                                 p1_prediction_store=None, p1_prediction_namespace=None, p1_plan_fallback=False,
                                 p1_obligation_recovery=False, p1_compact_recovery_plan=True, p1_join_repair=True,
-                                p1_obligation_ledger=True, p1_intent_profile=None, p1_response_contract=None):
+                                p1_obligation_ledger=True, p1_intent_profile=None, p1_response_contract=None,
+                                p1_pre_sql_ambiguity=False):
     """Use zero-shot for the first P1 submission and leave frozen truncation arms on their recorded path."""
     if p1_zero_shot is None:
         p1_zero_shot = p1_truncation_pilot is None
@@ -296,7 +297,7 @@ async def run_recovery_contract(state, record, tool, complete, *, join_observer=
                               p1_plan_fallback=p1_plan_fallback, p1_obligation_recovery=p1_obligation_recovery,
                               p1_compact_recovery_plan=p1_compact_recovery_plan, p1_join_repair=p1_join_repair,
                               p1_obligation_ledger=p1_obligation_ledger, p1_intent_profile=p1_intent_profile,
-                              p1_response_contract=p1_response_contract)
+                              p1_response_contract=p1_response_contract, p1_pre_sql_ambiguity=p1_pre_sql_ambiguity)
 
 
 async def run_contract(state, record, tool, complete, *, recover_rejections=False, join_observer=None,
@@ -307,7 +308,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                        p1_deterministic_plan=False, p1_prediction_store=None, p1_prediction_namespace=None,
                        p1_plan_fallback=False, p1_obligation_recovery=False, p1_compact_recovery_plan=True,
                        p1_join_repair=True, p1_obligation_ledger=True, p1_intent_profile=None,
-                       p1_response_contract=None):
+                       p1_response_contract=None, p1_pre_sql_ambiguity=False):
     """Run the controller, optionally assigning the first P1 length retry to a pilot arm."""
     if tool_costs is None:
         from system_agent.callbacks import TOOL_COSTS
@@ -324,6 +325,8 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         raise ValueError("p1_response_contract must be None, 'shadow' or 'candidate'")
     if p1_response_contract is not None and not p1_zero_shot:
         raise ValueError("The first-response contract requires the zero-shot path")
+    if p1_pre_sql_ambiguity and (not p1_zero_shot or (p1_intent_profile is None and p1_response_contract is None)):
+        raise ValueError("The preventive ambiguity observer requires scoped first-SQL metadata")
     if p1_response_contract == "candidate" and p1_intent_profile is None:
         raise ValueError("The response contract candidate requires a typed intent profile")
     if p1_plan_first and (not p1_zero_shot or p1_case_metrics or p1_zero_shot_grounding):
@@ -439,6 +442,16 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         from .bird_language_observer import observe_request_language
 
         state["p1_language_evidence"] = observe_request_language(state["user_query"])
+        if p1_pre_sql_ambiguity:
+            from .bird_pre_sql_ambiguity import observe_pre_sql_ambiguity
+
+            catalog, language = ((intent_catalog, intent_language) if p1_intent_profile is not None
+                                 else (response_catalog, response_language))
+            state["p1_pre_sql_ambiguity"] = observe_pre_sql_ambiguity(
+                state["user_query"], catalog, language,
+                language_tag=state["p1_language_evidence"]["language"], wallet=state["budget_remaining"],
+                ask_cost=TOOL_COSTS["ask_user"], submit_cost=TOOL_COSTS["submit_sql"],
+            )
     if p1_zero_shot:
         from .bird_zero_shot import (
             ZERO_SHOT_BINDING_RULE, ZERO_SHOT_FIELD_REVIEW, ZERO_SHOT_SYSTEM, anchored_bindings,
