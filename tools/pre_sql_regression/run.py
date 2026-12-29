@@ -130,7 +130,7 @@ async def episode(inputs):
     record = {"glossary": inputs["glossary"], "column_meanings_sha256": digest(inputs["meanings"]),
               "physical_columns": case["grants"]}
     if inputs.get("pin_definitions"):
-        if __version__ == "1.0.0rc12":
+        if __version__ in ("1.0.0rc12", "1.0.0rc13"):
             from ontograph.model import text_digest
             record["schema_sha256"] = text_digest(inputs["schema"])
         record["knowledge_definitions_sha256"] = digest(inputs.get("definitions", []))
@@ -202,7 +202,7 @@ async def episode(inputs):
         raw, receipt = local_generation(system, prompt, schema, digest, http_timeout=inputs.get("http_timeout"))
         receipt["latency_ns"] = perf_counter_ns() - started
         generations.append(receipt)
-        if arm == "atomic" and __version__ == "1.0.0rc12":
+        if arm == "atomic" and __version__ in ("1.0.0rc12", "1.0.0rc13"):
             class Completion(str):
                 pass
             raw = Completion(raw)
@@ -235,7 +235,7 @@ async def episode(inputs):
     return {"arm": arm, "case": case["id"], "engine": __version__, "sqlglot": sqlglot.__version__,
             "initial_wallet": wallet, "trajectory": trajectory, "generations": generations,
             "audit": state.get("p1_pre_sql_ambiguity"), "intent": state.get("p1_intent", {}).get("reason"),
-            **({"atomic": state["p1_atomic_native"], "seg": state.get("seg_receipts", [])} if arm == "atomic" else {})}
+            **({"atomic": state["p1_atomic_native"], "seg": state.get("seg_receipts", []), "scc": state.get("scc", [])} if arm == "atomic" else {})}
 
 
 def archive(commit, destination):

@@ -7,6 +7,7 @@ import json
 from time import perf_counter_ns
 
 from .bird_seg import ExecutionGate
+from .bird_proposal_repair import repair_proposal
 
 from sqlglot import exp
 from sqlglot.optimizer.scope import traverse_scope
@@ -240,7 +241,9 @@ async def _run(state, record, tool, complete, costs, confirm_plan):
         trace["language"] = language_report["language"]
         trace["ambiguity"] = ambiguity
         state["p1_pre_sql_ambiguity"] = ambiguity
+        tool.bind()
         blocker, predicates = required_authority(request, definitions if policy_digest else ())
+        blocker = blocker or tool.source_blocker
         if wallet < costs["submit_sql"] or blocker:
             await _commit(state, record, tool, trace,
                           Decision("ABSTAIN", blocker or "submit_reserve_unavailable"), snapshot, costs)
@@ -263,7 +266,6 @@ async def _run(state, record, tool, complete, costs, confirm_plan):
                                    contract=contract, predicates=predicates, population=population,
                                    clarification=clarification)
 
-        tool.bind()
         if ambiguity["recommendation"] == "review_multiple_findings":
             findings = ambiguity["findings"]
             roles = [item.get("fields", []) for item in findings]
@@ -346,12 +348,14 @@ async def _run(state, record, tool, complete, costs, confirm_plan):
                     checked = check(value)
                     if month and checked.sql:
                         candidates = compile_month_contrast(checked.tree, month, catalog)
-                        candidates = tuple(tool.repair_proposal(sql, ref) for (ref, _), sql in zip(month.roles, candidates))
+                        candidates = tuple(repair_proposal(sql, ref, tool.proposal_evidence, check, trace)
+                                           for (ref, _), sql in zip(month.roles, candidates))
                         decision = _month_choice(month, language_report["language"], candidates, check)
                         if decision:
                             break
                     if checked.sql and not material_gap and not month:
-                        decision = Decision("SUBMIT", "verified_native_sql", tool.repair_proposal(checked.sql, None), checked.gates)
+                        revised = repair_proposal(checked.sql, None, tool.proposal_evidence, check, trace)
+                        decision = Decision("SUBMIT", "verified_native_sql", revised, checked.gates)
                         break
                     reason = checked.reason or ("unverified_calendar_population" if month else
                                                  "unverified_material_binding" if material_gap else "duplicate_proposal")
