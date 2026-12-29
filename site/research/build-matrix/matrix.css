@@ -1,0 +1,30 @@
+.matrix .matrix-controls { display:flex; flex-wrap:wrap; gap:.75rem; align-items:end; margin:1rem 0 }
+.matrix-controls label { display:grid; gap:.25rem; font-size:.875rem; font-weight:650 }
+.matrix-controls :is(input,select) { max-width:100%; min-width:min(16rem,70vw); padding:.55rem .65rem;
+  color:inherit; background:var(--matrix-surface); border:1px solid var(--matrix-border); border-radius:.4rem; font:inherit }
+.matrix-controls output { margin-left:auto; padding:.55rem 0; font-variant-numeric:tabular-nums }
+.matrix { --matrix-surface:var(--panel,#151d26); --matrix-border:#617488 }
+.matrix .table-wrap { overflow:auto; max-height:72vh; border:1px solid var(--matrix-border); border-radius:.65rem }
+.matrix table { width:100%; min-width:54rem; border-spacing:0; border-collapse:separate; font-size:.9rem; line-height:1.55 }
+.matrix #builds { min-width:108rem }
+.matrix :is(th,td) { text-align:left; vertical-align:top; padding:.63rem .72rem; border-bottom:1px solid var(--matrix-border) }
+.matrix thead th { position:sticky; top:0; z-index:2; background:var(--matrix-surface) }
+.matrix thead th:first-child { left:0; z-index:3 }
+.matrix tbody th { position:sticky; left:0; z-index:1; min-width:10rem; background:var(--matrix-surface) }
+.matrix #builds td:nth-child(7) { min-width:15rem }
+.matrix [hidden] { display:none !important }
+.matrix .matrix-findings { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap:1rem; padding:0; list-style:none }
+.matrix .matrix-findings li { background:var(--matrix-surface); border:1px solid var(--matrix-border); border-radius:.65rem; padding:1rem }
+.matrix .matrix-findings strong { display:block; font-size:1.5rem; line-height:1.2; margin-bottom:.35rem }
+.matrix .matrix-sections ul { display:flex; flex-wrap:wrap; gap:.55rem 1.15rem; padding:0; list-style:none }
+.matrix details { margin:.6rem 0; padding:.6rem 0; border-bottom:1px solid var(--matrix-border) }
+.matrix details summary { cursor:pointer; font-weight:650 }
+.matrix :focus-visible { outline:2px solid currentColor; outline-offset:3px }
+.matrix section { scroll-margin-top:6rem }
+@media print {
+ .matrix .table-wrap { overflow:visible; max-height:none }
+ .matrix table,.matrix #builds { min-width:0 }
+ .matrix :is(thead,tbody) th { position:static }
+ .matrix :is(th,td) { padding:2px; font-size:8pt }
+ .matrix .matrix-controls { display:none }
+}
