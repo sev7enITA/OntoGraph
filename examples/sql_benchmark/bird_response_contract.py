@@ -11,6 +11,8 @@ from sqlglot.errors import SqlglotError
 
 from .bird_intent_contract import RequestObligations, _COUNT, _ROW_CAP, _anchor, request_obligations
 from .bird_intent_language import _catalog_phrases, _words
+from .bird_plan_sql import _present
+from .bird_recorded_count import recorded_count
 from .bird_zero_shot import _WIDTH, _LOCAL_WIDTH, _conjuncts, _nonnull_values, _parsed_select, compile_contract
 
 
@@ -63,6 +65,28 @@ def _from_and_joins(query):
     return ((from_.this,) if from_ else ()) + tuple(join.this for join in query.args.get("joins", ()))
 
 
+def _closed_average_population(request, grain, bindings, catalog):
+    """Recognize a fully accounted-for list of projections and one cohort clause."""
+    if not grain or len(bindings) != 2:
+        return False
+    names = [_words(request[slice(*span)]) for span, _ in bindings]
+    fields = [catalog.fields[ref] for _, ref in bindings]
+    table = fields[0].table
+    entity_words = _words(table)
+    if (not entity_words or any(not name for name in names) or any(field.table != table for field in fields)
+            or catalog.fields[grain["field"]].table != table):
+        return False
+    dimension = _words(grain["text"])
+    topic = names[0][-1]
+    plural = topic[:-1] + "ies" if topic.endswith("y") else topic + "s"
+    entity = entity_words[-1]
+    words = _words(request)
+    return any(words == ("for", "each", *dimension, verb, *dimension, "average", *names[0], "and", "average",
+                         *names[1], "in", "that", "order", "use", "only", entity, "where", "both", descriptor,
+                         "are", "recorded") for verb in ("return", "show", "give")
+               for descriptor in (plural, "values", "measurements"))
+
+
 @dataclass(frozen=True)
 class ResponseContract:
     obligations: RequestObligations
@@ -91,6 +115,9 @@ class ResponseContract:
             fields.update(self.common_rows["fields"])
         if self.count and "key" in self.count:
             fields.add(self.count["key"])
+            fields.update(self.count[key]["field"] for key in ("category", "include_unlinked") if key in self.count)
+            if "field" in self.count:
+                fields.add(self.count["field"])
         return tuple(sorted(fields))
 
     def reconcile(self, plan):
@@ -153,7 +180,9 @@ class ResponseContract:
                 if self.null_policy and revised.get("complete") and operand == self.null_policy["field"]:
                     update("complete", [], "aggregate_operand_handles_null", self.null_policy)
 
-        if self.count and (key := self.count.get("key")) and not revised.get("joins") and not revised.get("order"):
+        if self.count and "field" in self.count:
+            self._reconcile_recorded_count(revised, update)
+        elif self.count and (key := self.count.get("key")) and not revised.get("joins") and not revised.get("order"):
             aggregates = [item for item in revised["project"] if isinstance(item["expr"], list)]
             if len(aggregates) == 1 and aggregates[0]["expr"] == ["sum", key]:
                 update("project", [{**item, "expr": ["count", key]} if item is aggregates[0] else item
@@ -167,8 +196,59 @@ class ResponseContract:
                 complete = revised.get("complete", [])
                 update("complete", [*complete, *(field for field in fields if field not in complete)],
                        "shared_complete_rows", self.common_rows)
+                self._remove_unsupported_category(revised, update)
 
         return revised, edits
+
+    def _reconcile_recorded_count(self, plan, update):
+        evidence = self.count
+        measure = evidence["field"]
+        table = self.fields[measure].table
+        if (plan.get("from", table) != table or any(plan.get(slot) for slot in ("joins", "order", "sources"))
+                or "limit" in plan):
+            return
+        category = evidence.get("category")
+        allowed_auxiliary = [category["field"]] if category else []
+        allowed_where = [["eq", category["field"], category["value"]]] if category else []
+        expected_references = [measure, evidence["key"]]
+        aggregates = [item for item in plan["project"] if isinstance(item["expr"], list)]
+        if (len(aggregates) != 1 or any(item["expr"] not in allowed_auxiliary for item in plan["project"]
+                                       if item is not aggregates[0])
+                or any(item not in allowed_auxiliary for item in plan.get("group", []))
+                or any(item not in [*allowed_auxiliary, measure] for item in plan.get("complete", []))
+                or not isinstance(plan.get("where", []), list)
+                or any(item not in allowed_where for item in plan.get("where", []))):
+            return
+        metric = aggregates[0]
+        op, *operands = metric["expr"] or [None]
+        if (op not in ("sum", "count", "add") or not operands
+                or any(operand not in expected_references for operand in operands)):
+            return
+        update("project", [{**metric, "expr": ["count", measure]}], "count_recorded_attribute", evidence)
+        for slot in ("group", "complete"):
+            if plan.get(slot):
+                update(slot, [], "count_recorded_scalar_scope", evidence)
+        if category:
+            update("where", allowed_where, "count_documented_category", category)
+
+    def _remove_unsupported_category(self, plan, update):
+        where = plan.get("where")
+        fields = self.common_rows["fields"]
+        population = self.common_rows.get("closed_population")
+        if (not population or not isinstance(where, list) or len(where) != 1
+                or not isinstance(where[0], list) or len(where[0]) != 3 or plan.get("sources") or plan.get("joins")
+                or "limit" in plan or any(ref not in fields for ref in plan.get("complete", []))
+                or [item["expr"] for item in plan["project"]] != [self.obligations.grain["field"],
+                                                                 *(["avg", ref] for ref in fields)]):
+            return
+        op, reference, value = where[0]
+        field = self.fields.get(reference) if isinstance(reference, str) else None
+        root = self.fields[self.common_rows["fields"][0]].table
+        if (op == "eq" and field and field.table == root and not field.path and field.kind.startswith(("TEXT", "VARCHAR", "CHAR"))
+                and isinstance(value, str) and value and not _present(value, population["text"])
+                and reference not in self.field_references()):
+            update("where", [], "remove_unattested_category_from_closed_cohort",
+                   {**self.common_rows, "rejected_predicate": where[0]})
 
     def review(self, sql):
         """Report covered checks and mismatches. Parsing outside this scope supplies no authority."""
@@ -245,7 +325,23 @@ class ResponseContract:
             check(len(output) == 1 and isinstance(output[0], _AGG[self.scalar["operator"]])
                   and not query.args.get("group"),
                   "scalar_aggregate", "/project", self.scalar)
-        if self.count and output and all(not item.find(exp.Subquery) for item in output):
+        if self.count and "field" in self.count and qualifiers:
+            measure = self.count["field"]
+            where = query.args.get("where")
+            masks = set(map(resolve, _nonnull_values(where.this if where else None)))
+            operand = output[0].this if len(output) == 1 and isinstance(output[0], exp.Count) else None
+            check(operand is not None and (resolve(operand) == measure or (isinstance(operand, exp.Star) and measure in masks))
+                  and not query.args.get("group"), "count_recorded_attribute", "/project", self.count)
+            link = self.count.get("include_unlinked")
+            if link and (len(scope) == 1 or link["field"] in masks):
+                check(link["field"] not in masks, "retain_unlinked_rows", "/complete", link)
+            if (category := self.count.get("category")) and len(scope) == 1:
+                predicates = tuple(_conjuncts(where.this if where else None))
+                check(any(isinstance(item, exp.EQ) and resolve(item.this) == category["field"] and
+                          isinstance(item.expression, exp.Literal) and item.expression.is_string and
+                          item.expression.this == category["value"] for item in predicates),
+                      "recorded_count_population", "/where", category)
+        elif self.count and output and all(not item.find(exp.Subquery) for item in output):
             check(any(item.find(exp.Count) for item in output), "requested_count", "/project", self.count)
         if self.common_rows and qualifiers:
             where = query.args.get("where")
@@ -311,11 +407,11 @@ def build_response_contract(request, catalog, glossary, language):
             if len(fields) == 1:
                 null_policy = _anchor(request, coverage.span(), field=fields[0])
     if obligations.count and (marker := _COUNT.search(request)) and not _SPECIAL.search(request):
-        count = _anchor(request, marker.span(), operator="count")
+        count = recorded_count(request, catalog, glossary) or _anchor(request, marker.span(), operator="count")
         tail = request[marker.end():]
         end = _ENTITY_END.search(tail)
         entity_words = _words(tail[:end.start()] if end else tail)
-        if entity_words:
+        if entity_words and "field" not in count:
             noun = entity_words[-1].removesuffix("s")
             keys = [field.reference for field in catalog.fields.values() if field.primary_key and
                     noun == _words(field.table)[-1].removesuffix("s")]
@@ -330,5 +426,7 @@ def build_response_contract(request, catalog, glossary, language):
                                                               "DOUBLE", "REAL")))
         if len(matched) == 2:
             common = _anchor(request, marker.span(), fields=[ref for _, ref in matched])
+            if not language.quoted and _closed_average_population(request, obligations.grain, matched, catalog):
+                common["closed_population"] = _anchor(request, (0, len(request)))
     return ResponseContract(obligations, catalog.fields, width, projection, order, scalar, count, common, null_policy,
                             bool(_ROW_CAP.search(request) or _ROW_COUNT.search(request)))

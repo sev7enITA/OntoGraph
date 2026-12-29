@@ -1,7 +1,9 @@
 # SPDX-FileCopyrightText: 2026 OnToGraPh contributors
 # SPDX-License-Identifier: MIT
 
+import sqlite3
 import unittest
+from contextlib import closing
 
 from examples.sql_benchmark.bird_intent import decide_intent
 from examples.sql_benchmark.bird_intent_contract import request_obligations
@@ -138,3 +140,81 @@ class FirstSQLContractTests(unittest.TestCase):
         plan = {"project": [{"name": "id", "expr": "desk_log.id"},
                             {"name": "station", "expr": "desk_log.station"}], "limit": 2}
         self.assertEqual(2, contract.reconcile(plan)[0]["limit"])
+
+    def test_recorded_count_keeps_zeroes_duplicate_values_and_unlinked_rows(self):
+        ddl = """CREATE TABLE devices (
+            device_id INT PRIMARY KEY
+        );
+        CREATE TABLE log_samples (
+            sample_id INT PRIMARY KEY,
+            device_id INT REFERENCES devices(device_id),
+            mass INT,
+            batch TEXT
+        );"""
+        metadata = {"demo|log_samples|mass": "Weight in kg. NULL means unrecorded.",
+                    "demo|log_samples|batch": "Exact batch code amber or violet."}
+        catalog = build_plan_catalog(ddl, metadata)
+        question = "How many amber samples have a recorded weight? Include samples without a device."
+        language = ground_language(question, catalog)
+        contract = build_response_contract(question, catalog, None, language)
+        plan = {"project": [{"name": "batch", "expr": "log_samples.batch"},
+                            {"name": "n", "expr": ["add", "log_samples.sample_id", "log_samples.mass"]}],
+                "group": ["log_samples.batch"], "complete": ["log_samples.batch"]}
+        result = decide_intent("contrastive", plan, question, catalog, [], paid_columns(metadata, ddl),
+                               language=language, response_contract=contract)
+        self.assertIn('COUNT("log_samples"."mass")', result.sql)
+        self.assertNotIn("JOIN", result.sql)
+        self.assertNotIn("GROUP BY", result.sql)
+        with closing(sqlite3.connect(":memory:")) as database:
+            database.executescript(ddl + """
+                INSERT INTO log_samples VALUES
+                    (1,1,7,'amber'),(2,1,7,'amber'),(3,NULL,0,'amber'),
+                    (4,NULL,NULL,'amber'),(5,NULL,11,'violet');
+            """)
+            self.assertEqual((3,), database.execute(result.sql).fetchone())
+        for variant in (question.replace("amber", "purple"), question.replace("amber", "amber or violet"),
+                        question.replace("samples have", "devices have"),
+                        question.replace("Include samples without a device.", "Include samples only for device 1.")):
+            with self.subTest(variant=variant):
+                candidate = build_response_contract(variant, catalog, None, ground_language(variant, catalog))
+                self.assertNotIn("field", candidate.count)
+                self.assertEqual(plan, candidate.reconcile(plan)[0])
+
+    def test_closed_cohort_repairs_only_an_unattested_category(self):
+        ddl = """CREATE TABLE lab_samples (
+            id INT PRIMARY KEY,
+            station TEXT,
+            gross_yield INT,
+            net_yield INT,
+            mode TEXT
+        );"""
+        metadata = {"demo|lab_samples|mode": "Exact values DRY for dry and WET for wet."}
+        catalog = build_plan_catalog(ddl, metadata)
+        question = ("For each station, return station, average gross yield and average net yield, in that order. "
+                    "Use only samples where both yields are recorded.")
+        plan = {"project": [{"name": "station", "expr": "lab_samples.station"},
+                            {"name": "gross", "expr": ["avg", "lab_samples.gross_yield"]},
+                            {"name": "net", "expr": ["avg", "lab_samples.net_yield"]}],
+                "where": [["eq", "lab_samples.mode", "DRY"]]}
+        for variant, keep in ((question, False), (question.replace("only samples", "only DRY samples"), True),
+                              (question + " Restrict to schedules in the western region.", True)):
+            with self.subTest(variant=variant):
+                language = ground_language(variant, catalog)
+                response = build_response_contract(variant, catalog, None, language)
+                result = decide_intent("contrastive", plan, variant, catalog, [], paid_columns(metadata, ddl),
+                                       language=language, response_contract=response)
+                removed = "remove_unattested_category_from_closed_cohort" in {
+                    item["code"] for item in result.audit["plan_revisions"]}
+                self.assertEqual(not keep, removed)
+                if not keep:
+                    self.assertIn('NOT "lab_samples"."net_yield" IS NULL', result.sql)
+
+    def test_recorded_count_accepts_french_space_before_question_mark(self):
+        ddl = """CREATE TABLE gathered_weighings (
+            weighing_id INT PRIMARY KEY, weight INT
+        );"""
+        catalog = build_plan_catalog(ddl, {})
+        question = "Combien de pesées ont un poids enregistré ?"
+        contract = build_response_contract(question, catalog, None, ground_language(question, catalog))
+        self.assertEqual(contract.count["field"], "gathered_weighings.weight")
+        self.assertEqual(question[slice(*contract.count["measure_span"])], "poids")
