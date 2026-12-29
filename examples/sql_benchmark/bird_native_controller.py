@@ -196,7 +196,7 @@ async def _run(state, record, tool, complete, costs, confirm_plan):
     from .bird_contract_agent import SYSTEM
 
     trace = state["p1_atomic_native"] = {"status": "reading_metadata", "decisions": [], "repairs": []}
-    tool = tool if isinstance(tool, ExecutionGate) else ExecutionGate(tool, state, record, costs)
+    tool = tool if type(tool) is ExecutionGate else ExecutionGate(tool, state, record, costs)
     scope_at_read = _record_scope(record)
     started = perf_counter_ns()
     initial_turn = (state["user_query"], state["current_phase"])
@@ -346,11 +346,12 @@ async def _run(state, record, tool, complete, costs, confirm_plan):
                     checked = check(value)
                     if month and checked.sql:
                         candidates = compile_month_contrast(checked.tree, month, catalog)
+                        candidates = tuple(tool.repair_proposal(sql, ref) for (ref, _), sql in zip(month.roles, candidates))
                         decision = _month_choice(month, language_report["language"], candidates, check)
                         if decision:
                             break
                     if checked.sql and not material_gap and not month:
-                        decision = Decision("SUBMIT", "verified_native_sql", checked.sql, checked.gates)
+                        decision = Decision("SUBMIT", "verified_native_sql", tool.repair_proposal(checked.sql, None), checked.gates)
                         break
                     reason = checked.reason or ("unverified_calendar_population" if month else
                                                  "unverified_material_binding" if material_gap else "duplicate_proposal")
@@ -403,8 +404,14 @@ async def _run(state, record, tool, complete, costs, confirm_plan):
             if confirm_plan and choice[:1].isdigit():
                 # Legacy date-format planners return a plan after the numbered reply.
                 # A plan contradicting the selected date cannot be silently corrected.
-                raw = await complete(system, stress_budget_prompt(state, costs, json.dumps(
-                    {"request": request, "history": history, "allowed_actions": ["SUBMIT"]})))
+                follow_prompt = {"request": request, "history": history, "allowed_actions": ["SUBMIT"]}
+                started = perf_counter_ns()
+                state["model_turns"] = state.get("model_turns", 0) + 1
+                raw = await complete(system, stress_budget_prompt(state, costs, json.dumps(follow_prompt)))
+                trace.setdefault("generations", []).append({
+                    "latency_ns": perf_counter_ns() - started, "finish": getattr(raw, "finish_reason", None),
+                    "usage": getattr(raw, "usage", None), "system_sha256": digest(system),
+                    "prompt_sha256": digest(follow_prompt)})
                 followup = _proposal(raw)
                 try:
                     if followup.get("action") != "SUBMIT" or getattr(raw, "finish_reason", None) not in (None, "stop"):

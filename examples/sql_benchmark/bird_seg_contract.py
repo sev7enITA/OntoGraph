@@ -33,6 +33,15 @@ class Contract:
     nonempty: bool = False
     projection: tuple[str, ...] = ()
     count_rows: bool = False
+    distinct: bool = False
+    witness: str = ""
+    entity_key: tuple[str, ...] = ()
+    extra_dimensions: tuple[str, ...] = ()
+    outer_edge: tuple[str, str] = ()
+    exclusions: tuple[str, ...] = ()
+    difference: tuple[str, str] = ()
+    exists_edge: tuple[str, str] = ()
+    zero_if_empty: bool = False
 
 
 class Unresolved(ValueError):
@@ -140,10 +149,15 @@ def _relations(metric, refs, catalog):
     for target in sorted({ref.split(".")[0] for ref in refs if ref} - {root}):
         options = [(".".join(edge.left), ".".join(edge.right)) for edge in catalog.joins
                    if edge.left[0] == root and edge.right[0] == target and not edge.check_uniqueness]
-        if len(options) != 1:
-            raise Unresolved("missing_evidence", target)
-        joins.append(options[0])
-    return tuple(joins)
+        paths = [[option] for option in options]
+        paths.extend([(".".join(first.left), ".".join(first.right)), (".".join(last.left), ".".join(last.right))]
+                     for first in catalog.joins if first.left[0] == root and not first.check_uniqueness
+                     for last in catalog.joins if last.left[0] == first.right[0] and last.right[0] == target
+                     and not last.check_uniqueness and first.right[0] not in (root, target))
+        if len(paths) != 1:
+            raise Unresolved("ambiguous" if paths else "missing_evidence", target)
+        joins.extend(paths[0])
+    return tuple(dict.fromkeys(joins))
 
 
 def _projection(body, catalog, glossary):
@@ -196,7 +210,8 @@ def compile_contract(request, catalog, glossary, *, selected=(), predicates=(), 
         table, = tables
         return Contract(request, "count", table + ".*", "", (), (), "", ("schema:" + table,), (), count_rows=True)
     if not predicates and not month and not selected:
-        projected = _projection(body, catalog, glossary)
+        from .bird_seg_population import dated_aggregate
+        projected = dated_aggregate(request, catalog) or _projection(body, catalog, glossary)
         if projected:
             return projected
     nonempty = False
@@ -224,6 +239,11 @@ def compile_contract(request, catalog, glossary, *, selected=(), predicates=(), 
         filters.extend((Predicate(ref, "ge", month.lower, "date"), Predicate(ref, "lt", month.upper, "date")))
         evidence.append("confirmed:" + ref)
         header, sep, body = body.partition(", ")
+        from .bird_seg_population import monthly_group
+        if sep:
+            result = monthly_group(header, body, request, catalog, month, ref, selected, filters, predicates)
+            if result is not None:
+                return result
         prefix = r"(?:for the|nel riepilogo di|pour le bilan de) " + re.escape(month.period)
         lead = re.fullmatch(prefix + r"(?: (?:(\w+) )?(?:report|rollup|summary))?", _fold(header))
         if not sep or not lead:

@@ -140,6 +140,8 @@ class Field:
     path: tuple[str, ...] = ()
     meaning: str = ""
     primary_key: bool = False
+    labels: tuple[str, ...] = ()
+    nonnull: bool = False
 
 
 @dataclass(frozen=True)
@@ -153,6 +155,7 @@ class Join:
 class PlanCatalog:
     fields: Mapping[str, Field]
     joins: tuple[Join, ...]
+    composite: tuple[tuple[tuple[str, str], ...], ...] = ()
 
 
 def planner_evidence(request, catalog, definitions, *, anchored_fields=()):
@@ -249,7 +252,8 @@ def _cached_plan_catalog(scope_digest, declarations, meanings, grants):
               if f"{field.table}.{field.column}" in allowed}
     joins = tuple(edge for edge in catalog.joins
                   if ".".join(edge.left) in allowed and ".".join(edge.right) in allowed)
-    return PlanCatalog(MappingProxyType(fields), joins)
+    composite = tuple(edge for edge in catalog.composite if all(r in fields for pair in edge for r in pair))
+    return PlanCatalog(MappingProxyType(fields), joins, composite)
 
 
 def cached_plan_catalog(scope, schema, paid, allowed_columns):
@@ -261,6 +265,7 @@ def cached_plan_catalog(scope, schema, paid, allowed_columns):
 
 def build_plan_catalog(schema, paid):
     fields, keys, references = {}, set(), []
+    composite_keys, composite = {}, []
     for ddl in _plan_declarations(schema):
         try:
             statement = parse_one(ddl, dialect="postgres")
@@ -282,11 +287,20 @@ def build_plan_catalog(schema, paid):
                         keys.add((name, item.name))
                     if isinstance(kind, exp.PrimaryKeyColumnConstraint):
                         fields[reference] = replace(fields[reference], primary_key=True)
+                    if isinstance(kind, (exp.PrimaryKeyColumnConstraint, exp.NotNullColumnConstraint)):
+                        fields[reference] = replace(fields[reference], nonnull=True)
+                    if isinstance(kind, exp.CheckColumnConstraint) and isinstance(kind.this, exp.In):
+                        check = kind.this
+                        if (isinstance(check.this, exp.Column) and check.this.name == item.name
+                                and all(isinstance(v, exp.Literal) and v.is_string for v in check.expressions)):
+                            fields[reference] = replace(fields[reference], labels=tuple(v.this for v in check.expressions))
                     if isinstance(kind, exp.Reference):
                         references.append((name, (item.name,), kind))
             for constraint in item.expressions if isinstance(item, exp.Constraint) else (item,):
                 if isinstance(constraint, exp.ForeignKey):
                     references.append((name, tuple(key.name for key in constraint.expressions), constraint.args.get("reference")))
+                elif isinstance(constraint, exp.PrimaryKey) and len(constraint.expressions) > 1:
+                    composite_keys[name] = tuple(col.name for col in constraint.expressions)
                 elif isinstance(constraint, exp.PrimaryKey) and len(constraint.expressions) == 1:
                     column = constraint.expressions[0].name
                     keys.add((name, column))
@@ -317,6 +331,16 @@ def build_plan_catalog(schema, paid):
     joins = set()
     for table, columns, reference in references:
         target = _reference_columns(reference.this) if isinstance(reference, exp.Reference) else None
+        if isinstance(reference, exp.Reference) and isinstance(reference.this, exp.Table):
+            # PostgreSQL REFERENCES relation without a target list names its primary key.
+            relation = reference.this
+            primary = tuple(f.column for f in fields.values() if f.table == relation.name and f.primary_key)
+            if not relation.catalog and relation.db in ("", "public") and relation.name in composite_keys:
+                target = (relation.name, composite_keys[relation.name])
+            if not relation.catalog and relation.db in ("", "public") and len(primary) == 1:
+                target = (relation.name, primary)
+        if target and target[1] == composite_keys.get(target[0]) and len(columns) == len(target[1]):
+            composite.append(tuple((f"{table}.{left}", f"{target[0]}.{right}") for left, right in zip(columns, target[1])))
         if len(columns) != 1 or target is None or len(target[1]) != 1:
             continue
         left, right = (table, columns[0]), (target[0], target[1][0])
@@ -329,7 +353,7 @@ def build_plan_catalog(schema, paid):
             joins.add(Join(left, right, check_uniqueness=True))
         if left in keys:
             joins.add(Join(right, left))
-    return PlanCatalog(MappingProxyType(fields), tuple(sorted(joins, key=lambda edge: (edge.left, edge.right))))
+    return PlanCatalog(MappingProxyType(fields), tuple(sorted(joins, key=lambda edge: (edge.left, edge.right))), tuple(composite))
 
 
 _ARITHMETIC = {"add": exp.Add, "sub": exp.Sub, "mul": exp.Mul, "div": exp.Div}

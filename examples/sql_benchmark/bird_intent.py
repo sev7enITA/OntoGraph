@@ -38,7 +38,8 @@ def scoped_catalog(catalog, grants):
     fields = {ref: field for ref, field in catalog.fields.items() if f"{field.table}.{field.column}" in allowed}
     joins = tuple(edge for edge in catalog.joins if not edge.check_uniqueness
                   and all(".".join(endpoint) in fields for endpoint in (edge.left, edge.right)))
-    return PlanCatalog(MappingProxyType(fields), joins)
+    composite = tuple(edge for edge in catalog.composite if all(r in fields for pair in edge for r in pair))
+    return PlanCatalog(MappingProxyType(fields), joins, composite)
 
 
 def _terms(text):

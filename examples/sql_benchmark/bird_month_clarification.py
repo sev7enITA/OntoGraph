@@ -25,6 +25,7 @@ class MonthContrast:
     lower: str
     upper: str
     roles: tuple[tuple[str, str], ...]
+    population: str = ""
 
     def prompt_hints(self):
         # The first role is a neutral seed for compiling and verifying both readings.
@@ -59,9 +60,27 @@ class MonthContrast:
         if not selection or len(matches) != 1:
             return None
         number, match = matches[0]
-        if answer[match.end():].strip() not in ("", ".", ")", ")."):
+        suffix = _fold(answer[match.end():]).strip().removeprefix(")").strip().removesuffix(".")
+        ref, label = self.roles[int(number)-1]
+        table = _fold(ref.split(".")[0].replace("_", " "))
+        period = re.escape(self.period)
+        entity = re.escape(table)
+        month = re.escape(self.period.split()[0])
+        eligible = entity
+        if f"completed {table}" in self.population:
+            eligible = "(?:completed )?" + entity
+        assignment = rf"to (?:determine which {entity} belong|assign {eligible}) to {period}"
+        # A restatement must be entailed by the specified date and the declared row population.
+        if label == "opening date" and f"month's {table}" in self.population:
+            assignment += rf"(?:\. include qualifying open {entity})?"
+        if label == "scheduled return date" and "how many returns" in self.population:
+            assignment += rf"|and count all {entity} due in {month}, including {entity} without a recorded return"
+        if suffix and not re.fullmatch(assignment, suffix):
             return None
         before = answer[selection.end():match.start()]
+        description = _fold(before).strip().removeprefix("the ").removesuffix("(").strip().removesuffix(" from")
+        if description not in ("", _fold(label), table.removesuffix("s") + " " + _fold(label)):
+            return None
         if match.start() < selection.end() or re.search(r"[.!?;]", before) or _UNCERTAIN_SELECTION.search(before):
             return None
         return number
@@ -103,7 +122,7 @@ def infer_month_contrast(request, catalog, glossary, language):
         return None
     year, month = int(match["year"]), _MONTH[match["month"]]
     return MonthContrast(f"{match['month']} {year}", date(year, month, 1).isoformat(),
-                         date(year + (month == 12), month % 12 + 1, 1).isoformat(), bindings)
+                         date(year + (month == 12), month % 12 + 1, 1).isoformat(), bindings, _fold(request).replace("’", "'"))
 
 
 def compile_month_contrast(tree, contrast, catalog):
