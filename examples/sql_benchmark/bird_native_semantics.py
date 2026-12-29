@@ -205,12 +205,18 @@ def _null_propagates(node, column):
 
 def _redundant_nonnull(check, clause):
     """An ANDed strict comparison already rejects a NULL on its own operands."""
-    parent = check.parent
-    if not isinstance(parent, exp.Not) or not isinstance(check.this, exp.Column):
+    term = check
+    while isinstance(term.parent, exp.Paren):
+        term = term.parent
+    if not check.args.get("negate") and isinstance(term.parent, exp.Not):
+        term = term.parent
+    elif not check.args.get("negate"):
+        return False
+    if not isinstance(check.this, exp.Column):
         return False
     root = clause.args.get("on") if isinstance(clause, exp.Join) else clause.this
     terms = tuple(_conjuncts(root))
-    if not any(term is parent for term in terms):
+    if not any(item is term or item is check for item in terms):
         return False
     for term in terms:
         if isinstance(term, (exp.EQ, exp.NEQ, exp.GT, exp.GTE, exp.LT, exp.LTE)) and (
