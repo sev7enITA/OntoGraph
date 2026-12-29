@@ -4,6 +4,7 @@
 from pathlib import Path
 import unittest
 
+from ontograph import __version__
 from tools.pre_sql_regression.run import episode, simulator_answer
 from tools.pre_sql_regression.tests_fixture_loader import load_fixture
 
@@ -17,7 +18,7 @@ class PreventiveClarificationTests(unittest.IsolatedAsyncioTestCase):
             with self.subTest(case=case["id"]):
                 plan = fixture["scripted"][case["id"]]["plan"]
                 inputs = {key: fixture[key] for key in ("schema", "meanings", "glossary", "costs")}
-                inputs.update(case=case, arm="rc10_clarify", scripted=plan)
+                inputs.update(case=case, arm="rc10_clarify", expected_version=__version__, scripted=plan)
                 correct = await episode(inputs)
                 self.assertEqual("submit_sql", correct["trajectory"][-1]["action"])
                 self.assertEqual(0, correct["trajectory"][-1]["remaining"])
