@@ -1,5 +1,12 @@
 # OnToGraPh changelog
 
+## 1.0.0rc14 · Offline component qualification, promotion blocked
+
+- Bind documented fields and NULL-state operators. Verify ordered selection, exact limits, ties and directed relationship obligations against the scoped contract.
+- Record separate validator, compiler, controlled PostgreSQL and archived replay evidence. All 14 valid component proposals completed and all 40 negatives were blocked. Clear coverage stayed at 0/32 on RC13 replay.
+
+[Component evidence and limitations](docs/releases/1.0.0rc14/README.md)
+
 ## 1.0.0rc13 · Private qualification failed
 
 - Compile request obligations before SQL generation and log initial, preview and confirmed contracts separately.
