@@ -94,7 +94,7 @@ def _validate_independence(cohort, previous_path, protocol):
 
     def tables(panel):
         return {ref.split(".", 1)[0].casefold() for fixture in panel["schemas"].values()
-                for ref in physical_columns(fixture["schema"]).values()}
+                for ref in physical_columns(_metadata_ddl(fixture["schema"])).values()}
 
     def questions(panel):
         return {" ".join(case["question"].casefold().split()) for case in panel["cases"]}
