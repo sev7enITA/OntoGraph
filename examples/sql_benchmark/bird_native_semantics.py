@@ -73,7 +73,9 @@ _NUMBERS = {
 }
 _PREDICATES = (exp.EQ, exp.NEQ, exp.GT, exp.GTE, exp.LT, exp.LTE, exp.Like, exp.ILike, exp.In, exp.Between)
 _OPS = {"eq": exp.EQ, "gt": exp.GT, "ge": exp.GTE, "lt": exp.LT, "le": exp.LTE}
-_NULL_CUE = re.compile(r"\b(?:null|missing|recorded|numeric|unavailable|no\s+\w+\s+date|"
+# Unary state operators. Only the predicate compiler binds these to an actual field.
+_NULL_STATE = re.compile(r"(?P<field>.+?) is (?P<neg>not )?(?P<state>null|absent|missing|recorded|present)$")
+_NULL_CUE = re.compile(r"\b(?:null|absent|missing|recorded|present|numeric|unavailable|no\s+\w+\s+date|"
                        r"registrat\w*|mancant\w*|numeric\w*|aucun\w*|enregistr\w*|"
                        r"ausent\w*|fehlend\w*)\b", re.I)
 

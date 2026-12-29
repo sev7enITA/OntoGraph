@@ -9,15 +9,18 @@ from ontograph.model import digest
 from .bird_seg_contract import Contract, Unresolved, compile_contract, normalize, _ALIASES, _AGG, _OP
 from .bird_native_semantics import required_authority, documented_population, _fold, _unquoted
 from .bird_concept_graph import compose
+from .bird_selection import bind_selection, split_selection
 
 
-def _spans(contract, request, glossary):
+def _spans(contract, request, glossary, catalog):
     """Report lexical alignments separately from verified bindings and inferred fields."""
     refs = {contract.metric, contract.dimension, *contract.projection, *(p.field for p in contract.predicates)}
     labels = {}
     for ref in sorted(refs - {""}):
         name = ref.split(".")[-1]
         variants = [name, name.replace("_", " "), *_ALIASES.get(name, ())]
+        if "meaning:" + ref in contract.sources:
+            variants.append(catalog.fields[ref].meaning)
         for term in glossary.get("terms", ()):
             if term["id"] in contract.sources and ref in term.get("columns", ()):
                 variants.extend((term["term"], *term.get("aliases", ())))
@@ -98,19 +101,21 @@ class SemanticContractCompiler:
         try:
             if self.blocker:
                 raise Unresolved(self.blocker, self.request)
+            body, terms, limit, ties = split_selection(self.request)
             try:
-                contract = compile_contract(self.request, self.catalog, self.glossary, selected=selected,
+                contract = compile_contract(body, self.catalog, self.glossary, selected=selected,
                                             predicates=self.predicates + self.population, month=self.month)
             except Unresolved as error:
                 # A new reading must never overwrite a conflict, confirmed role or governing rule.
                 if error.status != "unknown" or self.predicates or self.month or selected:
                     raise
                 method = "concept_graph"
-                contract = compose(self.request, self.catalog, self.glossary)
+                contract = compose(body, self.catalog, self.glossary)
             if self.predicates and not any(s.startswith("authority:") for s in contract.sources):
                 raise Unresolved("missing_authority", self.request)
+            contract = bind_selection(contract, self.catalog, self.glossary, terms, limit, ties)
             contract = replace(contract, request=self.request)
-            spans = tuple(_spans(contract, self.request, self.glossary))
+            spans = tuple(_spans(contract, self.request, self.glossary, self.catalog))
             return Compilation("grounded", contract, self.request, (), spans, perf_counter_ns() - start, method)
         except Unresolved as error:
             status, expression, candidates = error.status, error.expression, error.candidates

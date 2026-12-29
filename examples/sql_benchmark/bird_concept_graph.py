@@ -5,9 +5,9 @@ from collections import defaultdict
 from datetime import date
 import re
 
-from .bird_native_semantics import _fold, _MONTH
+from .bird_native_semantics import _fold, _MONTH, _NULL_STATE
 from .bird_plan_resolver import _NUMERIC
-from .bird_seg_contract import Contract, Predicate, Unresolved, _relations, _OP, _AGG, _unit
+from .bird_seg_contract import Contract, Predicate, Unresolved, _relations, _OP, _AGG, _unit, _UNIT
 
 # Closed vocabulary for operators and field labels, not database-specific sentences.
 _WORDS = {
@@ -78,6 +78,7 @@ class Concepts:
         self.catalog = catalog
         self.labels, self.entities = defaultdict(set), defaultdict(set)
         self.sources = []
+        self.descriptions = defaultdict(set)
         self.alias_sources = defaultdict(set)
         for ref, field in catalog.fields.items():
             if field.path:
@@ -95,8 +96,8 @@ class Concepts:
                     r"\b(?:not|except|minus|plus|adjusted|computed|excluding|including|before|after)\b",
                     _fold(field.meaning)):
                 label = _key(_fold(field.meaning))
-                if label and label == _key(_fold(field.column)):
-                    self.labels[label].add(ref)
+                if label:
+                    self.descriptions[_fold(field.meaning).strip()].add(ref)
         for term in glossary.get("terms", ()):
             columns = term.get("columns", ())
             for alias in (term["term"], *term.get("aliases", ())):
@@ -115,12 +116,16 @@ class Concepts:
             raise Unresolved("unknown", text)
         key = _key(text)
         refs = (self.entities if entity else self.labels).get(key, set())
+        description = self.descriptions.get(_fold(text).strip(), set()) if not entity else set()
+        refs = refs | description
         if len(refs) != 1 or "unverified" in refs:
             raise Unresolved("ambiguous" if refs else "unknown", text, refs)
         ref, = refs
         sources = self.alias_sources[key, ref]
         if len(sources) > 1:
             raise Unresolved("ambiguous", text, sources)
+        if description:
+            self.sources.append("meaning:" + ref)
         self.sources.append(next(iter(sources), "schema:" + ref))
         return ref
 
@@ -134,6 +139,14 @@ def _match(text, terms):
 
 def _predicate(clause, concepts, literals):
     # A predicate is always anchored to a named, typed field.
+    state = _NULL_STATE.fullmatch(clause)
+    if state:
+        ref = concepts.resolve(state["field"])
+        field = concepts.catalog.fields[ref]
+        if state["state"] != "null" and any(_fold(x) == state["state"] for x in field.labels):
+            raise Unresolved("ambiguous", clause)
+        absent = (state["state"] in ("missing", "null", "absent")) != bool(state["neg"])
+        return Predicate(ref, "is" if absent else "not", "null", "null"), ""
     for op in sorted(_OPERATORS, key=len, reverse=True):
         key = " " + op
         if key not in clause:
@@ -255,12 +268,19 @@ def compose(request, catalog, glossary):
             distinct = operand.startswith("distinct ")
             metric = graph.resolve(operand.removeprefix("distinct "))
             field = catalog.fields[metric]
+            if "meaning:" + metric in graph.sources and _fold(operand).strip() == _fold(field.meaning).strip():
+                for word in _fold(operand).split():
+                    if word in _UNIT:
+                        units.add(_unit(word, field))
+                if len(units) > 1:
+                    raise Unresolved("ambiguous", operand)
             if op != "count" and not _NUMERIC.match(field.kind):
                 raise Unresolved("missing_evidence", operand)
-            if op != "count" and _key(operand) != _key(_fold(field.column)) and not any(
+            if (op != "count" and _key(operand) != _key(_fold(field.column))
+                    and _fold(operand).strip() != _fold(field.meaning).strip() and not any(
                     term.get("metric_definition") == {"field": metric} and
                     _key(operand) in [_key(_fold(label)) for label in (term["term"], *term.get("aliases", ()))]
-                    for term in glossary.get("terms", ())):
+                    for term in glossary.get("terms", ()))):
                 raise Unresolved("missing_evidence", operand)
     elif not dims and _COMMAND.match(parts[0]):
         projection = tuple(graph.resolve(part) for part in outputs)

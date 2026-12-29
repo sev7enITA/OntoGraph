@@ -135,3 +135,44 @@ class IntegratedTests(unittest.IsolatedAsyncioTestCase):
             with self.subTest(key=key, sql=sql):
                 row = await run(ANNOTATIONS[key].request, sql, **OPTIONS)
                 self.assertEqual(row["sql_calls"], [sql] if expected else [], row["trace"]["decisions"])
+
+    async def test_unresolved_cannot_execute(self):
+        for question in UNRESOLVED:
+            with self.subTest(question=question):
+                self.assertEqual((await run(question, CITY + " LIMIT 2", **OPTIONS))["sql_calls"], [])
+
+    async def test_documented_label_and_collision(self):
+        from test_bird_seg_population import inputs
+        from test_bird_scc import DDL
+
+        q = "Total measured mass in kilograms"
+        schema = DDL.replace("weight integer", "x27 integer")
+        facts = {"catalog|observations|x27": "Measured mass in kilograms"}
+        options = inputs(schema, facts)
+        sql = "SELECT SUM(x27) FROM observations"
+        state, gate, _ = await bound(q, options)
+        self.assertEqual(state["scc"][0]["contract"]["unit"], "kg")
+        self.assertIn("meaning:observations.x27", state["scc"][0]["contract"]["sources"])
+        self.assertIsNotNone(gate.review(sql))
+        self.assertIsNone(gate.review("SELECT SUM(obs_id) FROM observations"))
+        both = {**facts, "catalog|observations|obs_id": "Measured mass in kilograms"}
+        for label in (both, {}, {"catalog|observations|x27": "Measured mass in kilograms plus tare"}):
+            self.assertEqual((await run(q, sql, **inputs(schema, label)))["sql_calls"], [])
+        self.assertEqual((await run(q, sql, **{**options, "grants": ("observations.obs_id",)}))["sql_calls"], [])
+
+    async def test_null_synonym_not_a_category_or_literal(self):
+        from test_bird_seg_population import inputs
+        from test_bird_scc import DDL
+        schema = DDL.replace("status text", "status text CHECK (status IN ('absent','open'))")
+        _, gate, _ = await bound("List status, obs_id where status is absent", inputs(schema))
+        self.assertIsNone(gate.review("SELECT status, obs_id FROM observations WHERE status IS NULL"))
+
+    async def test_ordered_permit_cannot_be_reused_or_mutated(self):
+        _, gate, calls = await bound(REVIEW["ordered"].request)
+        issued = gate.review(CITY)
+        self.assertIsNotNone(issued)
+        with self.assertRaises(PermissionError):
+            await gate.execute(CITY + " DESC", issued)
+        with self.assertRaises(PermissionError):
+            await gate.execute(CITY, issued)
+        self.assertEqual(len(calls), 3)

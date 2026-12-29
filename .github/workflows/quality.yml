@@ -5,7 +5,7 @@ name: Quality and package
 on:
   pull_request:
   push:
-    branches: [main, 'release/1.0.0rc12', 'dev/rc12-seg-coverage', 'dev/rc13-scc']
+    branches: [main, 'release/1.0.0rc12', 'dev/rc12-seg-coverage', 'dev/rc13-scc', 'dev/rc14-component-gates']
     tags: ['v[0-9]*']
   schedule:
     - cron: '17 6 * * 1'
@@ -40,7 +40,7 @@ jobs:
         env:
           PYTHONPATH: tests:.
         run: |
-          python -m unittest -v test_bird_seg test_bird_seg_population test_bird_seg_server test_bird_scc test_bird_native_controller test_bird_pre_sql_ambiguity test_bird_pre_sql_clarification test_bird_language_observer_rc9
+          python -m unittest -v test_bird_seg test_bird_seg_population test_bird_seg_server test_bird_scc test_bird_rc14 test_bird_native_controller test_bird_pre_sql_ambiguity test_bird_pre_sql_clarification test_bird_language_observer_rc9
       - name: Check Python, PHP, JavaScript and content contracts
         run: |
           ruff check ontograph tools tests examples deploy dev.py
@@ -102,7 +102,7 @@ jobs:
       - name: Block RC12 and RC13 promotion pending independent qualification
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/') || github.event_name == 'pull_request'
         run: |
-          python -c "import ontograph as o, sys; sys.exit('This is a qualification freeze, not a release') if o.__version__ in ('1.0.0rc12', '1.0.0rc13') else None"
+          python -c "import ontograph as o, sys; sys.exit('This is a qualification freeze, not a release') if o.__version__ in ('1.0.0rc12', '1.0.0rc13', '1.0.0rc14') else None"
       - name: Build the wheel from the source distribution
         run: |
           export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)

@@ -130,7 +130,7 @@ async def episode(inputs):
     record = {"glossary": inputs["glossary"], "column_meanings_sha256": digest(inputs["meanings"]),
               "physical_columns": case["grants"]}
     if inputs.get("pin_definitions"):
-        if __version__ in ("1.0.0rc12", "1.0.0rc13"):
+        if __version__ in ("1.0.0rc12", "1.0.0rc13", "1.0.0rc14"):
             from ontograph.model import text_digest
             record["schema_sha256"] = text_digest(inputs["schema"])
         record["knowledge_definitions_sha256"] = digest(inputs.get("definitions", []))
@@ -197,12 +197,17 @@ async def episode(inputs):
             actual = digest(generation_payload(system, prompt, schema))
             generations.append({**previous, "current_prompt_sha256": actual,
                                 "archived_prompt_matches": actual == previous["prompt_sha256"], "replayed": True})
-            return previous["content"]
-        started = perf_counter_ns()
-        raw, receipt = local_generation(system, prompt, schema, digest, http_timeout=inputs.get("http_timeout"))
-        receipt["latency_ns"] = perf_counter_ns() - started
-        generations.append(receipt)
-        if arm == "atomic" and __version__ in ("1.0.0rc12", "1.0.0rc13"):
+            if __version__ != "1.0.0rc14":
+                return previous["content"]
+            if actual != previous["prompt_sha256"]:
+                raise ValueError("Archived response belongs to a different prompt")
+            raw, receipt = previous["content"], previous
+        else:
+            started = perf_counter_ns()
+            raw, receipt = local_generation(system, prompt, schema, digest, http_timeout=inputs.get("http_timeout"))
+            receipt["latency_ns"] = perf_counter_ns() - started
+            generations.append(receipt)
+        if arm == "atomic" and __version__ in ("1.0.0rc12", "1.0.0rc13", "1.0.0rc14"):
             class Completion(str):
                 pass
             raw = Completion(raw)

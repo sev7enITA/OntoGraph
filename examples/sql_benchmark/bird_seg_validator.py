@@ -140,10 +140,17 @@ def _population(contract, tables, joins, outer):
         if kind == "one_to_many" and link.parent.partition(".")[0] != contract.population:
             raise ValueError("unverified_preserved_side")
         edges.append(edge)
-    if not outer and contract.population != contract.metric.partition(".")[0]:
-        raise ValueError("wrong_fact_population")
-    return [("population", contract.population, contract.population if contract.population in tables else None),
-            ("multiplicity", sorted(edges), sorted(joins))]
+    # Outer population is the endpoint opposite the nullable side. Inner joins retain
+    # fact grain only through scoped, uniqueness-backed and exactly matched relations.
+    if outer:
+        nullable = contract.outer_edge[0].partition(".")[0]
+        preserved = {ref.partition(".")[0] for edge in outer for ref in edge if ref.partition(".")[0] != nullable}
+        if len(preserved) != 1:
+            raise ValueError("indeterminate_preserved_population")
+        population, = preserved
+    else:
+        population = contract.metric.partition(".")[0]
+    return [("population", contract.population, population), ("multiplicity", sorted(edges), sorted(joins))]
 
 
 def compare(tree, contract):
