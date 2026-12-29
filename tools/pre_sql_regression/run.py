@@ -119,7 +119,8 @@ async def episode(inputs):
 
     arm, case, costs = (inputs[name] for name in ("arm", "case", "costs"))
     stable = arm == "stable"
-    version = "0.3.0" if stable else "1.0.0rc9" if arm == "rc9" else "1.0.0rc10"
+    version = ("0.3.0" if stable else "1.0.0rc9" if arm == "rc9" else
+               inputs.get("expected_version", "1.0.0rc10"))
     if __version__ != version:
         raise ValueError(f"Imported {__version__}, expected {version}")
     wallet = case["wallet"]
@@ -127,6 +128,8 @@ async def episode(inputs):
              "budget_remaining": wallet, "task_id": case["id"]}
     record = {"glossary": inputs["glossary"], "column_meanings_sha256": digest(inputs["meanings"]),
               "physical_columns": case["grants"]}
+    if inputs.get("pin_definitions"):
+        record["knowledge_definitions_sha256"] = digest(inputs.get("definitions", []))
     metadata = dict(zip(METADATA, (inputs["schema"], json.dumps(inputs["meanings"], ensure_ascii=False),
                                   json.dumps(inputs.get("definitions", []), ensure_ascii=False)), strict=True))
     trajectory, generations = [], []

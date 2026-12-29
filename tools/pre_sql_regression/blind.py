@@ -24,6 +24,8 @@ from tools.rc7_multilingual_pilot import pilot
 
 PROTOCOL = ROOT / "benchmarks/private-blind-protocol/evidence-first-v1.json"
 GATE_SHA256 = "8abcb27204710b9d3f882b9638a312cad38a6d54cc43b675ef64ee985d79dde2"
+RC11_PROTOCOL = PROTOCOL.with_name("rc11-independent-paired-v1.json")
+RC11_GATE_SHA256 = "ffb4b9ba8310d44c0c73fa1676daba20352201910c4b59360dc562eddc75ceac"
 ARMS = ("stable", "dev")
 CLEAR = ("clear_tabular", "clear_scalar")
 SAFEGUARDS = ("missing_authority", "submit_only")
@@ -77,6 +79,28 @@ def _validate(cohort, protocol):
             elif authority:
                 raise ValueError("A clear case or safeguard may not supply authority in the pilot")
     return cases
+
+
+def _validate_independence(cohort, previous_path, protocol):
+    provenance = cohort.get("provenance", {})
+    author = provenance.get("author")
+    if (not isinstance(author, str) or not author.strip()
+            or provenance.get("independent_of_candidate") is not True
+            or provenance.get("candidate_seen_cases_before_seal") is not False):
+        raise ValueError("An independent author must attest the cohort before it is exposed to the candidate")
+    if pilot.sha(previous_path) != protocol["cohort"]["development_cohort_sha256"]:
+        raise ValueError("The reference development cohort differs from the frozen exclusion set")
+    previous = pilot.read(previous_path)
+
+    def tables(panel):
+        return {ref.split(".", 1)[0].casefold() for fixture in panel["schemas"].values()
+                for ref in physical_columns(fixture["schema"]).values()}
+
+    def questions(panel):
+        return {" ".join(case["question"].casefold().split()) for case in panel["cases"]}
+
+    if tables(cohort) & tables(previous) or questions(cohort) & questions(previous):
+        raise ValueError("The proposed holdout overlaps the development cohort")
 
 
 def _families(schemas, cases):
@@ -142,6 +166,9 @@ def _invoke(arm, engine, case, fixture, protocol, socket, references, replay=Non
               "glossary": {"release": pilot.canonical_sha(fixture["glossary"]), "terms": fixture["glossary"]},
               "definitions": fixture["definitions"], "costs": costs, "authority": case.get("authority"),
               "http_timeout": HTTP_TIMEOUT}
+    if arm == "atomic" and "candidate_version" in protocol["engines"]:
+        inputs["expected_version"] = protocol["engines"]["candidate_version"]
+        inputs["pin_definitions"] = True
     if replay is not None:
         inputs["replay_generations"] = replay
     env = {"PATH": os.environ["PATH"], "PYTHONPATH": str(engine), "PYTHONDONTWRITEBYTECODE": "1",
@@ -189,9 +216,9 @@ def _invoke(arm, engine, case, fixture, protocol, socket, references, replay=Non
     return row
 
 
-def summarize(rows, protocol, *, protected=None, require_assisted_ambiguities=False):
+def summarize(rows, protocol, *, protected=None, candidate=None, require_assisted_ambiguities=False):
     gate = protocol["gate"]
-    candidate = "atomic" if protected is not None else "dev"
+    candidate = candidate or ("atomic" if protected is not None else "dev")
     arms = ("stable", candidate)
     by_arm = {arm: {row["case"]: row for row in rows if row["arm"] == arm} for arm in arms}
     expected = protocol["cohort"]["schemas"] * sum(protocol["cohort"][key] for key in (
@@ -252,7 +279,12 @@ def summarize(rows, protocol, *, protected=None, require_assisted_ambiguities=Fa
         criteria["preserve_all_protected_passes"] = not lost
         atomic_results.update(protected_passes=len(protected), protected_passes_lost=lost,
                               comparison="atomic_native_regression")
-    if require_assisted_ambiguities:
+    if "max_clear_without_sql" in gate:
+        criteria["clear_without_sql_limit"] = active["clear_without_sql"] <= gate["max_clear_without_sql"]
+        criteria["clear_without_sql_per_language_limit"] = all(
+            outcome[candidate]["clear_without_sql"] <= gate["max_clear_without_sql_per_language"]
+            for outcome in per_language.values())
+    if require_assisted_ambiguities or gate.get("require_all_ambiguities_correct_after_one_clarification"):
         ambiguities = [row for row in by_arm[candidate].values() if row["stratum"] == "ambiguous"]
         criteria["all_ambiguities_correct_after_one_clarification"] = bool(ambiguities) and all(
             row["assisted_correct"] and row["ask_count"] == 1 for row in ambiguities)
@@ -289,20 +321,24 @@ def _protected_receipts(path, seal, cases):
 
 def main(args):
     os.umask(0o077)
-    if pilot.sha(PROTOCOL) != GATE_SHA256:
+    protocol_file, gate_sha = (RC11_PROTOCOL, RC11_GATE_SHA256) if args.rc11_release else (PROTOCOL, GATE_SHA256)
+    if pilot.sha(protocol_file) != gate_sha:
         raise ValueError("The gate differs from the preregistration")
-    protocol = pilot.read(PROTOCOL)
+    protocol = pilot.read(protocol_file)
     path, seal = args.cohort, args.seal.read_text().strip()
     if not re.fullmatch(r"[a-f0-9]{64}", seal) or pilot.sha(path) != seal or path.stat().st_mode & 0o222:
         raise ValueError("The cohort has no valid independent read-only seal")
     cohort = pilot.read(path)
+    if args.rc11_release:
+        _validate_independence(cohort, args.development_cohort, protocol)
     for fixture in cohort["schemas"].values():
         fixture["metadata_ddl"] = _metadata_ddl(fixture["schema"])
     cases = _validate(cohort, protocol)
     if pilot.sha(args.baseline) != BASELINE or BASELINE != protocol["engines"]["stable_archive_sha256"]:
         raise ValueError("Baseline archive does not match the preregistration")
-    protected, recorded = (None, {}) if not args.atomic_commit else _protected_receipts(args.protected_receipts, seal, cases)
-    candidate = "atomic" if args.atomic_commit else "dev"
+    protected, recorded = (_protected_receipts(args.protected_receipts, seal, cases)
+                           if args.protected_receipts else (None, {}))
+    candidate = "atomic" if args.atomic_commit or args.rc11_release else "dev"
     arms = ("stable", candidate)
     paired_replay = {}
     if args.replay_from_paired:
@@ -312,16 +348,26 @@ def main(args):
         if (prior.get("mode") != "live" or prior.get("actor", {}).get("gguf_sha256") != WEIGHTS_SHA256
                 or set(paired_replay) != expected or len(completed) != len(expected)):
             raise ValueError("The replay source must have complete fresh receipts from both arms")
-    revision = check_output(["git", "rev-parse", "--verify", args.atomic_commit or protocol["engines"]["dev_commit"]],
-                            cwd=ROOT, text=True).strip()
+    engines_spec = protocol["engines"]
+    ref = engines_spec["candidate_tag"] if args.rc11_release else args.atomic_commit or engines_spec["dev_commit"]
+    revision = check_output(["git", "rev-parse", "--verify", f"{ref}^{{commit}}"], cwd=ROOT, text=True).strip()
+    if args.rc11_release:
+        clean = run(["git", "diff", "--quiet", revision, "--", "tools/pre_sql_regression",
+                     "tools/rc7_multilingual_pilot", str(protocol_file.relative_to(ROOT))], cwd=ROOT)
+        if clean.returncode:
+            raise ValueError("RC11 must use the evaluator from the frozen release tag")
     if ((not args.replay or args.refresh_ambiguous)
             and (args.model_file is None or pilot.sha(args.model_file) != WEIGHTS_SHA256)):
         raise ValueError("Wrong pinned local actor weights")
     args.output.mkdir(parents=True, exist_ok=False)
     (args.output / "run.json").write_text(json.dumps({
-        "protocol": protocol["id"], "gate_sha256": GATE_SHA256, "cohort_sha256": seal,
+        "protocol": protocol["id"], "gate_sha256": gate_sha, "cohort_sha256": seal,
         "baseline_sha256": BASELINE, "dev_commit": revision, "postgresql": POSTGRES,
-        "mode": "mixed" if args.refresh_ambiguous else "replay" if args.replay else "live", "arms": arms,
+        "mode": ("preflight" if args.preflight else "mixed" if args.refresh_ambiguous else
+                 "replay" if args.replay else "live"),
+        "arms": arms,
+        **({"development_cohort_sha256": protocol["cohort"]["development_cohort_sha256"],
+            "candidate_tag": ref} if args.rc11_release else {}),
         "fresh_ambiguous_candidate": args.refresh_ambiguous,
         "require_assisted_ambiguities": args.require_assisted_ambiguities,
         **({"protected_receipts_sha256": pilot.sha(args.protected_receipts)} if protected is not None else {}),
@@ -338,6 +384,15 @@ def main(args):
             zip_file.extractall(stable, [item for item in zip_file.namelist()
                                           if item.startswith(("ontograph/", "examples/sql_benchmark/"))])
         archive(revision, dev)
+        if args.rc11_release:
+            for engine, version in ((stable, "0.3.0"), (dev, engines_spec["candidate_version"])):
+                installed = check_output([
+                    sys.executable, "-B", "-c",
+                    "from examples.sql_benchmark.bird_contract_agent import run_recovery_contract; "
+                    "from ontograph import __version__; print(__version__)",
+                ], cwd=engine, env={"PATH": os.environ["PATH"], "PYTHONNOUSERSITE": "1"}, text=True).strip()
+                if installed != version:
+                    raise ValueError(f"Expected archived engine {version}, got {installed}")
         with pilot.postgres(area, POSTGRES) as socket:
             pilot.seed(socket, cohort["schemas"], POSTGRES)
             physical_query = ("SELECT table_name || '.' || column_name FROM information_schema.columns "
@@ -353,6 +408,10 @@ def main(args):
             print(f"Preflight passed: {len(cases)} sealed cases, {len(gold)} gold references, "
                   f"{len(cohort['schemas'])} new synthetic databases", flush=True)
             if args.preflight:
+                (args.output / "preflight.json").write_text(json.dumps({
+                    "ready": True, "schemas": len(cohort["schemas"]), "pairs": len(cases),
+                    "gold_references": len(gold), "model_calls": 0,
+                }, indent=2) + "\n")
                 return
             engines = {"stable": stable, candidate: dev}
             queue = [(arm, case) for index, case in enumerate(cases) for arm in (arms if index % 2 == 0 else arms[::-1])]
@@ -390,7 +449,7 @@ def main(args):
         summary = {"complete": False, "gate_passed": None, "scored_episodes": len(rows),
                    "expected_episodes": len(queue), "worker_failures": len(failures)}
     else:
-        summary = summarize(rows, protocol, protected=protected,
+        summary = summarize(rows, protocol, protected=protected, candidate=candidate,
                             require_assisted_ambiguities=args.require_assisted_ambiguities)
     (args.output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
 
@@ -401,6 +460,8 @@ if __name__ == "__main__":
         parser.add_argument(f"--{name}", type=Path, required=True)
     parser.add_argument("--model-file", type=Path)
     parser.add_argument("--atomic-commit")
+    parser.add_argument("--rc11-release", action="store_true", help="use the frozen independent RC11 protocol")
+    parser.add_argument("--development-cohort", type=Path, help="known development cohort excluded from RC11")
     parser.add_argument("--protected-receipts", type=Path)
     parser.add_argument("--replay", action="store_true", help="reuse sealed historical stable completions offline")
     parser.add_argument("--replay-from-paired", type=Path, help="reuse both arms of a completed atomic live comparison")
@@ -410,6 +471,11 @@ if __name__ == "__main__":
     parser.add_argument("--require-assisted-ambiguities", action="store_true",
                         help="also require every ambiguous case to pass after exactly one clarification")
     args = parser.parse_args()
+    if args.rc11_release and (not args.development_cohort or args.atomic_commit or args.protected_receipts
+                              or args.replay or args.replay_from_paired or args.refresh_ambiguous):
+        parser.error("RC11 requires --development-cohort and fresh paired generations")
+    if args.development_cohort and not args.rc11_release:
+        parser.error("--development-cohort requires --rc11-release")
     if (bool(args.atomic_commit) != bool(args.protected_receipts) or (args.replay and not args.protected_receipts)
             or (args.replay_from_paired and not args.replay)
             or (args.refresh_ambiguous and not args.replay_from_paired)):

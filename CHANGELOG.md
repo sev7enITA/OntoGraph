@@ -1,5 +1,13 @@
 # OnToGraPh changelog
 
+## 1.0.0rc11 · Atomic native SQL and verified calendar clarification
+
+- Check native PostgreSQL against catalog grants, required authority, response shape and predicate evidence before submission.
+- Derive two monthly population filters from one generated SQL statement. Ask once only after both alternatives pass and the SUBMIT reserve is funded. Apply the confirmed choice without changing the verified SQL.
+- Freeze a paired 48-case independent battery covering five languages, protected passes, false abstentions and submission reserve.
+
+[RC11 release and benchmark protocol](docs/releases/1.0.0rc11/README.md)
+
 ## 1.0.0rc10 · Preventive first-SQL ambiguity
 
 - Observe catalog-backed role, alias and date-format ambiguity before the first planner call. Shadow mode is the default for scoped first-SQL requests.
