@@ -189,7 +189,7 @@ def _invoke(arm, engine, case, fixture, protocol, socket, references, replay=Non
     return row
 
 
-def summarize(rows, protocol, *, protected=None):
+def summarize(rows, protocol, *, protected=None, require_assisted_ambiguities=False):
     gate = protocol["gate"]
     candidate = "atomic" if protected is not None else "dev"
     arms = ("stable", candidate)
@@ -252,6 +252,10 @@ def summarize(rows, protocol, *, protected=None):
         criteria["preserve_all_protected_passes"] = not lost
         atomic_results.update(protected_passes=len(protected), protected_passes_lost=lost,
                               comparison="atomic_native_regression")
+    if require_assisted_ambiguities:
+        ambiguities = [row for row in by_arm[candidate].values() if row["stratum"] == "ambiguous"]
+        criteria["all_ambiguities_correct_after_one_clarification"] = bool(ambiguities) and all(
+            row["assisted_correct"] and row["ask_count"] == 1 for row in ambiguities)
     return {**atomic_results, "pairs": expected, "complete": True, "gate_passed": all(criteria.values()), "criteria": criteria,
             "strict_clear_net_gain": net, "strict_clear_gained": sorted(strict_gained),
             "strict_clear_lost": sorted(strict_lost), "first_sql_lost_any_route": sorted(raw_lost),
@@ -317,6 +321,7 @@ def main(args):
         "protocol": protocol["id"], "gate_sha256": GATE_SHA256, "cohort_sha256": seal,
         "baseline_sha256": BASELINE, "dev_commit": revision, "postgresql": POSTGRES,
         "mode": "replay" if args.replay else "live", "arms": arms,
+        "require_assisted_ambiguities": args.require_assisted_ambiguities,
         **({"protected_receipts_sha256": pilot.sha(args.protected_receipts)} if protected is not None else {}),
         **({"paired_generation_receipts_sha256": pilot.sha(args.replay_from_paired)} if paired_replay else {}),
         "actor": {**ACTOR, "gguf_sha256": WEIGHTS_SHA256, "concurrency": CONCURRENCY,
@@ -381,7 +386,8 @@ def main(args):
         summary = {"complete": False, "gate_passed": None, "scored_episodes": len(rows),
                    "expected_episodes": len(queue), "worker_failures": len(failures)}
     else:
-        summary = summarize(rows, protocol, protected=protected)
+        summary = summarize(rows, protocol, protected=protected,
+                            require_assisted_ambiguities=args.require_assisted_ambiguities)
     (args.output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
 
 
@@ -395,6 +401,8 @@ if __name__ == "__main__":
     parser.add_argument("--replay", action="store_true", help="reuse sealed historical stable completions offline")
     parser.add_argument("--replay-from-paired", type=Path, help="reuse both arms of a completed atomic live comparison")
     parser.add_argument("--preflight", action="store_true")
+    parser.add_argument("--require-assisted-ambiguities", action="store_true",
+                        help="also require every ambiguous case to pass after exactly one clarification")
     args = parser.parse_args()
     if (bool(args.atomic_commit) != bool(args.protected_receipts) or (args.replay and not args.protected_receipts)
             or (args.replay_from_paired and not args.replay)):

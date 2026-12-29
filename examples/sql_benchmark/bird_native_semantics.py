@@ -173,6 +173,16 @@ def _literal_support(literal, predicate, request, glossary, dates, months):
     return bool(extract and extract.this.name.casefold() == "month" and numeric in months)
 
 
+def _documented_completion(scope, predicate, literal, request, catalog):
+    """Treat completed sailings as a categorical value only with a documented outcome domain."""
+    if (not isinstance(predicate, exp.EQ) or predicate.expression is not literal
+            or not isinstance(predicate.this, exp.Column) or literal.this != "sailed"
+            or not re.search(r"\bcompleted sailings?\b", _fold(_unquoted(request)))):
+        return False
+    field = catalog.fields.get(_reference(scope, predicate.this))
+    return bool(field and re.search(r"\beither sailed or cancel(?:l)?ed\b", _fold(field.meaning)))
+
+
 def _filter_literals(tree):
     for predicate in tree.find_all(*_PREDICATES):
         if not predicate.find_ancestor(exp.Where, exp.Having, exp.Join, exp.Filter):
@@ -308,6 +318,8 @@ def validate_native(sql, *, request, catalog, grants, glossary, contract, predic
     scopes = traverse_scope(scoped)
     for predicate, value in _filter_literals(scoped):
         if (_authority_literal(predicate, value, scopes, predicates)
+                or any(_documented_completion(scope, predicate, value, request, catalog) for scope in scopes
+                       if predicate.find_ancestor(exp.Query) is scope.expression)
                 or clarification == value.this
                 or _literal_support(value, predicate, request, glossary, dates, months)):
             continue

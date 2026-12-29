@@ -17,6 +17,7 @@ from .bird_intent import scoped_catalog
 from .bird_intent_language import ground_language
 from .bird_interact_grounded import compact_schema, rank_knowledge
 from .bird_language_observer import observe_request_language
+from .bird_month_clarification import compile_month_contrast, infer_month_contrast
 from .bird_native_semantics import _PREDICATES, _reference, required_authority, validate_native
 from .bird_plan_sql import build_plan_catalog
 from .bird_pre_sql_ambiguity import clarification_options, observe_pre_sql_ambiguity
@@ -96,6 +97,18 @@ def _ask_choice(request, audit, catalog, candidates, check, wallet, costs):
         return Decision("ABSTAIN", "submit_reserve_unavailable", gates=("scope", "material_contrast"))
     return Decision("ASK", "material_catalog_contrast", question,
                     ("scope", "material_contrast", "submit_reserve"), tuple(choices))
+
+
+def _month_choice(contrast, language_tag, candidates, check):
+    if len(candidates) != 2:
+        return None
+    checked = tuple(check(sql) for sql in candidates)
+    if not all(review.sql for review in checked) or checked[0].sql == checked[1].sql:
+        return None
+    choices = tuple((str(number), ref, review.sql)
+                    for number, ((ref, _), review) in enumerate(zip(contrast.roles, checked, strict=True), 1))
+    return Decision("ASK", "material_calendar_population", contrast.question(language_tag),
+                    ("scope", "calendar_interval_contrast", "submit_reserve"), choices)
 
 
 def _candidates(proposal):
@@ -212,6 +225,15 @@ async def run_atomic_native(state, record, tool, complete, costs):
                                    contract=contract, predicates=predicates, clarification=clarification)
 
         decision = None
+        month = (infer_month_contrast(request, catalog, glossary, language)
+                 if ambiguity["recommendation"] == "continue" else None)
+        if month:
+            trace["calendar_contrast"] = {"period": month.period, "roles": month.roles,
+                                          "bounds": (month.lower, month.upper)}
+            if phase in prior_choices or wallet < costs["ask_user"] + costs["submit_sql"]:
+                reason = "clarification_already_used" if phase in prior_choices else "submit_reserve_unavailable"
+                await _commit(state, record, tool, trace, Decision("ABSTAIN", reason), snapshot, costs)
+                break
         material_gap = ambiguity["recommendation"] in ("clarify_candidate", "preserve_submit_budget")
         if phase not in prior_choices and material_gap:
             finding, = ambiguity["findings"]
@@ -229,6 +251,8 @@ async def run_atomic_native(state, record, tool, complete, costs):
                                     if phase not in prior_choices and wallet >= costs[tool_name] + costs["submit_sql"]]
             prompt = {"request": request, "phase": phase, "allowed_actions": actions,
                       "priority_definitions": priority, "other_visible_definitions": other, "history": history}
+            if month:
+                prompt.update(allowed_actions=["SUBMIT"], month_population=month.prompt_hints())
             prior_reason = None
             for attempt in range(2):
                 state["model_turns"] = state.get("model_turns", 0) + 1
@@ -240,11 +264,17 @@ async def run_atomic_native(state, record, tool, complete, costs):
                           (prior_reason or "invalid_native_proposal"))
                 if action == "SUBMIT" and isinstance(value, str):
                     checked = check(value)
-                    if checked.sql and (phase, checked.sql) not in previous and not material_gap:
+                    if month and checked.sql:
+                        candidates = compile_month_contrast(checked.tree, month, catalog)
+                        decision = _month_choice(month, language_report["language"], candidates, check)
+                        if decision:
+                            break
+                    if checked.sql and (phase, checked.sql) not in previous and not material_gap and not month:
                         decision = Decision("SUBMIT", "verified_native_sql", checked.sql, checked.gates)
                         break
-                    reason = checked.reason or ("unverified_material_binding" if material_gap else "duplicate_proposal")
-                if action == "ASK" and phase not in prior_choices:
+                    reason = checked.reason or ("unverified_calendar_population" if month else
+                                                 "unverified_material_binding" if material_gap else "duplicate_proposal")
+                if action == "ASK" and phase not in prior_choices and not month:
                     decision = _ask_choice(request, ambiguity, catalog, _candidates(proposal), check, wallet, costs)
                     if decision:
                         break
@@ -256,9 +286,12 @@ async def run_atomic_native(state, record, tool, complete, costs):
                     trace["repairs"].append({"phase": phase, "reason": reason, "proposal_sha256": digest(str(raw))})
                     prompt = {**prompt, "native_repair": {"reason": reason, "language": language_report["language"],
                               "bindings": language.prompt_hints(),
-                              "instruction": "Return one read-only SQL proposal using only the supplied evidence. "
-                              "For a material ASK include two alternatives with choice and sql. "
-                              "Do not replace an unavailable business rule with a guess."}}
+                              "instruction": (
+                                  "Follow the month_population boundary contract and preserve the original question."
+                                  if month else
+                                  "Return one read-only SQL proposal using only the supplied evidence. "
+                                  "For a material ASK include two alternatives with choice and sql. "
+                                  "Do not replace an unavailable business rule with a guess.")}}
         if decision is None:
             decision = Decision("ABSTAIN", "no_verifiable_proposal")
         decision, result = await _commit(state, record, tool, trace, decision, snapshot, costs)
@@ -266,8 +299,10 @@ async def run_atomic_native(state, record, tool, complete, costs):
             break
         if decision.action == "ASK":
             prior_choices.add(phase)
-            # Only an exact selection can authorize the already-verified alternative.
+            # The reply may select a frozen candidate, never amend it.
             answer = str(result).strip() if getattr(result, "evidence_status", "complete") == "complete" else ""
+            if decision.reason == "material_calendar_population":
+                answer = month.resolve(answer)
             selected = next(((choice, sql) for key, choice, sql in decision.choices if answer == key), None)
             current = _episode_key(state, record)
             if selected is None or state["current_phase"] != phase or state["user_query"] != request:
