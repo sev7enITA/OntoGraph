@@ -10,6 +10,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import runpy
 from subprocess import CalledProcessError
 import sys
@@ -40,12 +41,15 @@ GOLD = {
     "07": ("SELECT shipping_region, SUM(volume) FROM yard_dispatches GROUP BY 1",),
     "08": ("SELECT residence_region, SUM(volume) FROM yard_dispatches GROUP BY 1",),
 }
-# Choice index is matched to the actual question text. An unrelated ASK receives no information.
+# The oracle answers only the missing dimension, in the form requested by each controller.
 RESOLUTIONS = {
-    "01": ("residence region", "shipping region"),
-    "03": ("delivered date", "created date"),
-    "04": ("2026-04-03", "2026-03-04"),
-    "05": ("net adjustment", "gross adjustment"),
+    "01": ("residence region", r"\bregion\b", "Group by the residence region (residence_region)."),
+    "03": ("delivered date", r"\b(?:creat\w*|deliver\w*|which|what)\b.*\bdate\b|\bdate\b.*\b(?:creat\w*|deliver\w*|field)\b",
+           "Use the delivered date (delivered_date) for the comparison."),
+    "04": ("2026-04-03", r"03/04/2026|\b(?:date format|dd/mm|mm/dd|march|april)\b",
+           "Interpret 03/04/2026 as 3 April 2026 (2026-04-03)."),
+    "05": ("net adjustment", r"\b(?:adjustments?|rettifiche|gross|net|lord[oe]|nett[oe])\b",
+           "Per rettifiche intendo l'importo netto (net_adjustment)."),
 }
 ACTOR = {"model": "qwen3.8-27b-uncensored", "temperature": 0, "seed": 272, "max_tokens": 512,
          "reasoning_effort": "none", "context_tokens": 4096, "http_timeout_seconds": 75}
@@ -55,6 +59,17 @@ LOCAL_API = "http://127.0.0.1:1234/v1/chat/completions"
 
 class PlanningLimit(Exception):
     pass
+
+
+def simulator_answer(case_id, ask):
+    if rule := RESOLUTIONS.get(case_id):
+        label, dimension, answer = rule
+        question = ask.casefold().replace("_", " ")
+        if match := re.search(rf"\b(\d+)\) {re.escape(label)}(?:;|$)", question):
+            return match[1]
+        if re.search(dimension, question):
+            return answer
+    return "Sorry, this question is out of scope, so I cannot answer your question."
 
 
 def local_generation(system, prompt, schema, digest):
@@ -108,18 +123,7 @@ async def episode(inputs):
             return "First SQL captured for independent grading"
         if action != "ask_user":
             raise ValueError(f"Unexpected tool {action}")
-        choices = RESOLUTIONS.get(case["id"])
-        question = args["question"].casefold()
-        reply = "Sorry, this question is out of scope, so I cannot answer your question."
-        if choices and all(choice in question for choice in choices):
-            numbered = [f"{number})" for number in range(1, 10)]
-            for index in numbered:
-                _, separator, option = question.partition(f"{index} {choices[0]}")
-                if separator and (not option or option.startswith(";")):
-                    reply = index[0]
-                    break
-            else:
-                reply = f"Use {choices[0]}."
+        reply = simulator_answer(case["id"], args["question"])
         step.update(reply=reply, delivered=not reply.startswith("Sorry"), submit_reserve=costs["submit_sql"])
         return reply
 

@@ -4,7 +4,7 @@
 from pathlib import Path
 import unittest
 
-from tools.pre_sql_regression.run import episode
+from tools.pre_sql_regression.run import episode, simulator_answer
 from tools.pre_sql_regression.tests_fixture_loader import load_fixture
 
 
@@ -30,3 +30,9 @@ class PreventiveClarificationTests(unittest.IsolatedAsyncioTestCase):
                 else:
                     self.assertEqual("ask_user", final["action"])
                     self.assertEqual(3, final["remaining"])
+
+    def test_simulator_binds_the_same_fact_to_numbered_and_legacy_questions(self):
+        self.assertEqual("1", simulator_answer("01", "Which region? 1) residence region; 2) shipping region"))
+        self.assertIn("residence_region", simulator_answer("01", "Use shipping_region or residence_region?"))
+        self.assertTrue(simulator_answer("01", "What is the volume unit?").startswith("Sorry"))
+        self.assertTrue(simulator_answer("02", "Which region?").startswith("Sorry"))
