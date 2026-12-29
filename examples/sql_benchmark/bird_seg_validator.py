@@ -9,7 +9,7 @@ from sqlglot import exp
 from sqlglot.optimizer.scope import traverse_scope
 
 from .bird_native_semantics import _conjuncts, _reference, _redundant_nonnull
-from .bird_seg_contract import Predicate
+from .bird_seg_contract import OrderKey, Predicate
 
 
 def _only(node, *keys):
@@ -70,6 +70,82 @@ def _witness(tree, contract):
     return observed, edge
 
 
+def _presentation(tree, contract, field):
+    """Compare only projected values. Extra presentation order may never select rows."""
+    order, cap = tree.args.get("order"), tree.args.get("limit")
+    keys = []
+    if order:
+        _only(order, "expressions")
+        if not order.expressions:
+            raise ValueError("empty_order")
+        for item in order.expressions:
+            if type(item) is not exp.Ordered:
+                raise ValueError("unverified_order")
+            _only(item, "this", "desc", "nulls_first")
+            node = item.this
+            # SQLGlot resolves positional ordering to aliases when qualifying a SELECT.
+            if isinstance(node, exp.Alias) and node in tree.expressions:
+                node = node.this
+            if type(node) is exp.Column and not node.table:
+                matches = [x.unalias() for x in tree.expressions if x.alias_or_name == node.name]
+                if len(matches) != 1:
+                    raise ValueError("unverified_order_alias")
+                node = matches[0]
+            if node not in [x.unalias() for x in tree.expressions]:
+                raise ValueError("nonprojected_order")
+            if type(node) is exp.Column:
+                ref = field(node)
+            elif type(node) in (exp.Avg, exp.Sum, exp.Count, exp.Min, exp.Max):
+                # Full expression is checked as the projected metric below.
+                ref = node.key + ":" + contract.metric
+            else:
+                raise ValueError("unverified_order_expression")
+            keys.append(OrderKey(ref, bool(item.args.get("desc")), bool(item.args.get("nulls_first"))))
+    limit, ties = None, "none"
+    if cap is not None:
+        if type(cap) is exp.Limit:
+            _only(cap, "expression")
+            count = cap.expression
+            ties = "exact"
+        elif type(cap) is exp.Fetch:
+            _only(cap, "direction", "count", "limit_options")
+            options = cap.args["limit_options"]
+            _only(options, "rows", "with_ties")
+            count = cap.args["count"]
+            ties = "include" if options.args.get("with_ties") else "exact"
+        else:
+            raise ValueError("unverified_row_cap")
+        if type(count) is not exp.Literal or not count.is_int or int(count.this) <= 0 or not keys:
+            raise ValueError("unverified_row_cap")
+        limit = int(count.this)
+        if ties == "exact" and (not contract.grain or not set(contract.grain) <= {k.field for k in keys}):
+            raise ValueError("nondeterministic_row_cap")
+    expected = [asdict(key) for key in contract.order]
+    observed = [asdict(key) for key in keys]
+    if not expected and not cap and contract.limit is None:
+        return [("presentation_only", True, True), ("limit", None, None), ("ties", contract.ties, ties)]
+    return [("order", expected, observed), ("limit", contract.limit, limit), ("ties", contract.ties, ties)]
+
+
+def _population(contract, tables, joins, outer):
+    """Check that the approved directed relationship proof covers exactly the AST edges."""
+    if not contract.population or contract.population not in tables:
+        raise ValueError("unverified_population")
+    edges = []
+    for link in contract.relationships:
+        edge = sorted((link.child, link.parent))
+        kind = "one_to_many" if edge in outer else "many_to_one"
+        if link.multiplicity != kind:
+            raise ValueError("unverified_multiplicity")
+        if kind == "one_to_many" and link.parent.partition(".")[0] != contract.population:
+            raise ValueError("unverified_preserved_side")
+        edges.append(edge)
+    if not outer and contract.population != contract.metric.partition(".")[0]:
+        raise ValueError("wrong_fact_population")
+    return [("population", contract.population, contract.population if contract.population in tables else None),
+            ("multiplicity", sorted(edges), sorted(joins))]
+
+
 def compare(tree, contract):
     """Project the qualified AST into the closed contract algebra, rejecting other operators."""
     tree = tree.copy()
@@ -78,7 +154,7 @@ def compare(tree, contract):
     if len(scopes) != 1 or not isinstance(tree, exp.Select):
         raise ValueError("unsupported_scope")
     scope, = scopes
-    _only(tree, "expressions", "from_", "joins", "where", "group", "having")
+    _only(tree, "expressions", "from_", "joins", "where", "group", "having", "order", "limit")
     tables = []
     for table in tree.find_all(exp.Table):
         _only(table, "this", "alias", "db")
@@ -229,6 +305,8 @@ def compare(tree, contract):
 
     dimensions = [contract.dimension, *contract.extra_dimensions] if contract.dimension else []
     checks = [
+        *_presentation(tree, contract, field),
+        *_population(contract, tables, joins, outer),
         ("correlation", contract.exists_edge, correlation),
         ("projected_difference", contract.difference, difference),
         ("empty_set", contract.zero_if_empty, zero_if_empty),
@@ -243,7 +321,7 @@ def compare(tree, contract):
          tables[0] + ".*" if contract.count_rows and tables else field(measure)),
         ("distinct", contract.distinct, distinct),
         ("dimension", dimensions, [] if contract.projection else [field(c) for c in projection[:-1]]),
-        ("grain", list(dict.fromkeys([*dimensions, *contract.entity_key])),
+        ("grain", [] if contract.projection else list(contract.grain),
          [field(c) for c in grain.expressions] if grain else []),
         ("predicates", sorted(map(asdict, contract.predicates), key=str), sorted(map(asdict, filters), key=str)),
         ("nonempty", contract.nonempty, having is not None),
