@@ -15,7 +15,8 @@ from .bird_native_semantics import _CALENDAR, _MONTH, _conjuncts, _fold, _refere
 _TYPES = {"DATE": "DATE", "TIMESTAMP": "TIMESTAMP", "TIMESTAMPNTZ": "TIMESTAMP"}
 _REPORT = re.compile(r"\b(?:report|rollup|summary|rapport|bilan|riepilogo|resoconto|informe|resumen|bericht)\b")
 _NON_MONTH = re.compile(r"\b(?:fiscal|fiscale|fiscales|partial|partiel|parziale|through|until|jusqu|fino)\b")
-_SELECT = re.compile(r"^(?:use|choose|utilisez|utiliser|usa|usare|utilizza|utilice|verwenden sie)\s+(?!not\b)", re.I)
+_SELECT = re.compile(r"^(?:use|choose|utilisez|utiliser|usa|usare|utilizza|utilice|verwenden sie)\s+", re.I)
+_UNCERTAIN_SELECTION = re.compile(r"\b(?:not|never|or|maybe|except|non|oppure|sans|pas|ou|oder|nicht)\b", re.I)
 
 
 @dataclass(frozen=True)
@@ -47,16 +48,21 @@ class MonthContrast:
     def resolve(self, answer):
         # A reply can select a frozen role. Its prose cannot add a filter or amend the SQL.
         answer = answer.strip()
-        if answer in ("1", "2"):
-            return answer
-        matches = []
         selection = _SELECT.match(answer)
+        matches = []
         for number, (ref, label) in enumerate(self.roles, 1):
             if answer.casefold() in (ref.casefold(), label.casefold()):
                 return str(number)
-            if re.search(rf"(?<![\w.]){re.escape(ref)}(?![\w.])", answer, re.I):
-                matches.append(str(number))
-        return matches[0] if selection and len(matches) == 1 else None
+            match = re.search(rf"(?<![\w.]){re.escape(ref)}(?!\w|\.\w)", answer, re.I)
+            if match:
+                matches.append((str(number), match))
+        if not selection or len(matches) != 1:
+            return None
+        number, match = matches[0]
+        before = answer[selection.end():match.start()]
+        if match.start() < selection.end() or re.search(r"[.!?;]", before) or _UNCERTAIN_SELECTION.search(before):
+            return None
+        return number
 
 
 def infer_month_contrast(request, catalog, glossary, language):
@@ -130,15 +136,11 @@ def compile_month_contrast(tree, contrast, catalog):
     alternatives = []
     for ref, _ in contrast.roles:
         candidate = tree.copy()
-        changed = []
         for original, copied in zip(_conjuncts(where.this), _conjuncts(candidate.args["where"].this), strict=True):
             if any(original is boundary for boundary in bounds.values()):
                 field = catalog.fields[ref]
                 copied.this.set("this", exp.to_identifier(field.column, quoted=True))
                 value = contrast.lower if isinstance(copied, exp.GTE) else contrast.upper
                 copied.set("expression", exp.cast(exp.Literal.string(value), _TYPES[field.kind]))
-                changed.append(copied)
-        if len(changed) != 2:
-            return ()
         alternatives.append(candidate.sql(dialect="postgres"))
     return tuple(alternatives)

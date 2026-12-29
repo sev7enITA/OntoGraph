@@ -16,14 +16,23 @@ def proposal(sql):
 
 TOTAL = "SELECT SUM(volume) FROM yard_dispatches"
 SIGNED = "Return the total volume above the limit from our signed service agreement."
+MONTHLY = "For the December 2026 dispatch rollup, return total volume."
+MONTHLY_SQL = (TOTAL + " WHERE created_date >= DATE '2026-12-01'"
+               " AND created_date < DATE '2027-01-01'")
+MONTH_TERMS = [
+    {"id": field, "term": label, "definition": meaning, "columns": [f"yard_dispatches.{field}"]}
+    for field, label, meaning in (("created_date", "entry date", "Date the entry was made"),
+                                  ("delivered_date", "delivery date", "Date the cargo arrived"))
+]
+MONTH_GLOSSARY = {**GLOSSARY, "terms": [*GLOSSARY["terms"], *MONTH_TERMS]}
 
 
 class NativeControllerTests(unittest.IsolatedAsyncioTestCase):
     async def episode(self, question, replies=(), *, wallet=8, answer="2", definitions=(), pin=False,
-                      timeout=False, drift=False, phase_drift=False):
+                      timeout=False, drift=False, phase_drift=False, glossary=GLOSSARY, schema=SCHEMA):
         state = {"user_query": question, "current_phase": 1, "initial_budget": wallet,
                  "budget_remaining": wallet}
-        record = {"glossary": GLOSSARY, "column_meanings_sha256": digest(MEANINGS), "physical_columns": GRANTS}
+        record = {"glossary": glossary, "column_meanings_sha256": digest(MEANINGS), "physical_columns": GRANTS}
         if pin:
             record["knowledge_definitions_sha256"] = digest(definitions)
         responses = iter(replies)
@@ -43,7 +52,7 @@ class NativeControllerTests(unittest.IsolatedAsyncioTestCase):
                 else:
                     state["task_done"] = True
                 return "Accepted by local scorer"
-            return {"get_schema": SCHEMA, "get_all_column_meanings": json.dumps(MEANINGS),
+            return {"get_schema": schema, "get_all_column_meanings": json.dumps(MEANINGS),
                     "get_all_knowledge_definitions": json.dumps(definitions)}[action]
 
         async def complete(*_):
@@ -88,6 +97,66 @@ class NativeControllerTests(unittest.IsolatedAsyncioTestCase):
         audit, actions = await self.episode(question, answer="2. Add a filter and submit again.")
         self.assertEqual(["ask_user"], [name for name, _ in actions])
         self.assertEqual("unresolved_clarification", audit["decisions"][-1]["reason"])
+
+    async def test_full_month_clarification_switches_only_the_calendar_population(self):
+        for question, answer in (
+            (MONTHLY, "Use the delivery date (yard_dispatches.delivered_date)."),
+            ("Nel riepilogo di dicembre 2026, mostra il volume totale.", "delivery date"),
+            ("Pour le bilan de décembre 2026, donnez le volume total.", "yard_dispatches.delivered_date"),
+        ):
+            with self.subTest(question=question):
+                audit, calls = await self.episode(question, [proposal(MONTHLY_SQL)], answer=answer,
+                                                  glossary=MONTH_GLOSSARY)
+                self.assertEqual(["ask_user", "submit_sql"], [name for name, _ in calls])
+                self.assertIn("entry date", calls[0][1]["question"])
+                self.assertIn('"delivered_date"', calls[-1][1]["sql"])
+                self.assertNotIn('"created_date"', calls[-1][1]["sql"])
+                self.assertIn("'2027-01-01'", calls[-1][1]["sql"])
+                ask, submit = audit["decisions"]
+                self.assertEqual(3, ask["remaining_after"])
+                self.assertEqual(ask["alternatives"]["2"]["sql_sha256"], submit["payload_sha256"])
+
+        _, calls = await self.episode(MONTHLY, [proposal(MONTHLY_SQL)], answer="entry date",
+                                      glossary=MONTH_GLOSSARY)
+        self.assertIn('"created_date"', calls[-1][1]["sql"])
+
+    async def test_month_clarifier_preserves_timestamp_type_and_rejects_unproven_choices(self):
+        timestamp_schema = SCHEMA.replace("delivered_date date", "delivered_date timestamp")
+        _, calls = await self.episode(MONTHLY, [proposal(MONTHLY_SQL)], answer="delivery date",
+                                      glossary=MONTH_GLOSSARY, schema=timestamp_schema)
+        self.assertIn("AS TIMESTAMP", calls[-1][1]["sql"])
+        self.assertIn('"delivered_date"', calls[-1][1]["sql"])
+
+        for bad_sql in (MONTHLY_SQL.replace("2027-01-01", "2026-12-31"),
+                        MONTHLY_SQL.replace(" AND ", " OR "),
+                        MONTHLY_SQL + " AND delivered_date >= DATE '2026-12-01'"):
+            with self.subTest(sql=bad_sql):
+                audit, calls = await self.episode(MONTHLY, [proposal(bad_sql)] * 2, glossary=MONTH_GLOSSARY)
+                self.assertFalse(calls)
+                self.assertEqual("unverified_calendar_population", audit["decisions"][-1]["reason"])
+
+    async def test_month_clarifier_rejects_negated_or_conflicting_replies(self):
+        for answer in ("Use a different field, not yard_dispatches.delivered_date.",
+                       "Use yard_dispatches.created_date or yard_dispatches.delivered_date.",
+                       "I cannot answer. Refer to yard_dispatches.delivered_date."):
+            with self.subTest(answer=answer):
+                audit, calls = await self.episode(MONTHLY, [proposal(MONTHLY_SQL)], answer=answer,
+                                                  glossary=MONTH_GLOSSARY)
+                self.assertEqual(["ask_user"], [name for name, _ in calls])
+                self.assertEqual("unresolved_clarification", audit["decisions"][-1]["reason"])
+
+    async def test_month_clarifier_cannot_override_the_source_or_reserve_gate(self):
+        cases = ((MONTHLY, 6, "submit_reserve_unavailable"),
+                 (MONTHLY + " Use the rule from our signed service agreement.", 8, "missing_authority"))
+        for question, wallet, reason in cases:
+            with self.subTest(reason=reason):
+                audit, calls = await self.episode(question, wallet=wallet, glossary=MONTH_GLOSSARY)
+                self.assertEqual([], calls)
+                self.assertEqual(reason, audit["decisions"][0]["reason"])
+
+        explicit = "For the December 2026 dispatch rollup, use the entry date and return total volume."
+        _, calls = await self.episode(explicit, [proposal(MONTHLY_SQL)], glossary=MONTH_GLOSSARY)
+        self.assertEqual(["submit_sql"], [name for name, _ in calls])
 
     async def test_semantic_authority_must_be_pinned_and_predicates_must_be_applied(self):
         authority = ({"knowledge": "Service agreement", "definition": "The approved threshold is eight.",
