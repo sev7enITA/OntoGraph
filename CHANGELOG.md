@@ -1,5 +1,13 @@
 # OnToGraPh changelog
 
+## 1.0.0rc9 · Five-language first-SQL observation
+
+- Extend deterministic request language observation to Spanish and German, including mixed spans and uncertain inputs. Keep grammatical evidence separate from technical terms and protect literal values.
+- Record heuristic confidence in shadow mode and retain the same first-SQL prompt, typed plan, authorization, actions and budget.
+- Qualify 50 new monolingual and 10 mixed-language requests locally, and preserve the first SQL on all 18 paired checks using supplied plans.
+
+[RC9 test checkout and qualification](docs/releases/1.0.0rc9/README.md)
+
 ## 1.0.0rc8 · Evidence-bound first-SQL repair
 
 - Derive supported grain, category and non-NULL obligations from the request and its authorized metadata. Check them against the first typed proposal before dispatch.

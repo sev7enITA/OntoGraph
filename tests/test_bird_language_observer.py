@@ -51,7 +51,7 @@ UNCERTAIN = (
     "data", "camera", "fine", "la", "stock", "the", "leasing",
     "shipping region", "regione di residenza", "date de livraison",
     "Q17 EUR 03/04/2026", "`show each row`", "'Mostra le righe'", "😀 42",
-    "Devuelve los pedidos cerrados", "Zeige alle aktiven Aufträge",
+    "Devolva os pedidos fechados", "Toon alle recente boekingen",
     "أظهر قائمة التدقيق", "请逐一返回装置的保养记录", "show elenca show elenca",
 )
 # A cloud provider, simulator or benchmark runner is not needed for this fixture.

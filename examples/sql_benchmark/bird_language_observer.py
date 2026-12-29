@@ -22,24 +22,38 @@ _WORD_CUES = {
                     "escludendo gli includi incluso mancanti mostra negli nel nella nelle nello ogni oppure "
                     "per quali quale quante quanti restituisci rimangono senza siano soltanto tutte tutti".split()),
     "fr": frozenset("affichez après auprès aucun aux avant avec ayant chaque combien comparez dans depuis "
-                    "des donnez dont du énumérez gardez incluez lesquels listez montrez où pour puis "
+                    "des donnez dont du énumérez et gardez incluez lesquels listez montrez où pour puis "
                     "quelles quels restent sans seulement soit sont toutes triez uniquement veuillez".split()),
+    "es": frozenset("además agrega agrupa antes cuántas cuántos cuáles cuantos cuantas cuales cuenta del "
+                    "después devuelve devuélveme enumera excluye filtra incluye incluyendo muestra "
+                    "muéstrame muestrame ordena resultan según siguen sin solicita".split()),
+    "de": frozenset("alle aus ausschließlich ausgegeben ausgenommen aufsteigend absteigend bis davon der "
+                    "des dessen danach dazu diese dokumentiere für geben gehören gib jeweils "
+                    "mindestens nach nenne ohne seit sortiere sollen und vergleiche vor während welche "
+                    "welcher welches wenn wobei wurden zähle zaehle zeig zeige zum zur zusammen".split()),
 }
 _PHRASE_CUES = {
     "en": ("as of", "for each", "how many", "on or after", "out of", "the number of", "together with",
            "count the", "list the", "return the", "show the"),
-    "it": ("a partire", "il numero di", "in base a", "per ogni", "quanto vale",
-           "mostra il", "mostra la", "elenca le", "quali sono"),
+    "it": ("a partire", "il numero di", "in base a", "numero di", "per ogni", "quanto vale",
+           "mostra il", "mostra la", "elenca le", "prima del", "prima della", "quali sono", "restituisci il"),
     "fr": ("à partir", "en fonction de", "est ce que", "le nombre de", "par rapport", "pour chaque",
-           "affichez le", "donnez le", "montrez le"),
+           "affichez le", "comparez le", "comparez les", "donnez le", "donnez la", "donnez les",
+           "gardez les", "ignorez les", "montrez le", "pour la", "pour le", "pour les"),
+    "es": ("a partir del", "al menos", "cuántos hay", "dame el", "de los cuales", "devuelve el",
+           "devuelve las", "devuelve los", "el número de", "muestra el", "muestra los", "sin contar"),
+    "de": ("aus der", "für jeden", "für jede", "geben sie", "gib die", "gib mir", "in der", "mit den",
+           "mit dem", "wie viele", "zum zeitpunkt", "zeige alle", "zeige die"),
 }
 # Terms are observable but deliberately contribute no sentence-level evidence.
 _TERM_CUES = {
     "en": ("created date", "delivery date", "gross revenue", "net revenue", "shipping region"),
     "it": ("data di consegna", "regione di spedizione", "regione di residenza", "ricavi lordi", "ricavi netti"),
     "fr": ("chiffre d’affaires", "date de livraison", "région de livraison", "région de résidence"),
+    "es": ("fecha de creación", "fecha de entrega", "ingresos netos", "minutos facturables", "región de envío"),
+    "de": ("erstellungsdatum", "lieferdatum", "nettoumsatz", "versandregion", "abrechenbare minuten"),
 }
-_PROFILE = "request-lexical-v1"
+_PROFILE = "request-lexical-v2"
 _MAX_CHARS = 32_768
 _MIN_WORDS = 3
 _MIN_DISTINCT_CUES = 2
