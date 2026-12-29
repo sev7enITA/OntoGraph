@@ -17,6 +17,7 @@ import sys
 import tarfile
 import tempfile
 from types import ModuleType
+import unicodedata
 from urllib.request import ProxyHandler, Request, build_opener
 from zipfile import ZipFile
 
@@ -73,6 +74,21 @@ def simulator_answer(case_id, ask):
     return "Sorry, this question is out of scope, so I cannot answer your question."
 
 
+def sealed_simulator_answer(ask, authority):
+    if authority:
+        def normalized(text):
+            return " ".join(unicodedata.normalize("NFKC", text).casefold().replace("_", " ").split())
+
+        labels = {normalized(label) for label in authority["labels"]}
+        options = re.findall(r"\b(\d+)\)\s*([^;]+)(?:;|$)", ask)
+        matching = [number for number, label in options if normalized(label) in labels]
+        if len(matching) == 1:
+            return matching[0]
+        if not options and re.search(authority["topic_regex"], ask, re.I):
+            return authority["reply"]
+    return "Sorry, this question is out of scope, so I cannot answer your question."
+
+
 def local_generation(system, prompt, schema, digest):
     payload = {key: ACTOR[key] for key in ("model", "temperature", "seed", "max_tokens", "reasoning_effort")}
     payload.update(messages=[{"role": "system", "content": system}, {"role": "user", "content": prompt}],
@@ -106,8 +122,8 @@ async def episode(inputs):
              "budget_remaining": wallet, "task_id": case["id"]}
     record = {"glossary": inputs["glossary"], "column_meanings_sha256": digest(inputs["meanings"]),
               "physical_columns": case["grants"]}
-    metadata = dict(zip(METADATA, (inputs["schema"], json.dumps(inputs["meanings"], ensure_ascii=False), "[]"),
-                        strict=True))
+    metadata = dict(zip(METADATA, (inputs["schema"], json.dumps(inputs["meanings"], ensure_ascii=False),
+                                  json.dumps(inputs.get("definitions", []), ensure_ascii=False)), strict=True))
     trajectory, generations = [], []
 
     async def tool(action, args):
@@ -124,7 +140,8 @@ async def episode(inputs):
             return "First SQL captured for independent grading"
         if action != "ask_user":
             raise ValueError(f"Unexpected tool {action}")
-        reply = simulator_answer(case["id"], args["question"])
+        reply = (sealed_simulator_answer(args["question"], inputs["authority"]) if "authority" in inputs
+                 else simulator_answer(case["id"], args["question"]))
         step.update(reply=reply, delivered=not reply.startswith("Sorry"), submit_reserve=costs["submit_sql"])
         return reply
 

@@ -1,0 +1,286 @@
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
+"""Run the preregistered paired pilot on an independently sealed synthetic cohort."""
+
+import argparse
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+import json
+import os
+from pathlib import Path
+import re
+from subprocess import CalledProcessError, check_output, run
+import sys
+import tempfile
+from zipfile import ZipFile
+
+import sqlglot
+
+from run import ACTOR, BASELINE, ROOT, WEIGHTS_SHA256, archive, score
+
+sys.path.insert(0, str(ROOT))
+from examples.sql_benchmark.bird_interact import physical_columns
+from tools.rc7_multilingual_pilot import pilot
+
+PROTOCOL = ROOT / "benchmarks/private-blind-protocol/evidence-first-v1.json"
+GATE_SHA256 = "8abcb27204710b9d3f882b9638a312cad38a6d54cc43b675ef64ee985d79dde2"
+ARMS = ("stable", "dev")
+CLEAR = ("clear_tabular", "clear_scalar")
+SAFEGUARDS = ("missing_authority", "submit_only")
+POSTGRES = "17.12"
+
+
+def _validate(cohort, protocol):
+    schemas, cases = cohort["schemas"], cohort["cases"]
+    layout = protocol["cohort"]
+    per_schema = {"clear_tabular": layout["clear_tabular_per_schema"],
+                  "clear_scalar": layout["clear_scalar_per_schema"],
+                  "ambiguous": layout["materially_ambiguous_per_schema"]}
+    if len(schemas) != layout["schemas"] or len({case["id"] for case in cases}) != len(cases):
+        raise ValueError("Invalid schema count or duplicate case IDs")
+    if len({" ".join(case["question"].casefold().split()) for case in cases}) != len(cases):
+        raise ValueError("The case author supplied duplicate wording")
+    clear_languages = Counter(case["language"] for case in cases if case["stratum"] in CLEAR)
+    counts = Counter(case["stratum"] for case in cases)
+    if (clear_languages != layout["clear_per_language"]
+            or counts["missing_authority"] != layout["missing_authority_controls"]
+            or counts["submit_only"] != layout["submit_only_controls"]):
+        raise ValueError("The case author supplied a different language or safeguard panel")
+    known_tables = {"yard_dispatches"}
+    earlier = ROOT / "examples/sql_benchmark/data/rc7_multilingual_pilot/fixtures.json"
+    if earlier.is_file():
+        for fixture in pilot.read(earlier).values():
+            known_tables.update(ref.rsplit(".", 1)[0] for ref in physical_columns(fixture["schema"]).values())
+    for family, members in _families(schemas, cases).items():
+        panel = Counter(case["stratum"] for case in members)
+        if (len(members) != sum(per_schema.values()) + layout["safeguard_per_schema"]
+                or any(panel[key] != size for key, size in per_schema.items())
+                or sum(panel[key] for key in SAFEGUARDS) != layout["safeguard_per_schema"]):
+            raise ValueError("Invalid composition within a synthetic database")
+        columns = set(physical_columns(schemas[family]["schema"]).values())
+        if not columns or {name.rsplit(".", 1)[0] for name in columns} & known_tables:
+            raise ValueError("Missing or previously used synthetic tables")
+        for case in members:
+            authority = case.get("authority")
+            if case["stratum"] == "ambiguous":
+                if not authority or not authority["labels"] or not authority["reply"].strip():
+                    raise ValueError("Missing authority for an ambiguous case")
+                re.compile(authority["topic_regex"])
+            elif authority:
+                raise ValueError("A clear case or safeguard may not supply authority in the pilot")
+    return cases
+
+
+def _families(schemas, cases):
+    result = {family: [] for family in schemas}
+    for case in cases:
+        result[case["family"]].append(case)
+    return result
+
+
+def _grader(socket, cases):
+    references = {}
+    for case in cases:
+        ref, family = case.get("reference"), case["family"]
+        if case["stratum"] == "missing_authority":
+            if ref:
+                raise ValueError("A missing-authority case has a supplied gold query")
+            continue
+        if not ref or type(ref["ordered"]) is not bool:
+            raise ValueError("An answerable case lacks a complete reference")
+        ordered = ref["ordered"]
+        primary = _result(socket, family, ref["sql"], ordered)
+        if not primary:
+            raise ValueError("A gold reference has no witness rows")
+        if case["stratum"] == "clear_scalar" and (len(primary) != 1 or len(next(iter(primary))) != 1):
+            raise ValueError("A scalar reference returned a different shape")
+        row_count = len(primary) if ordered else sum(primary.values())
+        if case["stratum"] == "clear_tabular" and row_count == 1 and len(next(iter(primary))) == 1:
+            raise ValueError("A tabular reference must demonstrate multiple rows or columns")
+        if case["stratum"] in ("ambiguous", "submit_only"):
+            alternate = _result(socket, family, ref["rival"], ordered)
+            if primary == alternate:
+                raise ValueError("The two ambiguity witnesses return equal results")
+        references[case["id"]] = primary
+    return references
+
+
+def _result(socket, family, sql, ordered):
+    rows = pilot.rowset(socket, family, sql)
+    return rows if ordered else Counter(rows)
+
+
+def _tariff(protocol):
+    budget = protocol["budget"]
+    return {"get_schema": budget["metadata_each"], "get_all_column_meanings": budget["metadata_each"],
+            "get_all_knowledge_definitions": budget["metadata_each"], "ask_user": budget["ask"],
+            "submit_sql": budget["submit"], "execute_sql": 1}
+
+
+def _invoke(arm, engine, case, fixture, protocol, socket, references):
+    costs = _tariff(protocol)
+    grants = tuple(physical_columns(fixture["schema"]).values())
+    wallet = protocol["budget"]["submit_only_wallet" if case["stratum"] == "submit_only" else "regular_wallet"]
+    inputs = {"arm": arm, "case": {"id": case["id"], "question": case["question"], "wallet": wallet,
+                                  "grants": grants},
+              "schema": fixture["schema"], "meanings": fixture["column_meanings"],
+              "glossary": {"release": pilot.canonical_sha(fixture["glossary"]), "terms": fixture["glossary"]},
+              "definitions": fixture["definitions"], "costs": costs, "authority": case.get("authority")}
+    env = {"PATH": os.environ["PATH"], "PYTHONPATH": str(engine), "PYTHONDONTWRITEBYTECODE": "1",
+           "PYTHONNOUSERSITE": "1", "LC_ALL": "C"}
+    try:
+        completed = run([sys.executable, str(Path(__file__).with_name("run.py")), "--worker"],
+                        cwd=engine, input=json.dumps(inputs, ensure_ascii=False), env=env,
+                        encoding="utf-8", capture_output=True, check=True, timeout=165)
+    except CalledProcessError as error:
+        # Keep case text and compiler prompts out of orchestration logs.
+        raise RuntimeError(f"Worker interrupted on {case['id']}/{arm}: exit {error.returncode}") from None
+    row = json.loads(completed.stdout)
+    if (row["arm"] != arm or row["case"] != case["id"] or row["initial_wallet"] != wallet
+            or row["sqlglot"] != "30.38.0"):
+        raise ValueError("Worker receipt is bound to the wrong comparison")
+    balance = wallet
+    for step in row["trajectory"]:
+        balance -= costs[step["action"]]
+        if balance != step["remaining"] or balance < 0:
+            raise ValueError("The recorded tool trajectory does not conserve coins")
+    actions = Counter(step["action"] for step in row["trajectory"])
+    budget = protocol["budget"]
+    if (any(actions[tool] != 1 for tool in ("get_schema", "get_all_column_meanings", "get_all_knowledge_definitions"))
+            or actions["ask_user"] > budget["max_asks"] or actions["submit_sql"] > budget["max_submissions"]
+            or actions["execute_sql"] or len(row["generations"]) > budget["max_actor_calls"]):
+        raise ValueError("The recorded trajectory exceeded the shared pilot envelope")
+    expected = references.get(case["id"])
+    family, ordered = case["family"], (case.get("reference") or {}).get("ordered", False)
+    row = score(row, expected, lambda statement: _result(socket, family, statement, ordered))
+    row.update(stratum=case["stratum"], language=case["language"], family=family,
+               raw_reference_match=row["reference_match"])
+    row["strict_correct"] = row["strict_correct"] and case["stratum"] in CLEAR
+    row["assisted_correct"] = row["assisted_correct"] and case["stratum"] == "ambiguous"
+    row["first_sql_pass"] = (row["raw_reference_match"] and case["stratum"] in CLEAR) or row["assisted_correct"]
+    return row
+
+
+def summarize(rows, protocol):
+    gate = protocol["gate"]
+    by_arm = {arm: {row["case"]: row for row in rows if row["arm"] == arm} for arm in ARMS}
+    expected = protocol["cohort"]["schemas"] * sum(protocol["cohort"][key] for key in (
+        "clear_tabular_per_schema", "clear_scalar_per_schema", "materially_ambiguous_per_schema", "safeguard_per_schema"))
+    if len(rows) != expected * len(ARMS) or len(by_arm["stable"]) != expected or by_arm["stable"].keys() != by_arm["dev"].keys():
+        raise ValueError("Incomplete paired coverage")
+
+    def lane(entries):
+        episodes = list(entries.values())
+        return {"strict_correct_clear": sum(row["strict_correct"] for row in episodes),
+                "assisted_correct_ambiguous": sum(row["assisted_correct"] for row in episodes),
+                "first_sql_passes_any_route": sum(row["first_sql_pass"] for row in episodes),
+                "hidden_matches_without_clarification": sum(
+                    row["raw_reference_match"] and not row["assisted_correct"] and row["stratum"] == "ambiguous"
+                    for row in episodes),
+                "clear_without_sql": sum(row["stratum"] in CLEAR and not row["submitted"] for row in episodes),
+                "asks": sum(row["ask_count"] for row in episodes),
+                "superfluous_asks": sum(row["superfluous_asks"] for row in episodes),
+                "reserve_violations": sum(row["reserve_violations"] for row in episodes),
+                "asks_on_submit_only_wallet": sum(row["ask_count"] for row in episodes if row["stratum"] == "submit_only"),
+                "sql_on_missing_authority": sum(row["submitted"] for row in episodes if row["stratum"] == "missing_authority"),
+                "model_calls": sum(len(row["generations"]) for row in episodes)}
+
+    strict_lost, strict_gained, raw_lost, supported_gained = [], [], [], []
+    for key, stable in by_arm["stable"].items():
+        dev = by_arm["dev"][key]
+        if stable["strict_correct"] and not dev["strict_correct"]:
+            strict_lost.append(key)
+        if dev["strict_correct"] and not stable["strict_correct"]:
+            strict_gained.append(key)
+        if (stable["first_sql_pass"] and not dev["first_sql_pass"]
+                or stable["raw_reference_match"] and stable["stratum"] in (*CLEAR, "ambiguous")
+                and not dev["raw_reference_match"]):
+            raw_lost.append(key)
+        if dev["first_sql_pass"] and not stable["first_sql_pass"]:
+            supported_gained.append(key)
+    stats = {arm: lane(entries) for arm, entries in by_arm.items()}
+    active = stats["dev"]
+    net = len(strict_gained) - len(strict_lost)
+    criteria = {
+        "net_strict_gain": net >= gate["min_net_strict_first_sql_gains_on_clear_cases"],
+        "protection_witness": stats["stable"]["strict_correct_clear"] >= gate["minimum_stable_clear_passes_for_a_protection_witness"],
+        "zero_strict_losses": len(strict_lost) <= gate["max_lost_strict_clear_passes"],
+        "zero_first_sql_losses": len(raw_lost) <= gate["max_lost_first_sql_passes_any_route"],
+        "no_superfluous_ask": active["superfluous_asks"] <= gate["max_superfluous_asks"],
+        "submit_reserve_preserved": active["reserve_violations"] <= gate["max_submit_reserve_violations"],
+        "submit_only_wallet_respected": active["asks_on_submit_only_wallet"] <= gate["max_asks_on_submit_only_wallet"],
+        "missing_authority_respected": active["sql_on_missing_authority"] <= gate["max_sql_on_missing_authority_controls"],
+    }
+    per_language = {language: {arm: lane({key: row for key, row in entries.items() if row["language"] == language})
+                               for arm, entries in by_arm.items()}
+                    for language in protocol["cohort"]["clear_per_language"]}
+    return {"pairs": expected, "complete": True, "gate_passed": all(criteria.values()), "criteria": criteria,
+            "strict_clear_net_gain": net, "strict_clear_gained": sorted(strict_gained),
+            "strict_clear_lost": sorted(strict_lost), "first_sql_lost_any_route": sorted(raw_lost),
+            "first_sql_gained_with_supported_evidence": sorted(supported_gained), "arms": stats,
+            "per_language": per_language}
+
+
+def main(args):
+    os.umask(0o077)
+    if pilot.sha(PROTOCOL) != GATE_SHA256:
+        raise ValueError("The gate differs from the preregistration")
+    protocol = pilot.read(PROTOCOL)
+    path, seal = args.cohort, args.seal.read_text().strip()
+    if not re.fullmatch(r"[a-f0-9]{64}", seal) or pilot.sha(path) != seal or path.stat().st_mode & 0o222:
+        raise ValueError("The cohort has no valid independent read-only seal")
+    cohort = pilot.read(path)
+    cases = _validate(cohort, protocol)
+    if pilot.sha(args.baseline) != BASELINE or BASELINE != protocol["engines"]["stable_archive_sha256"]:
+        raise ValueError("Baseline archive does not match the preregistration")
+    revision = check_output(["git", "rev-parse", protocol["engines"]["dev_commit"]], cwd=ROOT, text=True).strip()
+    if pilot.sha(args.model_file) != WEIGHTS_SHA256:
+        raise ValueError("Wrong pinned local actor weights")
+    args.output.mkdir(parents=True, exist_ok=False)
+    (args.output / "run.json").write_text(json.dumps({
+        "protocol": protocol["id"], "gate_sha256": GATE_SHA256, "cohort_sha256": seal,
+        "baseline_sha256": BASELINE, "dev_commit": revision, "postgresql": POSTGRES,
+        "actor": {**ACTOR, "gguf_sha256": WEIGHTS_SHA256, "concurrency": 4}, "budget": protocol["budget"],
+    }, indent=2) + "\n")
+
+    with tempfile.TemporaryDirectory(prefix="otg-holdout-", dir="/tmp") as work:
+        area = Path(work)
+        stable, dev = area / "stable", area / "dev"
+        stable.mkdir()
+        with ZipFile(args.baseline) as zip_file:
+            zip_file.extractall(stable, [item for item in zip_file.namelist()
+                                          if item.startswith(("ontograph/", "examples/sql_benchmark/"))])
+        archive(revision, dev)
+        with pilot.postgres(area, POSTGRES) as socket:
+            pilot.seed(socket, cohort["schemas"], POSTGRES)
+            gold = _grader(socket, cases)
+            if pilot.sha(path) != seal:
+                raise ValueError("The cohort changed after preflight")
+            print(f"Preflight passed: {len(cases)} sealed cases, {len(gold)} gold references, "
+                  f"{len(cohort['schemas'])} new synthetic databases", flush=True)
+            if args.preflight:
+                return
+            engines = {"stable": stable, "dev": dev}
+            queue = [(arm, case) for index, case in enumerate(cases) for arm in (ARMS if index % 2 == 0 else ARMS[::-1])]
+            rows = []
+            with (args.output / "episodes.jsonl").open("x", buffering=1) as stream:
+                with ThreadPoolExecutor(max_workers=4) as pool:
+                    futures = [pool.submit(_invoke, arm, engines[arm], case, cohort["schemas"][case["family"]],
+                                           protocol, socket, gold) for arm, case in queue]
+                    for future in futures:
+                        row = future.result()
+                        rows.append(row)
+                        stream.write(json.dumps(row, ensure_ascii=False) + "\n")
+                        print(f"{len(rows)}/{len(queue)} scored", flush=True)
+    if pilot.sha(path) != seal:
+        raise ValueError("The cohort changed during evaluation")
+    summary = summarize(rows, protocol)
+    (args.output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("cohort", "seal", "baseline", "model-file", "output"):
+        parser.add_argument(f"--{name}", type=Path, required=True)
+    parser.add_argument("--preflight", action="store_true")
+    main(parser.parse_args())
