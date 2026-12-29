@@ -1,5 +1,13 @@
 # OnToGraPh changelog
 
+## 1.0.0rc13 · Private qualification failed
+
+- Compile request obligations before SQL generation and log initial, preview and confirmed contracts separately.
+- Separate proposal repair, structural comparison and one-use execution permits.
+- Record contract coverage, authorization and first-SQL outcomes separately. The independent test found 0/32 complete clear contracts and 24 lost stable passes. Keep promotion blocked.
+
+[Qualification results and limitations](docs/releases/1.0.0rc13/README.md)
+
 ## 1.0.0rc12 · Qualification only, promotion on hold
 
 - Put a single-use decision at the native SQL tool boundary. Bind the exact statement, scoped physical grants, paid facts, clarification, session and contract to the dispatch.
