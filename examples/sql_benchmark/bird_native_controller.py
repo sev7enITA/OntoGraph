@@ -133,6 +133,9 @@ async def _commit(state, record, tool, trace, decision, snapshot, costs):
         "evidence_sha256": trace["evidence_sha256"], "payload_sha256": digest(decision.text),
         "remaining_before": state["budget_remaining"], "delivery": "none",
     }
+    if decision.action == "ASK":
+        entry["alternatives"] = {key: {"binding": choice, "sql_sha256": digest(sql)}
+                                 for key, choice, sql in decision.choices}
     trace["decisions"].append(entry)
     if decision.action == "ABSTAIN":
         return decision, None
@@ -275,6 +278,7 @@ async def run_atomic_native(state, record, tool, complete, costs):
                 await _commit(state, record, tool, trace, Decision("ABSTAIN", "stale_evidence_snapshot"), current, costs)
                 break
             choice, statement = selected
+            trace["decisions"][-1]["confirmed_option"] = answer
             history.append({"confirmed_choice": choice, "question": decision.text})
             decision, result = await _commit(state, record, tool, trace,
                                              Decision("SUBMIT", "confirmed_material_choice", statement,

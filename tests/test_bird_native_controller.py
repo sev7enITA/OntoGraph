@@ -76,6 +76,8 @@ class NativeControllerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(["ask_user", "submit_sql"], [name for name, _ in calls])
         self.assertIn('"shipping_region"', calls[-1][1]["sql"])
         self.assertEqual(3, audit["decisions"][0]["remaining_after"])
+        self.assertEqual(audit["decisions"][0]["alternatives"]["2"]["sql_sha256"],
+                         audit["decisions"][1]["payload_sha256"])
         self.assertEqual("confirmed_material_choice", audit["decisions"][-1]["reason"])
 
     async def test_missing_reserve_and_injected_reply_cannot_select_an_interpretation(self):
