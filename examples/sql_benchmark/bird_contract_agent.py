@@ -281,7 +281,7 @@ async def run_recovery_contract(state, record, tool, complete, *, join_observer=
                                 p1_prediction_store=None, p1_prediction_namespace=None, p1_plan_fallback=False,
                                 p1_obligation_recovery=False, p1_compact_recovery_plan=True, p1_join_repair=True,
                                 p1_obligation_ledger=True, p1_intent_profile=None, p1_response_contract=None,
-                                p1_pre_sql_ambiguity=None):
+                                p1_pre_sql_ambiguity=None, p1_atomic_native=False):
     """Use zero-shot for the first P1 submission and leave frozen truncation arms on their recorded path."""
     if p1_zero_shot is None:
         p1_zero_shot = p1_truncation_pilot is None
@@ -297,7 +297,8 @@ async def run_recovery_contract(state, record, tool, complete, *, join_observer=
                               p1_plan_fallback=p1_plan_fallback, p1_obligation_recovery=p1_obligation_recovery,
                               p1_compact_recovery_plan=p1_compact_recovery_plan, p1_join_repair=p1_join_repair,
                               p1_obligation_ledger=p1_obligation_ledger, p1_intent_profile=p1_intent_profile,
-                              p1_response_contract=p1_response_contract, p1_pre_sql_ambiguity=p1_pre_sql_ambiguity)
+                              p1_response_contract=p1_response_contract, p1_pre_sql_ambiguity=p1_pre_sql_ambiguity,
+                              p1_atomic_native=p1_atomic_native)
 
 
 async def run_contract(state, record, tool, complete, *, recover_rejections=False, join_observer=None,
@@ -308,12 +309,19 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                        p1_deterministic_plan=False, p1_prediction_store=None, p1_prediction_namespace=None,
                        p1_plan_fallback=False, p1_obligation_recovery=False, p1_compact_recovery_plan=True,
                        p1_join_repair=True, p1_obligation_ledger=True, p1_intent_profile=None,
-                       p1_response_contract=None, p1_pre_sql_ambiguity=None):
+                       p1_response_contract=None, p1_pre_sql_ambiguity=None, p1_atomic_native=False):
     """Run the controller, optionally assigning the first P1 length retry to a pilot arm."""
     if tool_costs is None:
         from system_agent.callbacks import TOOL_COSTS
     else:
         TOOL_COSTS = tool_costs
+
+    if p1_atomic_native:
+        if p1_truncation_pilot is not None or p1_intent_profile is not None or p1_pre_sql_ambiguity is not None:
+            raise ValueError("The atomic native controller must use its own proposal profile")
+        from .bird_native_controller import run_atomic_native
+
+        return await run_atomic_native(state, record, tool, complete, TOOL_COSTS)
 
     if p1_truncation_pilot not in (None, "generic", "compact"):
         raise ValueError("p1_truncation_pilot must be None, 'generic' or 'compact'")

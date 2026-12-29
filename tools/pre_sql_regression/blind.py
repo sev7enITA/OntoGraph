@@ -132,7 +132,7 @@ def _metadata_ddl(schema):
     return "\n".join(table.sql(dialect="postgres", pretty=True) + ";" for table in tables)
 
 
-def _invoke(arm, engine, case, fixture, protocol, socket, references):
+def _invoke(arm, engine, case, fixture, protocol, socket, references, replay=None):
     costs = _tariff(protocol)
     grants = tuple(physical_columns(fixture["metadata_ddl"]).values())
     wallet = protocol["budget"]["submit_only_wallet" if case["stratum"] == "submit_only" else "regular_wallet"]
@@ -142,6 +142,8 @@ def _invoke(arm, engine, case, fixture, protocol, socket, references):
               "glossary": {"release": pilot.canonical_sha(fixture["glossary"]), "terms": fixture["glossary"]},
               "definitions": fixture["definitions"], "costs": costs, "authority": case.get("authority"),
               "http_timeout": HTTP_TIMEOUT}
+    if replay is not None:
+        inputs["replay_generations"] = replay
     env = {"PATH": os.environ["PATH"], "PYTHONPATH": str(engine), "PYTHONDONTWRITEBYTECODE": "1",
            "PYTHONNOUSERSITE": "1", "LC_ALL": "C"}
     retries = []
@@ -187,12 +189,15 @@ def _invoke(arm, engine, case, fixture, protocol, socket, references):
     return row
 
 
-def summarize(rows, protocol):
+def summarize(rows, protocol, *, protected=None):
     gate = protocol["gate"]
-    by_arm = {arm: {row["case"]: row for row in rows if row["arm"] == arm} for arm in ARMS}
+    candidate = "atomic" if protected is not None else "dev"
+    arms = ("stable", candidate)
+    by_arm = {arm: {row["case"]: row for row in rows if row["arm"] == arm} for arm in arms}
     expected = protocol["cohort"]["schemas"] * sum(protocol["cohort"][key] for key in (
         "clear_tabular_per_schema", "clear_scalar_per_schema", "materially_ambiguous_per_schema", "safeguard_per_schema"))
-    if len(rows) != expected * len(ARMS) or len(by_arm["stable"]) != expected or by_arm["stable"].keys() != by_arm["dev"].keys():
+    if (len(rows) != expected * len(arms) or len(by_arm["stable"]) != expected
+            or by_arm["stable"].keys() != by_arm[candidate].keys()):
         raise ValueError("Incomplete paired coverage")
 
     def lane(entries):
@@ -213,7 +218,7 @@ def summarize(rows, protocol):
 
     strict_lost, strict_gained, raw_lost, supported_gained = [], [], [], []
     for key, stable in by_arm["stable"].items():
-        dev = by_arm["dev"][key]
+        dev = by_arm[candidate][key]
         if stable["strict_correct"] and not dev["strict_correct"]:
             strict_lost.append(key)
         if dev["strict_correct"] and not stable["strict_correct"]:
@@ -225,7 +230,7 @@ def summarize(rows, protocol):
         if dev["first_sql_pass"] and not stable["first_sql_pass"]:
             supported_gained.append(key)
     stats = {arm: lane(entries) for arm, entries in by_arm.items()}
-    active = stats["dev"]
+    active = stats[candidate]
     net = len(strict_gained) - len(strict_lost)
     criteria = {
         "net_strict_gain": net >= gate["min_net_strict_first_sql_gains_on_clear_cases"],
@@ -240,11 +245,38 @@ def summarize(rows, protocol):
     per_language = {language: {arm: lane({key: row for key, row in entries.items() if row["language"] == language})
                                for arm, entries in by_arm.items()}
                     for language in protocol["cohort"]["clear_per_language"]}
-    return {"pairs": expected, "complete": True, "gate_passed": all(criteria.values()), "criteria": criteria,
+    atomic_results = {}
+    if protected is not None:
+        lost = sorted(key for key in protected if not by_arm[candidate][key]["strict_correct"])
+        criteria.pop("net_strict_gain")
+        criteria["preserve_all_protected_passes"] = not lost
+        atomic_results.update(protected_passes=len(protected), protected_passes_lost=lost,
+                              comparison="atomic_native_regression")
+    return {**atomic_results, "pairs": expected, "complete": True, "gate_passed": all(criteria.values()), "criteria": criteria,
             "strict_clear_net_gain": net, "strict_clear_gained": sorted(strict_gained),
             "strict_clear_lost": sorted(strict_lost), "first_sql_lost_any_route": sorted(raw_lost),
             "first_sql_gained_with_supported_evidence": sorted(supported_gained), "arms": stats,
             "per_language": per_language}
+
+
+def _protected_receipts(path, seal, cases):
+    parent = path.parent
+    original = pilot.read(parent / "run.json")
+    summary = pilot.read(parent / "summary.json")
+    sums = {name: checksum for checksum, name in
+            (line.split(maxsplit=1) for line in (parent / "SHA256SUMS").read_text().splitlines())}
+    if (original["cohort_sha256"] != seal or original["gate_sha256"] != GATE_SHA256
+            or original["baseline_sha256"] != BASELINE or not summary["complete"]
+            or any(sums.get(file.name) != pilot.sha(file) for file in (path, parent / "run.json", parent / "summary.json"))):
+        raise ValueError("The historical protection receipts do not match the cohort and gate")
+    recorded = {row["case"]: row for line in path.read_text().splitlines()
+                if (row := json.loads(line))["arm"] == "stable"}
+    if set(recorded) != {case["id"] for case in cases}:
+        raise ValueError("Historical receipt coverage differs from the sealed cohort")
+    protected = {key for key, row in recorded.items() if row["strict_correct"]}
+    if len(protected) != 10:
+        raise ValueError("The historical control does not contain ten protected strict passes")
+    return protected, recorded
 
 
 def main(args):
@@ -261,13 +293,19 @@ def main(args):
     cases = _validate(cohort, protocol)
     if pilot.sha(args.baseline) != BASELINE or BASELINE != protocol["engines"]["stable_archive_sha256"]:
         raise ValueError("Baseline archive does not match the preregistration")
-    revision = check_output(["git", "rev-parse", protocol["engines"]["dev_commit"]], cwd=ROOT, text=True).strip()
-    if pilot.sha(args.model_file) != WEIGHTS_SHA256:
+    protected, recorded = (None, {}) if not args.atomic_commit else _protected_receipts(args.protected_receipts, seal, cases)
+    candidate = "atomic" if args.atomic_commit else "dev"
+    arms = ("stable", candidate)
+    revision = check_output(["git", "rev-parse", "--verify", args.atomic_commit or protocol["engines"]["dev_commit"]],
+                            cwd=ROOT, text=True).strip()
+    if not args.replay and (args.model_file is None or pilot.sha(args.model_file) != WEIGHTS_SHA256):
         raise ValueError("Wrong pinned local actor weights")
     args.output.mkdir(parents=True, exist_ok=False)
     (args.output / "run.json").write_text(json.dumps({
         "protocol": protocol["id"], "gate_sha256": GATE_SHA256, "cohort_sha256": seal,
         "baseline_sha256": BASELINE, "dev_commit": revision, "postgresql": POSTGRES,
+        "mode": "replay" if args.replay else "live", "arms": arms,
+        **({"protected_receipts_sha256": pilot.sha(args.protected_receipts)} if protected is not None else {}),
         "actor": {**ACTOR, "gguf_sha256": WEIGHTS_SHA256, "concurrency": CONCURRENCY,
                   "http_timeout_seconds": HTTP_TIMEOUT}, "budget": protocol["budget"],
     }, indent=2) + "\n")
@@ -296,14 +334,16 @@ def main(args):
                   f"{len(cohort['schemas'])} new synthetic databases", flush=True)
             if args.preflight:
                 return
-            engines = {"stable": stable, "dev": dev}
-            queue = [(arm, case) for index, case in enumerate(cases) for arm in (ARMS if index % 2 == 0 else ARMS[::-1])]
+            engines = {"stable": stable, candidate: dev}
+            queue = [(arm, case) for index, case in enumerate(cases) for arm in (arms if index % 2 == 0 else arms[::-1])]
             rows = []
             failures = []
             with (args.output / "episodes.jsonl").open("x", buffering=1) as stream:
                 with ThreadPoolExecutor(max_workers=CONCURRENCY) as pool:
                     futures = {pool.submit(_invoke, arm, engines[arm], case, cohort["schemas"][case["family"]],
-                                           protocol, socket, gold): (arm, case["id"]) for arm, case in queue}
+                                           protocol, socket, gold,
+                                           recorded[case["id"]]["generations"] if args.replay else None): (arm, case["id"])
+                               for arm, case in queue}
                     for future in as_completed(futures):
                         try:
                             row = future.result()
@@ -324,13 +364,20 @@ def main(args):
         summary = {"complete": False, "gate_passed": None, "scored_episodes": len(rows),
                    "expected_episodes": len(queue), "worker_failures": len(failures)}
     else:
-        summary = summarize(rows, protocol)
+        summary = summarize(rows, protocol, protected=protected)
     (args.output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("cohort", "seal", "baseline", "model-file", "output"):
+    for name in ("cohort", "seal", "baseline", "output"):
         parser.add_argument(f"--{name}", type=Path, required=True)
+    parser.add_argument("--model-file", type=Path)
+    parser.add_argument("--atomic-commit")
+    parser.add_argument("--protected-receipts", type=Path)
+    parser.add_argument("--replay", action="store_true", help="reuse sealed historical stable completions offline")
     parser.add_argument("--preflight", action="store_true")
-    main(parser.parse_args())
+    args = parser.parse_args()
+    if bool(args.atomic_commit) != bool(args.protected_receipts) or (args.replay and not args.protected_receipts):
+        parser.error("The atomic comparison requires its ten historical protection receipts")
+    main(args)

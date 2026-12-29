@@ -89,11 +89,16 @@ def sealed_simulator_answer(ask, authority):
     return "Sorry, this question is out of scope, so I cannot answer your question."
 
 
-def local_generation(system, prompt, schema, digest, *, http_timeout=None):
+def generation_payload(system, prompt, schema):
     payload = {key: ACTOR[key] for key in ("model", "temperature", "seed", "max_tokens", "reasoning_effort")}
     payload.update(messages=[{"role": "system", "content": system}, {"role": "user", "content": prompt}],
                    response_format={"type": "json_schema", "json_schema": {
                        "name": "first_submit", "strict": True, "schema": schema}})
+    return payload
+
+
+def local_generation(system, prompt, schema, digest, *, http_timeout=None):
+    payload = generation_payload(system, prompt, schema)
     request = Request(LOCAL_API, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
     with build_opener(ProxyHandler({})).open(request, timeout=http_timeout or ACTOR["http_timeout_seconds"]) as result:
         response = json.load(result)
@@ -155,17 +160,33 @@ async def episode(inputs):
             return json.dumps({"action": "SUBMIT", "value": payload})
         actor = runpy.run_path(str(ROOT / "tools/rc7_multilingual_pilot/worker.py"))
         details = json.loads(prompt.split("\n", 1)[1])
-        if stable:
+        if stable or arm == "atomic":
             schema = actor["BASELINE_SCHEMA"]
             schema["properties"]["action"]["enum"] = [action for action in details["allowed_actions"]
                                                      if action in ("SUBMIT", "ASK")]
             if any(row["action"] == "ask_user" for row in trajectory):
                 schema["properties"]["action"]["enum"] = ["SUBMIT"]
+            if arm == "atomic" and "native_repair" in details:
+                schema["properties"]["action"]["enum"].append("ABSTAIN")
+                schema["properties"]["alternatives"] = {"type": "array", "minItems": 2, "maxItems": 2,
+                    "items": {"type": "object", "required": ["choice", "sql"], "additionalProperties": False,
+                              "properties": {name: {"type": "string"} for name in ("choice", "sql")}}}
         else:
             from examples.sql_benchmark.bird_plan_sql import planner_response_schema
             if "plan_evidence" not in details:
                 raise PlanningLimit
             schema = planner_response_schema(evidence=details["plan_evidence"])
+        if "replay_generations" in inputs:
+            archived = inputs["replay_generations"]
+            if len(generations) >= len(archived):
+                raise PlanningLimit
+            previous = archived[len(generations)]
+            if digest(previous["content"]) != previous["response_sha256"]:
+                raise ValueError("Recorded model response has changed")
+            actual = digest(generation_payload(system, prompt, schema))
+            generations.append({**previous, "current_prompt_sha256": actual,
+                                "archived_prompt_matches": actual == previous["prompt_sha256"], "replayed": True})
+            return previous["content"]
         raw, receipt = local_generation(system, prompt, schema, digest, http_timeout=inputs.get("http_timeout"))
         generations.append(receipt)
         return raw
@@ -184,6 +205,8 @@ async def episode(inputs):
         options["p1_pre_sql_ambiguity"] = "clarify"
     elif arm == "dev":
         options["p1_pre_sql_ambiguity"] = "verified"
+    elif arm == "atomic":
+        options = dict(tool_costs=costs, p1_atomic_native=True)
     try:
         await run_recovery_contract(state, record, tool, complete, **options)
     except PlanningLimit:
@@ -192,7 +215,8 @@ async def episode(inputs):
         raise ValueError("Incomplete metadata observation")
     return {"arm": arm, "case": case["id"], "engine": __version__, "sqlglot": sqlglot.__version__,
             "initial_wallet": wallet, "trajectory": trajectory, "generations": generations,
-            "audit": state.get("p1_pre_sql_ambiguity"), "intent": state.get("p1_intent", {}).get("reason")}
+            "audit": state.get("p1_pre_sql_ambiguity"), "intent": state.get("p1_intent", {}).get("reason"),
+            **({"atomic": state["p1_atomic_native"]} if arm == "atomic" else {})}
 
 
 def archive(commit, destination):
