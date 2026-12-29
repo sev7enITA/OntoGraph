@@ -259,7 +259,7 @@ def summarize(rows, protocol, *, protected=None):
             "per_language": per_language}
 
 
-def _protected_receipts(path, seal, cases):
+def _checked_receipts(path, seal):
     parent = path.parent
     original = pilot.read(parent / "run.json")
     summary = pilot.read(parent / "summary.json")
@@ -269,8 +269,12 @@ def _protected_receipts(path, seal, cases):
             or original["baseline_sha256"] != BASELINE or not summary["complete"]
             or any(sums.get(file.name) != pilot.sha(file) for file in (path, parent / "run.json", parent / "summary.json"))):
         raise ValueError("The historical protection receipts do not match the cohort and gate")
-    recorded = {row["case"]: row for line in path.read_text().splitlines()
-                if (row := json.loads(line))["arm"] == "stable"}
+    return original, [json.loads(line) for line in path.read_text().splitlines()]
+
+
+def _protected_receipts(path, seal, cases):
+    _, checked = _checked_receipts(path, seal)
+    recorded = {row["case"]: row for row in checked if row["arm"] == "stable"}
     if set(recorded) != {case["id"] for case in cases}:
         raise ValueError("Historical receipt coverage differs from the sealed cohort")
     protected = {key for key, row in recorded.items() if row["strict_correct"]}
@@ -296,6 +300,14 @@ def main(args):
     protected, recorded = (None, {}) if not args.atomic_commit else _protected_receipts(args.protected_receipts, seal, cases)
     candidate = "atomic" if args.atomic_commit else "dev"
     arms = ("stable", candidate)
+    paired_replay = {}
+    if args.replay_from_paired:
+        prior, completed = _checked_receipts(args.replay_from_paired, seal)
+        paired_replay = {(row["arm"], row["case"]): row for row in completed}
+        expected = {(arm, case["id"]) for arm in arms for case in cases}
+        if (prior.get("mode") != "live" or prior.get("actor", {}).get("gguf_sha256") != WEIGHTS_SHA256
+                or set(paired_replay) != expected or len(completed) != len(expected)):
+            raise ValueError("The replay source must have complete fresh receipts from both arms")
     revision = check_output(["git", "rev-parse", "--verify", args.atomic_commit or protocol["engines"]["dev_commit"]],
                             cwd=ROOT, text=True).strip()
     if not args.replay and (args.model_file is None or pilot.sha(args.model_file) != WEIGHTS_SHA256):
@@ -306,6 +318,7 @@ def main(args):
         "baseline_sha256": BASELINE, "dev_commit": revision, "postgresql": POSTGRES,
         "mode": "replay" if args.replay else "live", "arms": arms,
         **({"protected_receipts_sha256": pilot.sha(args.protected_receipts)} if protected is not None else {}),
+        **({"paired_generation_receipts_sha256": pilot.sha(args.replay_from_paired)} if paired_replay else {}),
         "actor": {**ACTOR, "gguf_sha256": WEIGHTS_SHA256, "concurrency": CONCURRENCY,
                   "http_timeout_seconds": HTTP_TIMEOUT}, "budget": protocol["budget"],
     }, indent=2) + "\n")
@@ -340,9 +353,13 @@ def main(args):
             failures = []
             with (args.output / "episodes.jsonl").open("x", buffering=1) as stream:
                 with ThreadPoolExecutor(max_workers=CONCURRENCY) as pool:
+                    def completions(arm, case_id):
+                        if paired_replay:
+                            return paired_replay[arm, case_id]["generations"]
+                        return recorded[case_id]["generations"] if args.replay else None
+
                     futures = {pool.submit(_invoke, arm, engines[arm], case, cohort["schemas"][case["family"]],
-                                           protocol, socket, gold,
-                                           recorded[case["id"]]["generations"] if args.replay else None): (arm, case["id"])
+                                           protocol, socket, gold, completions(arm, case["id"])): (arm, case["id"])
                                for arm, case in queue}
                     for future in as_completed(futures):
                         try:
@@ -376,8 +393,10 @@ if __name__ == "__main__":
     parser.add_argument("--atomic-commit")
     parser.add_argument("--protected-receipts", type=Path)
     parser.add_argument("--replay", action="store_true", help="reuse sealed historical stable completions offline")
+    parser.add_argument("--replay-from-paired", type=Path, help="reuse both arms of a completed atomic live comparison")
     parser.add_argument("--preflight", action="store_true")
     args = parser.parse_args()
-    if bool(args.atomic_commit) != bool(args.protected_receipts) or (args.replay and not args.protected_receipts):
+    if (bool(args.atomic_commit) != bool(args.protected_receipts) or (args.replay and not args.protected_receipts)
+            or (args.replay_from_paired and not args.replay)):
         parser.error("The atomic comparison requires its ten historical protection receipts")
     main(args)

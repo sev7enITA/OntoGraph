@@ -20,7 +20,7 @@ SIGNED = "Return the total volume above the limit from our signed service agreem
 
 class NativeControllerTests(unittest.IsolatedAsyncioTestCase):
     async def episode(self, question, replies=(), *, wallet=8, answer="2", definitions=(), pin=False,
-                      timeout=False, drift=False):
+                      timeout=False, drift=False, phase_drift=False):
         state = {"user_query": question, "current_phase": 1, "initial_budget": wallet,
                  "budget_remaining": wallet}
         record = {"glossary": GLOSSARY, "column_meanings_sha256": digest(MEANINGS), "physical_columns": GRANTS}
@@ -37,7 +37,11 @@ class NativeControllerTests(unittest.IsolatedAsyncioTestCase):
             if action == "submit_sql":
                 if timeout:
                     raise TimeoutError("delivery unknown")
-                state["task_done"] = True
+                if phase_drift:
+                    state["current_phase"] = 2
+                    record["physical_columns"] = tuple(ref for ref in GRANTS if not ref.endswith(".volume"))
+                else:
+                    state["task_done"] = True
                 return "Accepted by local scorer"
             return {"get_schema": SCHEMA, "get_all_column_meanings": json.dumps(MEANINGS),
                     "get_all_knowledge_definitions": json.dumps(definitions)}[action]
@@ -113,6 +117,12 @@ class NativeControllerTests(unittest.IsolatedAsyncioTestCase):
         _, calls = await self.episode("Return total volume for rows where volume is greater than 8.", [proposal(sql)])
         self.assertEqual([("submit_sql", {"sql": sql})], calls)
 
+    async def test_decimal_cutoff_does_not_authorize_its_integer_prefix(self):
+        bad = proposal(TOTAL + " WHERE volume > 8")
+        audit, calls = await self.episode("Return total volume for rows where volume is greater than 8.5.", [bad, bad])
+        self.assertEqual([], calls)
+        self.assertEqual("filter_without_request_evidence", audit["decisions"][0]["reason"])
+
     async def test_stale_catalog_and_unknown_delivery_cannot_commit_again(self):
         audit, calls = await self.episode("Return total volume.", [proposal(TOTAL)], drift=True)
         self.assertEqual([], calls)
@@ -121,3 +131,17 @@ class NativeControllerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([("submit_sql", {"sql": TOTAL})], calls)
         self.assertEqual("unknown", audit["decisions"][0]["delivery"])
         self.assertEqual("uncertain_delivery", audit["status"])
+
+    async def test_later_phase_cannot_reuse_stale_paid_metadata(self):
+        audit, calls = await self.episode("Return total volume.", [proposal(TOTAL)], phase_drift=True)
+        self.assertEqual([("submit_sql", {"sql": TOTAL})], calls)
+        self.assertEqual("stale_evidence_snapshot", audit["decisions"][1]["reason"])
+
+    async def test_wildcard_and_unapproved_function_are_not_executable_actions(self):
+        for sql, reason in (("SELECT * FROM yard_dispatches", "unscoped_star"),
+                            ("SELECT custom_transform(volume) FROM yard_dispatches", "function_outside_approved_sql")):
+            with self.subTest(reason=reason):
+                raw = proposal(sql)
+                audit, calls = await self.episode("Return total volume.", [raw, raw])
+                self.assertEqual([], calls)
+                self.assertEqual(reason, audit["decisions"][0]["reason"])

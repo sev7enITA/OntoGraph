@@ -157,6 +157,7 @@ async def run_atomic_native(state, record, tool, complete, costs):
 
     trace = state["p1_atomic_native"] = {"status": "reading_metadata", "decisions": [], "repairs": []}
     scope_at_read = _record_scope(record)
+    initial_turn = (state["user_query"], state["current_phase"])
     schema = compact_schema(await tool("get_schema", {}))
     paid = json.loads(await tool("get_all_column_meanings", {}))
     if digest(paid) != record["column_meanings_sha256"]:
@@ -164,7 +165,8 @@ async def run_atomic_native(state, record, tool, complete, costs):
         raise ValueError("Column meanings differ from the pinned release")
     definitions = json.loads(await tool("get_all_knowledge_definitions", {}))
     policy_digest = record.get("knowledge_definitions_sha256")
-    if scope_at_read != _record_scope(record) or (policy_digest and policy_digest != digest(definitions)):
+    if (scope_at_read != _record_scope(record) or (policy_digest and policy_digest != digest(definitions))
+            or initial_turn != (state["user_query"], state["current_phase"])):
         trace.update(status="metadata_mismatch", evidence_sha256=digest((schema, paid, definitions, scope_at_read)))
         await _commit(state, record, tool, trace, Decision("ABSTAIN", "stale_evidence_snapshot"),
                       _episode_key(state, record), costs)
@@ -186,6 +188,9 @@ async def run_atomic_native(state, record, tool, complete, costs):
             break
         request, phase, wallet = state["user_query"], state["current_phase"], state["budget_remaining"]
         snapshot = _episode_key(state, record)
+        if scope_at_read != _record_scope(record):
+            await _commit(state, record, tool, trace, Decision("ABSTAIN", "stale_evidence_snapshot"), snapshot, costs)
+            break
         language_report = state["p1_language_evidence"] = observe_request_language(request)
         language = ground_language(request, catalog, glossary)
         contract = build_response_contract(request, catalog, glossary, language)

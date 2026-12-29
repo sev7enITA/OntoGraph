@@ -145,7 +145,8 @@ def _calendar_literals(request):
 
 def _literal_support(literal, predicate, request, glossary, dates, months):
     value = literal.this
-    if _present(value, request) or value in dates:
+    numeric_text = re.fullmatch(r"[+-]?\d+(?:\.\d+)?", value)
+    if (not numeric_text and _present(value, request)) or value in dates:
         return True
     folded = _fold(request)
     if value in _CATEGORY_WORDING and any(re.search(rf"\b(?:{pattern})\b", folded)
@@ -160,11 +161,11 @@ def _literal_support(literal, predicate, request, glossary, dates, months):
         if fields.intersection(term.get("columns", ())) and any(
                 isinstance(alias, str) and alias and _present(alias, request) for alias in term.get("aliases", ())):
             return True
-    if not re.fullmatch(r"[+-]?\d+(?:\.\d+)?", value):
+    if not numeric_text:
         return False
     numeric = Decimal(value)
     if any(numeric == Decimal(token.replace(",", ".")) for token in
-           re.findall(r"(?<![\w.])[+-]?\d+(?:[.,]\d+)?(?![\w.])", request)):
+           re.findall(r"(?<![\w.,+-])[+-]?\d+(?:[.,]\d+)?(?!\w|[.,]\d)", request)):
         return True
     if any(numeric == n and re.search(rf"\b(?:{terms})\b", folded) for n, terms in _NUMBERS.items()):
         return True
@@ -177,7 +178,8 @@ def _filter_literals(tree):
         if not predicate.find_ancestor(exp.Where, exp.Having, exp.Join, exp.Filter):
             continue
         for literal in predicate.find_all(exp.Literal):
-            if literal.find_ancestor(*_PREDICATES) is predicate:
+            if (literal.find_ancestor(*_PREDICATES) is predicate
+                    and literal.find_ancestor(exp.Query) is predicate.find_ancestor(exp.Query)):
                 yield predicate, literal
 
 
