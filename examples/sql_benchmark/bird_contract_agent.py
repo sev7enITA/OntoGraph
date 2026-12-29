@@ -327,11 +327,13 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         raise ValueError("The first-response contract requires the zero-shot path")
     if p1_pre_sql_ambiguity is None:
         p1_pre_sql_ambiguity = p1_zero_shot and (p1_intent_profile is not None or p1_response_contract is not None)
-    if p1_pre_sql_ambiguity not in (False, True, "clarify"):
-        raise ValueError("Preventive ambiguity must be disabled, shadow or 'clarify'")
+    if p1_pre_sql_ambiguity not in (False, True, "clarify", "verified"):
+        raise ValueError("Preventive ambiguity must be disabled, shadow, 'clarify' or 'verified'")
     if p1_pre_sql_ambiguity and (not p1_zero_shot or (p1_intent_profile is None and p1_response_contract is None)):
         raise ValueError("The preventive ambiguity observer requires scoped first-SQL metadata")
-    if p1_pre_sql_ambiguity == "clarify" and (p1_intent_profile != "contrastive" or p1_response_contract != "candidate"):
+    verified_mode = p1_pre_sql_ambiguity == "verified"
+    if p1_pre_sql_ambiguity in ("clarify", "verified") and (
+            p1_intent_profile != "contrastive" or p1_response_contract != "candidate"):
         raise ValueError("Preventive clarification requires the contrastive response contract")
     if p1_response_contract == "candidate" and p1_intent_profile is None:
         raise ValueError("The response contract candidate requires a typed intent profile")
@@ -434,6 +436,8 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
     planning_request = state["user_query"]
     preventive_exchange = []
     preventive_choice = None
+    verified_plan = None
+    hold_evidence_plan = None
     if p1_response_contract is not None:
         from .bird_intent import scoped_catalog
         from .bird_intent_language import ground_language
@@ -462,9 +466,24 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 ask_cost=TOOL_COSTS["ask_user"], submit_cost=TOOL_COSTS["submit_sql"],
             )
             audit = state["p1_pre_sql_ambiguity"]
-            if p1_pre_sql_ambiguity == "clarify":
-                audit["mode"] = "clarify"
-                if audit["recommendation"] == "clarify_candidate":
+            if verified_mode:
+                from .bird_evidence_planner import build_evidence_plan, covers_request_shape, verified_alternatives
+
+                audit["mode"] = "verified"
+                alternatives = {}
+                if audit["recommendation"] in ("clarify_candidate", "preserve_submit_budget"):
+                    finding, = audit["findings"]
+                    alternatives = verified_alternatives(planning_request, catalog, definitions, language, finding)
+                    audit["compiled_alternatives"] = {key: digest(value.sql) for key, value in alternatives.items()}
+                if alternatives:
+                    hold_evidence_plan = audit["recommendation"]
+                else:
+                    verified_plan = build_evidence_plan(planning_request, catalog, definitions, language)
+                    if not verified_plan and covers_request_shape(planning_request) and audit["findings"]:
+                        hold_evidence_plan = "unproved_interpretation"
+            if p1_pre_sql_ambiguity in ("clarify", "verified"):
+                audit["mode"] = p1_pre_sql_ambiguity
+                if audit["recommendation"] == "clarify_candidate" and (not verified_mode or alternatives):
                     from .bird_pre_sql_ambiguity import apply_clarification, clarification_options
 
                     ask_text, choices = clarification_options(planning_request, audit, catalog)
@@ -478,12 +497,20 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                         preventive_choice = (finding, choices[answer])
                         planning_request = apply_clarification(planning_request, *preventive_choice, catalog)
                         audit["clarification"].update(status="resolved", selection=choices[answer])
-                        preventive_exchange.append({"asked": ask_text, "user": answer})
+                        confirmed = {"kind": finding["kind"], "selection": choices[answer], "span": finding["span"]}
+                        preventive_exchange.append({"asked": ask_text, "user": answer, **(
+                            {"confirmed_fact": confirmed} if verified_mode else {})})
+                        if verified_mode:
+                            verified_plan = alternatives[choices[answer]]
+                            hold_evidence_plan = None
+                            audit["clarification"]["confirmed_fact"] = confirmed
                         intent_language = ground_language(planning_request, catalog, record["glossary"])
                         intent_hints = intent_language.prompt_hints()
                         intent_obligations = request_obligations(planning_request, catalog, record["glossary"])
                         response_contract = build_response_contract(planning_request, catalog, record["glossary"],
                                                                     intent_language)
+                if verified_mode and verified_plan:
+                    audit["proved_plan_sha256"] = digest(verified_plan.plan)
     if p1_zero_shot:
         from .bird_zero_shot import (
             ZERO_SHOT_BINDING_RULE, ZERO_SHOT_FIELD_REVIEW, ZERO_SHOT_SYSTEM, anchored_bindings,
@@ -643,6 +670,11 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
     loop_limit = 15
     for iteration in range(loop_limit):
         phase = state["current_phase"]
+        if phase == 1 and (hold_evidence_plan or (iteration and verified_plan)):
+            if hold_evidence_plan:
+                state["p1_intent"] = {"profile": p1_intent_profile, "decision": "abstain",
+                                      "reason": hold_evidence_plan, "stage": "evidence"}
+            break
         budget = state["budget_remaining"]
         if (state.get("task_done") or budget < TOOL_COSTS["submit_sql"]
                 or iteration + pre_submission_review_spent + extra_turns >= loop_limit):
@@ -689,7 +721,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             remaining_slots -= 1
             physical = None
         can_explore = not zero_shot_first and remaining_slots > 0
-        can_ask = can_explore and budget >= clarification_budget
+        can_ask = can_explore and budget >= clarification_budget and not (verified_mode and phase == 1)
         if physical:
             can_ask = can_ask and remaining_slots > 1 and budget >= clarification_budget + probe_cost
         protect_ask = (phase == 1 and review_index is not None and p1_clarification_unanswered
@@ -795,6 +827,11 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             if intent_first:
                 # The frozen typed profiles share a prompt. The response candidate has its own supplied evidence.
                 system += INTENT_SYSTEM
+                if verified_mode:
+                    system += (" Treat an explicit fact or confirmed choice as settled. Use all requested rows "
+                               "unless a request or cited definition narrows the population. Do not invent "
+                               "NULL exclusions, time windows or categories. Mark unresolved only for a "
+                               "missing requirement that changes the result.")
                 if p1_response_contract == "candidate":
                     if signature := response_contract.prompt():
                         prompt["response_contract"] = signature
@@ -818,7 +855,10 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         guided_compact = guided_retry and p1_compact_recovery_plan and bool(
             recovery_evidence.compact_retry or recovery_evidence.replies or recovery_evidence.value_witness
         )
-        if guided_compact:
+        if intent_first and verified_plan:
+            state.setdefault("model_turns", 0)
+            raw = json.dumps({"action": "SUBMIT", "value": verified_plan.plan})
+        elif guided_compact:
             from .bird_recovery_plan import RECOVERY_PLAN_SYSTEM, RECOVERY_PLAN_WITHOUT_LEDGER
 
             replies = recovery_evidence.authority_replies()
@@ -1023,7 +1063,12 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             audit_plans.append({
                 "decision": "compiled", "plan_sha256": digest(plan), "draft_sql_sha256": digest(text),
             })
-        if intent_first:
+        if intent_first and verified_plan:
+            state["p1_intent"] = {"profile": p1_intent_profile, "decision": "submit", "stage": "dispatch",
+                                  "reason": "verified_evidence_plan", "proposal": verified_plan.plan,
+                                  "primary_sql_sha256": digest(verified_plan.sql)}
+            text = verified_plan.sql
+        elif intent_first:
             outcome = decide_intent(p1_intent_profile, text, question, intent_catalog, definitions, zero_shot_columns,
                                     language=intent_language, obligations=intent_obligations,
                                     response_contract=response_contract if p1_response_contract == "candidate" else None,

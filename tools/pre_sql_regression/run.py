@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parents[2]
 RC9 = "bf5fe0370420738ed913dbc058b6926c7061ce52"
 BASELINE = "70a5da87da707fa19abc9eeb286d0904a111dcd42a7234865b16d9f7d4fe4774"
 ARMS = ("stable", "rc9", "rc10_shadow", "rc10_clarify")
+DEV_ARMS = ("stable", "rc9", "dev")
 METADATA = ("get_schema", "get_all_column_meanings", "get_all_knowledge_definitions")
 # These references belong only to the grader. Each ambiguous request has two opposite witnesses.
 GOLD = {
@@ -164,6 +165,8 @@ async def episode(inputs):
         options = {}
     elif arm == "rc10_clarify":
         options["p1_pre_sql_ambiguity"] = "clarify"
+    elif arm == "dev":
+        options["p1_pre_sql_ambiguity"] = "verified"
     try:
         await run_recovery_contract(state, record, tool, complete, **options)
     except PlanningLimit:
@@ -201,14 +204,14 @@ def score(row, expected, evaluate_sql):
     return row
 
 
-def summarize(rows, run_mode):
-    by_arm = {arm: {row["case"]: row for row in rows if row["arm"] == arm} for arm in ARMS}
+def summarize(rows, run_mode, arms=ARMS):
+    by_arm = {arm: {row["case"]: row for row in rows if row["arm"] == arm} for arm in arms}
     clear = {key for key, references in GOLD.items() if len(references) == 1}
     ambiguities = set(GOLD) - clear
     statistics = {}
     for arm, episodes in by_arm.items():
         losses = {}
-        for baseline in ("stable", "rc9", "rc10_shadow"):
+        for baseline in (key for key in ("stable", "rc9", "rc10_shadow") if key in by_arm):
             losses[baseline] = {
                 "clear_first_sql": sorted(key for key in clear if by_arm[baseline][key]["strict_correct"]
                                           and not episodes[key]["strict_correct"]),
@@ -228,16 +231,19 @@ def summarize(rows, run_mode):
             "asked_on_submit_only_wallet": bool(episodes["10"]["ask_count"]),
             "losses": losses,
         }
-    shadow_same = all(
+    shadow_same = None if "rc10_shadow" not in by_arm else all(
         by_arm["rc9"][key][field] == by_arm["rc10_shadow"][key][field]
         for key in by_arm["rc9"] for field in ("trajectory", "generations")
     )
-    active = statistics["rc10_clarify"]
+    active_arm = "dev" if "dev" in by_arm else "rc10_clarify"
+    active = statistics[active_arm]
     gate = (all(not active["losses"][arm]["clear_first_sql"] for arm in ("rc9", "stable"))
             and all(not active["losses"][arm]["reference_match_any_route"] for arm in ("rc9", "stable"))
             and not active["superfluous"] and not active["submit_reserve_violations"]
             and not active["asked_on_submit_only_wallet"] and active["assisted_ambiguous"] > 0
-            and all(row["ask_count"] <= 1 for row in by_arm["rc10_clarify"].values()))
+            and all(row["ask_count"] <= 1 for row in by_arm[active_arm].values()))
+    if active_arm == "dev":
+        gate = gate and not active["submitted_unsupported_measure"]
     return {"mode": run_mode, "complete": True, "cases": len(by_arm["rc9"]),
             "clear": len(clear), "ambiguities": len(ambiguities), "arms": statistics,
             "shadow_trajectory_and_generations_equal": shadow_same, "active_gate": gate}
@@ -250,12 +256,13 @@ def main(args):
     from tests_fixture_loader import load_fixture
 
     fixture = load_fixture(ROOT)
+    arms = DEV_ARMS if args.dev else ARMS
     if pilot.sha(args.baseline) != BASELINE:
         raise ValueError("Unexpected baseline archive")
     if args.mode == "live" and (args.model_file is None or pilot.sha(args.model_file) != WEIGHTS_SHA256):
         raise ValueError("Provide the frozen local model file for live runs")
     args.output.mkdir(parents=True, exist_ok=False)
-    (args.output / "run.json").write_text(json.dumps({"rc9": RC9, "rc10": args.candidate,
+    (args.output / "run.json").write_text(json.dumps({"rc9": RC9, "candidate": args.candidate, "arms": arms,
          "actor": {**ACTOR, "weights_sha256": WEIGHTS_SHA256, "concurrency": 4} if args.mode == "live" else None,
          "postgres": "17.12", "mode": args.mode,
          "baseline_sha256": BASELINE, "gold_sha256": pilot.canonical_sha(GOLD),
@@ -267,10 +274,11 @@ def main(args):
         with ZipFile(args.baseline) as zip_file:
             zip_file.extractall(stable, [item for item in zip_file.namelist()
                                           if item.startswith(("ontograph/", "examples/sql_benchmark/"))])
-        builds = {"stable": stable, "rc9": area / "rc9", "rc10_shadow": area / "rc10"}
+        builds = {"stable": stable, "rc9": area / "rc9"}
         archive(RC9, builds["rc9"])
-        archive(args.candidate, builds["rc10_shadow"])
-        builds["rc10_clarify"] = builds["rc10_shadow"]
+        candidate = area / "candidate"
+        archive(args.candidate, candidate)
+        builds.update({arm: candidate for arm in arms if arm not in builds})
         rows = []
         with pilot.postgres(area, "17.12") as socket, (args.output / "episodes.jsonl").open("x", buffering=1) as stream:
             def evaluated(sql):
@@ -297,15 +305,16 @@ def main(args):
             with ThreadPoolExecutor(max_workers=4 if args.mode == "live" else 1) as pool:
                 for index, case in enumerate(fixture["cases"]):
                     # Rotate arm order so that every version starts roughly equally often.
-                    start = index % len(ARMS)
-                    futures = [pool.submit(invoke, arm, case) for arm in ARMS[start:] + ARMS[:start]]
+                    start = index % len(arms)
+                    futures = [pool.submit(invoke, arm, case) for arm in arms[start:] + arms[:start]]
                     for future in futures:
                         row = future.result()
                         rows.append(row)
                         stream.write(json.dumps(row, ensure_ascii=False) + "\n")
-                        print(f"{len(rows)}/40 {case['id']} {row['arm']} match={row['reference_match']} "
+                        print(f"{len(rows)}/{len(arms) * len(fixture['cases'])} {case['id']} "
+                              f"{row['arm']} match={row['reference_match']} "
                               f"ASK={row['ask_count']} submit={row['submitted']}", flush=True)
-    report = summarize(rows, args.mode)
+    report = summarize(rows, args.mode, arms)
     (args.output / "summary.json").write_text(json.dumps(report, indent=2) + "\n")
 
 
@@ -319,4 +328,5 @@ if __name__ == "__main__":
         parser.add_argument("--output", type=Path, required=True)
         parser.add_argument("--mode", choices=("live", "scripted"), required=True)
         parser.add_argument("--model-file", type=Path)
+        parser.add_argument("--dev", action="store_true", help="compare the verified planner with 0.3.0 and RC9")
         main(parser.parse_args())
