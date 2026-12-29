@@ -181,6 +181,46 @@ def _filter_literals(tree):
                 yield predicate, literal
 
 
+def _conjuncts(node):
+    if isinstance(node, exp.Paren):
+        yield from _conjuncts(node.this)
+    elif isinstance(node, exp.And):
+        yield from _conjuncts(node.this)
+        yield from _conjuncts(node.expression)
+    else:
+        yield node
+
+
+def _null_propagates(node, column):
+    if isinstance(node, exp.Column):
+        return node == column
+    if isinstance(node, (exp.Paren, exp.Cast)):
+        return _null_propagates(node.this, column)
+    if isinstance(node, exp.Extract):
+        return _null_propagates(node.expression, column)
+    if isinstance(node, (exp.Add, exp.Sub, exp.Mul, exp.Div)):
+        return _null_propagates(node.this, column) or _null_propagates(node.expression, column)
+    return False
+
+
+def _redundant_nonnull(check, clause):
+    """An ANDed strict comparison already rejects a NULL on its own operands."""
+    parent = check.parent
+    if not isinstance(parent, exp.Not) or not isinstance(check.this, exp.Column):
+        return False
+    root = clause.args.get("on") if isinstance(clause, exp.Join) else clause.this
+    terms = tuple(_conjuncts(root))
+    if not any(term is parent for term in terms):
+        return False
+    for term in terms:
+        if isinstance(term, (exp.EQ, exp.NEQ, exp.GT, exp.GTE, exp.LT, exp.LTE)) and (
+                _null_propagates(term.this, check.this) or _null_propagates(term.expression, check.this)):
+            return True
+        if isinstance(term, (exp.Between, exp.In)) and _null_propagates(term.this, check.this):
+            return True
+    return False
+
+
 def _reference(scope, column):
     selected = scope.selected_sources.get(column.table)
     source = selected[1] if selected else None
@@ -264,8 +304,9 @@ def validate_native(sql, *, request, catalog, grants, glossary, contract, predic
                 or _literal_support(value, predicate, request, glossary, dates, months)):
             continue
         return NativeEvidence(None, None, gates, "filter_without_request_evidence")
-    if not _NULL_CUE.search(_fold(_unquoted(request))) and any(
-            isinstance(check.expression, exp.Null) and check.find_ancestor(exp.Where, exp.Having, exp.Join, exp.Filter)
-            for check in scoped.find_all(exp.Is)):
-        return NativeEvidence(None, None, gates, "null_filter_without_request_evidence")
+    if not _NULL_CUE.search(_fold(_unquoted(request))):
+        for check in scoped.find_all(exp.Is):
+            clause = check.find_ancestor(exp.Where, exp.Having, exp.Join, exp.Filter)
+            if clause and isinstance(check.expression, exp.Null) and not _redundant_nonnull(check, clause):
+                return NativeEvidence(None, None, gates, "null_filter_without_request_evidence")
     return NativeEvidence(statement, scoped, gates + ("response_contract", "authority", "predicate_evidence"))
