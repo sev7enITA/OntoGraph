@@ -57,7 +57,7 @@ def _validate(cohort, protocol):
                 or any(panel[key] != size for key, size in per_schema.items())
                 or sum(panel[key] for key in SAFEGUARDS) != layout["safeguard_per_schema"]):
             raise ValueError("Invalid composition within a synthetic database")
-        columns = set(physical_columns(schemas[family]["schema"]).values())
+        columns = set(physical_columns(schemas[family]["metadata_ddl"]).values())
         if not columns or {name.rsplit(".", 1)[0] for name in columns} & known_tables:
             raise ValueError("Missing or previously used synthetic tables")
         for case in members:
@@ -117,13 +117,20 @@ def _tariff(protocol):
             "submit_sql": budget["submit"], "execute_sql": 1}
 
 
+def _metadata_ddl(schema):
+    # Both historical adapters expect each CREATE TABLE terminator on its own line.
+    tables = [item for item in sqlglot.parse(schema, read="postgres")
+              if isinstance(item, sqlglot.exp.Create) and item.kind == "TABLE"]
+    return "\n".join(table.sql(dialect="postgres", pretty=True) + ";" for table in tables)
+
+
 def _invoke(arm, engine, case, fixture, protocol, socket, references):
     costs = _tariff(protocol)
-    grants = tuple(physical_columns(fixture["schema"]).values())
+    grants = tuple(physical_columns(fixture["metadata_ddl"]).values())
     wallet = protocol["budget"]["submit_only_wallet" if case["stratum"] == "submit_only" else "regular_wallet"]
     inputs = {"arm": arm, "case": {"id": case["id"], "question": case["question"], "wallet": wallet,
                                   "grants": grants},
-              "schema": fixture["schema"], "meanings": fixture["column_meanings"],
+              "schema": fixture["metadata_ddl"], "meanings": fixture["column_meanings"],
               "glossary": {"release": pilot.canonical_sha(fixture["glossary"]), "terms": fixture["glossary"]},
               "definitions": fixture["definitions"], "costs": costs, "authority": case.get("authority")}
     env = {"PATH": os.environ["PATH"], "PYTHONPATH": str(engine), "PYTHONDONTWRITEBYTECODE": "1",
@@ -230,6 +237,8 @@ def main(args):
     if not re.fullmatch(r"[a-f0-9]{64}", seal) or pilot.sha(path) != seal or path.stat().st_mode & 0o222:
         raise ValueError("The cohort has no valid independent read-only seal")
     cohort = pilot.read(path)
+    for fixture in cohort["schemas"].values():
+        fixture["metadata_ddl"] = _metadata_ddl(fixture["schema"])
     cases = _validate(cohort, protocol)
     if pilot.sha(args.baseline) != BASELINE or BASELINE != protocol["engines"]["stable_archive_sha256"]:
         raise ValueError("Baseline archive does not match the preregistration")
@@ -253,6 +262,13 @@ def main(args):
         archive(revision, dev)
         with pilot.postgres(area, POSTGRES) as socket:
             pilot.seed(socket, cohort["schemas"], POSTGRES)
+            physical_query = ("SELECT table_name || '.' || column_name FROM information_schema.columns "
+                              "WHERE table_schema = 'public'")
+            for family, fixture in cohort["schemas"].items():
+                emitted = set(physical_columns(fixture["metadata_ddl"]).values())
+                seeded = set(pilot.pg(socket, family, physical_query).decode().splitlines())
+                if emitted != seeded:
+                    raise ValueError("Rendered metadata does not match the columns seeded in PostgreSQL")
             gold = _grader(socket, cases)
             if pilot.sha(path) != seal:
                 raise ValueError("The cohort changed after preflight")
