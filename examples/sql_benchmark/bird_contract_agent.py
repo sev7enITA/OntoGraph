@@ -281,7 +281,7 @@ async def run_recovery_contract(state, record, tool, complete, *, join_observer=
                                 p1_prediction_store=None, p1_prediction_namespace=None, p1_plan_fallback=False,
                                 p1_obligation_recovery=False, p1_compact_recovery_plan=True, p1_join_repair=True,
                                 p1_obligation_ledger=True, p1_intent_profile=None, p1_response_contract=None,
-                                p1_pre_sql_ambiguity=False):
+                                p1_pre_sql_ambiguity=None):
     """Use zero-shot for the first P1 submission and leave frozen truncation arms on their recorded path."""
     if p1_zero_shot is None:
         p1_zero_shot = p1_truncation_pilot is None
@@ -308,7 +308,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                        p1_deterministic_plan=False, p1_prediction_store=None, p1_prediction_namespace=None,
                        p1_plan_fallback=False, p1_obligation_recovery=False, p1_compact_recovery_plan=True,
                        p1_join_repair=True, p1_obligation_ledger=True, p1_intent_profile=None,
-                       p1_response_contract=None, p1_pre_sql_ambiguity=False):
+                       p1_response_contract=None, p1_pre_sql_ambiguity=None):
     """Run the controller, optionally assigning the first P1 length retry to a pilot arm."""
     if tool_costs is None:
         from system_agent.callbacks import TOOL_COSTS
@@ -325,8 +325,14 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         raise ValueError("p1_response_contract must be None, 'shadow' or 'candidate'")
     if p1_response_contract is not None and not p1_zero_shot:
         raise ValueError("The first-response contract requires the zero-shot path")
+    if p1_pre_sql_ambiguity is None:
+        p1_pre_sql_ambiguity = p1_zero_shot and (p1_intent_profile is not None or p1_response_contract is not None)
+    if p1_pre_sql_ambiguity not in (False, True, "clarify"):
+        raise ValueError("Preventive ambiguity must be disabled, shadow or 'clarify'")
     if p1_pre_sql_ambiguity and (not p1_zero_shot or (p1_intent_profile is None and p1_response_contract is None)):
         raise ValueError("The preventive ambiguity observer requires scoped first-SQL metadata")
+    if p1_pre_sql_ambiguity == "clarify" and (p1_intent_profile != "contrastive" or p1_response_contract != "candidate"):
+        raise ValueError("Preventive clarification requires the contrastive response contract")
     if p1_response_contract == "candidate" and p1_intent_profile is None:
         raise ValueError("The response contract candidate requires a typed intent profile")
     if p1_plan_first and (not p1_zero_shot or p1_case_metrics or p1_zero_shot_grounding):
@@ -425,6 +431,9 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
             intent_hints = intent_language.prompt_hints()
             intent_obligations = request_obligations(state["user_query"], intent_catalog, record["glossary"])
     response_contract = None
+    planning_request = state["user_query"]
+    preventive_exchange = []
+    preventive_choice = None
     if p1_response_contract is not None:
         from .bird_intent import scoped_catalog
         from .bird_intent_language import ground_language
@@ -452,13 +461,36 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
                 language_tag=state["p1_language_evidence"]["language"], wallet=state["budget_remaining"],
                 ask_cost=TOOL_COSTS["ask_user"], submit_cost=TOOL_COSTS["submit_sql"],
             )
+            audit = state["p1_pre_sql_ambiguity"]
+            if p1_pre_sql_ambiguity == "clarify":
+                audit["mode"] = "clarify"
+                if audit["recommendation"] == "clarify_candidate":
+                    from .bird_pre_sql_ambiguity import apply_clarification, clarification_options
+
+                    ask_text, choices = clarification_options(planning_request, audit, catalog)
+                    reply = await tool("ask_user", {"question": ask_text})
+                    answer = str(reply).strip()
+                    authoritative = getattr(reply, "evidence_status", "complete") == "complete"
+                    audit["clarification"] = {"question": ask_text, "reply_sha256": digest(str(reply)),
+                                              "remaining": state["budget_remaining"], "status": "unresolved"}
+                    if authoritative and answer in choices:
+                        finding, = audit["findings"]
+                        preventive_choice = (finding, choices[answer])
+                        planning_request = apply_clarification(planning_request, *preventive_choice, catalog)
+                        audit["clarification"].update(status="resolved", selection=choices[answer])
+                        preventive_exchange.append({"asked": ask_text, "user": answer})
+                        intent_language = ground_language(planning_request, catalog, record["glossary"])
+                        intent_hints = intent_language.prompt_hints()
+                        intent_obligations = request_obligations(planning_request, catalog, record["glossary"])
+                        response_contract = build_response_contract(planning_request, catalog, record["glossary"],
+                                                                    intent_language)
     if p1_zero_shot:
         from .bird_zero_shot import (
             ZERO_SHOT_BINDING_RULE, ZERO_SHOT_FIELD_REVIEW, ZERO_SHOT_SYSTEM, anchored_bindings,
             compile_contract, declared_columns, episode_grounding,
             paid_columns, review_submission, unbound_fields, verifies_field_revision,
         )
-        zero_shot_contract = compile_contract(state["user_query"], multilingual=p1_intent_profile is not None)
+        zero_shot_contract = compile_contract(planning_request, multilingual=p1_intent_profile is not None)
         zero_shot_requirements = zero_shot_contract.prompt()
         zero_shot_metric = None
         if p1_case_metrics:
@@ -497,10 +529,10 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
     invalid = 0
     previous_empty = False
     inspected = set()
-    history = []
+    history = preventive_exchange.copy()
     attempted = {}
     clarifications = []
-    explored = {}
+    explored = {1: 1} if state.get("p1_pre_sql_ambiguity", {}).get("clarification") else {}
     review_index = None
     review_fanout = None
     selection_attempted = False
@@ -630,7 +662,7 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         deterministic_phase = p1_deterministic_plan and plan_phase and not intent_first
         if deterministic_phase and (resolution.plan is None or tried):
             break
-        question = state["user_query"]
+        question = planning_request if phase == 1 else state["user_query"]
         ranked = rank_knowledge(definitions,"\n".join([question,*clarifications]))
         visible = [{"name":t.get("knowledge"),"formula":t.get("definition"),"description":t.get("description")}
                    for t in ranked]
@@ -994,7 +1026,8 @@ async def run_contract(state, record, tool, complete, *, recover_rejections=Fals
         if intent_first:
             outcome = decide_intent(p1_intent_profile, text, question, intent_catalog, definitions, zero_shot_columns,
                                     language=intent_language, obligations=intent_obligations,
-                                    response_contract=response_contract if p1_response_contract == "candidate" else None)
+                                    response_contract=response_contract if p1_response_contract == "candidate" else None,
+                                    preventive_choice=preventive_choice)
             state["p1_intent"] = {**outcome.audit, "proposal": text, "response_sha256": digest(raw)}
             if outcome.sql is None:
                 break

@@ -176,7 +176,7 @@ def _date_fields(plan, catalog, comparison):
 
 
 def decide_intent(profile, plan, request, catalog, definitions, columns, *, fixed_rival=None, language=None,
-                  obligations=None, response_contract=None):
+                  obligations=None, response_contract=None, preventive_choice=None):
     """Use metadata only. Explicit fixed rivals enter through the offline qualification helper."""
     if profile not in INTENT_PROFILES:
         raise ValueError(f"Unknown intent profile: {profile!r}")
@@ -212,6 +212,23 @@ def decide_intent(profile, plan, request, catalog, definitions, columns, *, fixe
                          error_path=review["findings"][0]["path"])
             return IntentDecision(None, audit)
     bindings = _intent_slots(plan, catalog)
+
+    def verified_clarification(statement, selected_plan):
+        if preventive_choice is None or statement is None:
+            return IntentDecision(statement, audit)
+        finding, selected = preventive_choice
+        if finding["kind"] == "date_format":
+            dates = {value for _, field, value in selected_plan.get("where", ())
+                     if field in finding["fields"] and isinstance(value, str) and value in finding["dates"]}
+            confirmed = dates == {selected}
+        else:
+            used = set(_intent_slots(selected_plan, catalog)) & set(finding["fields"])
+            confirmed = used == {selected}
+        if confirmed:
+            return IntentDecision(statement, audit)
+        audit.update(decision="abstain", reason="clarified_binding_mismatch", stage="contract")
+        return IntentDecision(None, audit)
+
     language = language if language is not None else ground_language(request, catalog)
     anchors = {name: _binding(request, catalog.fields[name], roles, language) for name, roles in bindings.items()}
     audit.update(stage="contract", primary_bindings=list(anchors.values()), definition_sources=plan.get("sources", []),
@@ -238,7 +255,7 @@ def decide_intent(profile, plan, request, catalog, definitions, columns, *, fixe
             return IntentDecision(None, audit)
     audit.update(decision="submit", reason="typed_plan", stage="dispatch")
     if profile == "typed":
-        return IntentDecision(sql, audit)
+        return verified_clarification(sql, plan)
 
     candidates = _rivals(request, catalog, bindings, language)
     audit["material_candidates"] = len(candidates)
@@ -271,7 +288,7 @@ def decide_intent(profile, plan, request, catalog, definitions, columns, *, fixe
             return IntentDecision(None, audit)
         if profile == "guard-shadow" and audit.get("confirmed_bindings"):
             audit["would_dispatch"] = "primary"
-        return IntentDecision(sql, audit)
+        return verified_clarification(sql, plan)
     rank, original, alternative, binding = candidates[0]
     revised = _replace_binding(plan, original, alternative)
     audit["rival"] = {**binding, "original_reference": original, "plan_sha256": digest(revised)}
@@ -318,4 +335,4 @@ def decide_intent(profile, plan, request, catalog, definitions, columns, *, fixe
                      reason=contrast if contrast == "request_date_role_mismatch" else reason)
     elif chosen != sql:
         audit.update(decision="submit_rival", reason="explicit_request_binding")
-    return IntentDecision(chosen, audit)
+    return verified_clarification(chosen, plan if chosen == sql else revised)

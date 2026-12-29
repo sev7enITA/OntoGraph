@@ -90,3 +90,36 @@ def observe_pre_sql_ambiguity(request, catalog, language, *, language_tag, walle
     return {"mode": "shadow", "source": "authorized_initial_metadata", "language": language_tag,
             "recommendation": recommendation, "findings": findings,
             "budget": {"remaining": wallet, "clarification": ask_cost, "submit_reserve": submit_cost}}
+
+
+def clarification_options(request, audit, catalog):
+    """Offer a single closed choice, backed exclusively by the original evidence."""
+    finding, = audit["findings"]
+    dates = finding.get("dates")
+    values = dates or finding["fields"]
+    labels = dates or [catalog.fields[ref].column.replace("_", " ") for ref in values]
+    start, end = finding["span"]
+    span = request[start:end]
+    template = {
+        "it": "Quale opzione intendi per «{}»? Rispondi con il numero.",
+        "fr": "Quelle option désigne « {} » ? Répondez par son numéro.",
+    }.get(audit["language"], 'Which option do you mean by "{}"? Reply with its number.')
+    numbered = {str(index): value for index, value in enumerate(values, 1)}
+    menu = "; ".join(f"{index}) {label}" for index, label in enumerate(labels, 1))
+    return f"{template.format(span)} {menu}", numbered
+
+
+def apply_clarification(request, finding, choice, catalog):
+    """Derive a planning request while retaining the original separately for audit."""
+    start, end = finding["span"]
+    if finding["kind"] == "date_format":
+        replacement = choice
+    else:
+        replacement = catalog.fields[choice].column.replace("_", " ")
+        if finding["axis"] == "date" and _ambiguous_role_over_literal(request[start:end]):
+            replacement = f"{request[start:end]} based on {replacement}"
+    return request[:start] + replacement + request[end:]
+
+
+def _ambiguous_role_over_literal(text):
+    return bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}|\d{1,2}[/.-]\d{1,2}[/.-]\d{4}", text))
