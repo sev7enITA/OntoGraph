@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import date
 from .bird_native_semantics import _CALENDAR, _MONTH
 import re
+from typing import Literal
 
 from .bird_native_semantics import _fold
 from .bird_plan_resolver import _NUMERIC
@@ -17,6 +18,20 @@ class Predicate:
     operator: str
     value: str
     kind: str
+
+
+@dataclass(frozen=True)
+class OrderKey:
+    field: str
+    descending: bool = False
+    nulls_first: bool = False
+
+
+@dataclass(frozen=True)
+class Relationship:
+    child: str
+    parent: str
+    multiplicity: Literal["many_to_one", "one_to_many"]
 
 
 @dataclass(frozen=True)
@@ -42,6 +57,12 @@ class Contract:
     difference: tuple[str, str] = ()
     exists_edge: tuple[str, str] = ()
     zero_if_empty: bool = False
+    population: str = ""
+    grain: tuple[str, ...] = ()
+    relationships: tuple[Relationship, ...] = ()
+    order: tuple[OrderKey, ...] = ()
+    limit: int | None = None
+    ties: Literal["none", "exact", "include"] = "none"
 
 
 class Unresolved(ValueError):
