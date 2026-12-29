@@ -149,6 +149,14 @@ class NativeControllerTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(""""memo" = 'sailed'""", calls[-1][1]["sql"])
         self.assertIn('"delivered_date"', calls[-1][1]["sql"])
 
+    async def test_month_clarifier_accepts_an_equivalent_nonempty_count(self):
+        question = "For the December 2026 rollup, show total volume only for memos with at least one entry."
+        seed = (MONTHLY_SQL.replace("SELECT SUM", "SELECT memo, SUM")
+                + " GROUP BY memo HAVING COUNT(DISTINCT volume) > 0")
+        _, calls = await self.episode(question, [proposal(seed)], glossary=MONTH_GLOSSARY, answer="entry date")
+        self.assertEqual(["ask_user", "submit_sql"], [name for name, _ in calls])
+        self.assertIn("HAVING COUNT", calls[-1][1]["sql"])
+
     async def test_month_clarifier_rejects_negated_or_conflicting_replies(self):
         for answer in ("Use a different field, not yard_dispatches.delivered_date.",
                        "Use yard_dispatches.created_date or yard_dispatches.delivered_date.",

@@ -171,6 +171,11 @@ def _literal_support(literal, predicate, request, glossary, dates, months):
     if any(numeric == Decimal(token.replace(",", ".")) for token in
            re.findall(r"(?<![\w.,+-])[+-]?\d+(?:[.,]\d+)?(?!\w|[.,]\d)", request)):
         return True
+    if (numeric == 0 and isinstance(predicate, exp.GT) and isinstance(predicate.this, exp.Count)
+            and predicate.expression is literal and predicate.find_ancestor(exp.Having)
+            and re.search(r"\b(?:at least one|almeno un[ao]?|au moins un[e]?|al menos un[ao]?|"
+                          r"mindestens ein(?:e|en)?)\b", _fold(_unquoted(request)))):
+        return True
     if any(numeric == n and re.search(rf"\b(?:{terms})\b", folded) for n, terms in _NUMBERS.items()):
         return True
     extract = predicate.find(exp.Extract)
