@@ -1,0 +1,11 @@
+{
+  "id": "rc14-components-v1",
+  "baseline": "e2d90cbd7aa72e31b49e710a9e90b4f6a049fe9e",
+  "scope": "Development qualification only. No inference and no new holdout.",
+  "validator": {"max_false_accept": 0, "max_false_reject": 0, "require_nonempty_both_classes": true},
+  "compiler": {"max_missing_obligations": 0, "max_incorrect_obligations": 0, "max_unresolved_expected_grounded": 0, "max_unjustified_contracts": 0},
+  "controller": {"max_negative_dispatches": 0, "max_positive_without_sql": 0, "max_lost_development_passes": 0},
+  "replay_rc13": {"min_clear_initial_contracts": 30, "min_strict_clear": 26, "max_clear_no_sql": 2, "max_unsupported_dispatches": 0, "mandatory_stops": 8, "required_assisted": 8, "max_lost_stable": 2, "require_exact_prompt_hashes": true},
+  "promotion": "All stages required. Halt on incomplete evidence. No tuning on evaluation feedback.",
+  "order_policy": "Unrequested presentation order may only reference projected values without a row cap. Explicit order must match all positions, directions and null placement. Exact limited samples need a provable total key. WITH TIES needs an explicit instruction."
+}
