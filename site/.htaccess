@@ -12,10 +12,7 @@ RewriteRule ^studio/?$ /OntoGraph/ [R=302,L]
   Header always set X-Content-Type-Options "nosniff"
   Header always set X-Frame-Options "DENY"
   # The two authenticated applications serve their own executable-content policies.
-  <If "%{REQUEST_URI} =~ m#^/(?:changelog(?:/it)?|zh/changelog)(?:/index\.html|/)?$#">
-    Header always set Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://sonarcloud.io; frame-src 'self' https://www.youtube-nocookie.com; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests"
-  </If>
-  <If "%{REQUEST_URI} !~ m#^/(?:OntoGraph|research-room)(?:/|$)#i && %{REQUEST_URI} !~ m#^/(?:changelog(?:/it)?|zh/changelog)(?:/index\.html|/)?$#">
+  <If "%{REQUEST_URI} !~ m#^/(?:OntoGraph|research-room)(?:/|$)#i">
     Header always set Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://sonarcloud.io; frame-src 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests"
   </If>
 </IfModule>

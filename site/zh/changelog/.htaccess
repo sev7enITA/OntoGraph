@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2027 OnToGraPh contributors
+# SPDX-License-Identifier: MIT
+<IfModule mod_headers.c>
+  <Files "index.html">
+    Header always set Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://sonarcloud.io; frame-src 'self' https://www.youtube-nocookie.com; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests"
+  </Files>
+</IfModule>
