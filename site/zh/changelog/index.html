@@ -4,7 +4,7 @@
 <html lang="zh-Hans">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>OnToGraPh 0.3.0 · 语义发布审查</title><meta name="description" content="批准前查看草稿如何改变模型的含义。发布后，验证哪些应用实际执行了获批规则，以及恢复操作是否已生效。">
+  <title>OnToGraPh 1.0.0 · Zion</title><meta name="description" content="稳定版 Python 引擎支持审查并记录本体变更、交付获批定义，以及验证各应用如何使用这些定义。">
   <link rel="canonical" href="https://openontograph.org/zh/changelog/">
   <link rel="alternate" hreflang="en" href="https://openontograph.org/changelog/">
 <link rel="alternate" hreflang="it" href="https://openontograph.org/changelog/it/">
@@ -13,12 +13,50 @@
   <link rel="icon" href="/assets/icon.png">
   <link rel="stylesheet" href="/assets/site.css">
   <link rel="stylesheet" href="/visual-studio/tour.css">
-  <link rel="stylesheet" href="/changelog/release.css">
+  <link rel="stylesheet" href="/changelog/release.css?v=zion">
 </head>
 <body><main class="tour release-notes">
   <nav class="tour-nav"><a href="/zh/"><img src="/assets/on-tograph-logo.png" alt="OnToGraPh"></a><div><a href="/changelog/" hreflang="en">English</a> · <a href="/changelog/it/" hreflang="it">Italiano</a></div></nav>
-  <header><h1>OnToGraPh 0.3.0 · 语义发布审查</h1><p>批准前查看草稿如何改变模型的含义。发布后，验证哪些应用实际执行了获批规则，以及恢复操作是否已生效。</p>
-  <div class="tour-links"><a href="https://github.com/sev7enITA/OntoGraph/releases">在 GitHub 查看发布和下载</a><a href="https://github.com/sev7enITA/OntoGraph/tree/release/v0.3.0">0.3.0 源代码</a><a href="https://github.com/sev7enITA/OntoGraph/blob/main/docs/SEMANTIC-REVIEW.zh-Hans.md">阅读 Studio 指南</a></div></header>
+  <header id="zion">
+    <p class="release-date"><time datetime="2027-01-01">2027 年 1 月 1 日</time></p>
+    <h1>OnToGraPh 1.0.0 · Zion</h1>
+    <p>稳定版 Python 引擎支持审查并记录本体变更、交付获批定义，以及验证各应用如何使用这些定义。</p>
+    <div class="tour-links"><a href="https://github.com/sev7enITA/OntoGraph/releases/tag/v1.0.0">GitHub 发布页</a>
+    <a href="https://github.com/sev7enITA/OntoGraph/releases/download/v1.0.0/ontograph-1.0.0-py3-none-any.whl">下载 wheel</a>
+    <a href="https://sourceforge.net/projects/openontograph/files/python-engine/v1.0.0/">SourceForge 签名软件包</a>
+    <a href="/zh/release-verification/">验证签名</a></div>
+    <p><a href="#prework">发布前研究 · Race to the Top 10</a> · <a href="#zion-features">Zion 包含的功能</a> · <a href="#upgrade">安装、升级和回滚</a> · <a href="#source-review-031">历史版本</a></p>
+  </header>
+  <section class="start" id="prework">
+    <h2>发布前研究 · Race to the Top 10</h2>
+    <p>这部影片记录了五天的文本转 SQL 研究。通用 JOIN 建议和额外元数据未能改善结果，而按聚合项指定粒度和使用 PostgreSQL 验证在受控测试中取得了进展。</p>
+    <iframe class="release-video" src="https://www.youtube-nocookie.com/embed/T1RkPU1Exzc" title="OnToGraPh: the race to the Top 10" width="1280" height="720" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+    <div class="tour-links"><a href="https://www.youtube.com/watch?v=T1RkPU1Exzc">在 YouTube 观看</a>
+    <a href="https://www.linkedin.com/posts/fdegni_airesearch-ailiteracy-ontograph-ugcPost-7543457609287233537-nn12/">LinkedIn 原帖</a>
+    <a href="/zh/academy/race-to-the-top-10/">学院课程、字幕和文字稿</a></div>
+    <p>影片报告了作者评估的 BIRD-Interact 第一阶段成绩 85/410。当时的第 6 名（共 26 个）是作者估算。帖子中提到的 RC7 成绩来自后续受控合成测试。这些记录对应各自的研究配置。</p>
+    <p><a href="/research/strategy-audit/">59 项实验</a> · <a href="/research/build-matrix/">基准构建矩阵</a></p>
+  </section>
+  <section class="start" id="zion-features">
+    <h2>Zion 包含的功能</h2>
+    <div class="release-features">
+      <section><h3>按稳定标识审查来源</h3><p>将 XLSX 工作簿或发布 JSON 与注册中心的当前版本比较。暂存来源提案、保留修订记录，并提交给指定审查员。</p></section>
+<section><h3>审批前重放验证</h3><p>可选 RDF 工具显示 RDFS 和 OWL 2 RL 推理结果，并重放已冻结的 SHACL 报告。需要迁移的类型化字段变更须附带版本化说明。物理数据库架构由数据库负责人按迁移流程修改。</p></section>
+<section><h3>按应用交付获批定义</h3><p>只读 MCP 工具 <code>release_info</code>、<code>consumer_rules</code> 和 <code>sql_glossary</code> 提供发布上下文。术语的完整映射须同时满足请求的列、应用的注册授权和服务器操作方的范围。</p></section>
+<section><h3>逐个验证应用的恢复结果</h3><p>将准确的历史载荷作为一次新激活恢复。用新回执确认交付，以独立观测验证应用行为。</p></section>
+    </div>
+    <h3>核心引擎范围</h3>
+    <p>Zion 延续已通过资格验证的核心行为，术语表提示可呈现已记录的别名。类型化语言或区域解释、自动消歧、对话澄清、独立 SQL 证明、SQL 执行授权、EQSI、SEG 和基准测试运行工具均在发行范围之外。</p>
+  </section>
+  <section class="start" id="upgrade">
+    <h2>安装、升级和回滚</h2>
+    <p>核心引擎使用 Python 3.10+ 和标准库 SQLite，无第三方运行时依赖。RDF/SHACL 与 MCP 为可选扩展，OPA 为外部可选集成。</p>
+    <p>升级前记录当前发布版本、事件链末端、授权和应用固定引用，制作一致的 SQLite 备份。先在副本上演练，对照载荷与交付摘要、事件历史及应用回读。旧注册库如未存储术语表授权，初始范围为空。若需恢复旧版程序，请使用升级前备份，并单独核对其后发生的事件。</p>
+    <pre><code>python3 -m venv ontograph-1.0
+ontograph-1.0/bin/python -m pip install --no-index --no-deps ./ontograph-1.0.0-py3-none-any.whl
+ontograph-1.0/bin/python -m ontograph demo</code></pre>
+    <p><a href="https://github.com/sev7enITA/OntoGraph/blob/v1.0.0/docs/releases/1.0.0/README.zh-Hans.md">完整安装、迁移和回滚指南</a> · <a href="https://github.com/sev7enITA/OntoGraph/actions/runs/53120810619/attempts/1">构建来源与打包检查</a> · <a href="https://github.com/sev7enITA/OntoGraph/actions/runs/53130906824">GitHub 和 SourceForge 公开验证</a></p>
+  </section>
   <section class="start" id="source-review-031"><h2>工作室来源审查 · 0.3.1</h2><p>登录在线工作室后，Aurora 21 和私人图书馆试点可使用来源审查。将 XLSX 或 JSON 与当前发布版本比较，暂存和修订提案，并查看证据变更。指定审查员可批准候选版本或提出异议。</p>
     <ul>
       <li><a href="/zh/source-review/#aurora-online">Aurora 21</a> · <a href="/source-review/images/online/aurora-viewer.webp">查看者</a> · <a href="/source-review/images/online/aurora-editor.webp">编辑者</a> · <a href="/source-review/images/online/aurora-reviewer.webp">指定审查员</a></li>
@@ -26,10 +64,10 @@
     </ul>
     <p><a href="/zh/source-review/">试点访问与指南</a></p>
   </section>
-  <section class="start" id="release-signatures"><h2>发布签名</h2><p>0.3.1 使用新的 OpenPGP 签名密钥。0.2.0 和 0.1.0 仍可用各自的原始公钥验证。</p>
+  <section class="start" id="release-signatures"><h2>发布签名</h2><p>Zion 使用专用 OpenPGP 签名密钥。请按下载的软件版本选择密钥。</p>
     <p><a href="/zh/release-verification/">验证 OnToGraPh 发布版本</a></p>
   </section>
-  <section class="start"><h2>与 0.2.0 相比的变化</h2><p>0.2.0 帮助团队安排应用验证的优先顺序。0.3.0 增加批准前的变更分析，以及判断应用是否执行新规则所需的证据。</p>
+  <section class="start" id="release-030"><h2>0.3.0 · 语义发布审查</h2><p>0.2.0 帮助团队安排应用验证的优先顺序。0.3.0 增加批准前的变更分析，以及判断应用是否执行新规则所需的证据。</p>
   <div class="release-features"><section><h3>比较草稿与当前发布</h3><p>查看 RDF 三元组增删及 RDFS 或 OWL 2 RL 推理结果。报告标明仍可推理得到的已移除断言、可能受影响的应用与待复测用例。</p></section>
 <section><h3>批准前检查规则</h3><p>SHACL 区分符合、违规和未评估的节点。注册中心在批准与激活时复算绑定到候选版本的检查。</p></section>
 <section><h3>识别原生字段的结构变化</h3><p>比较标签、映射和规则事实。受 SHACL 约束的发布需要为结构变更提交版本化迁移说明。物理数据库变更需要独立证据。</p></section>

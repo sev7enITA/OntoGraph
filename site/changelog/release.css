@@ -11,3 +11,15 @@
 .release-notes .tour-nav div { display: flex; flex-wrap: wrap; gap: .35rem; }
 .release-notes pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .release-key-list dd { margin: .25rem 0 1rem; overflow-wrap: anywhere; }
+
+.release-date { margin-bottom: .35rem; font-variant-numeric: tabular-nums; }
+.release-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: .6rem;
+  background: #101419;
+  margin: 1.15rem 0;
+}
