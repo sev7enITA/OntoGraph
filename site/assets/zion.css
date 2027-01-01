@@ -1,0 +1,66 @@
+/* SPDX-FileCopyrightText: 2026 OnToGraPh contributors
+ * SPDX-License-Identifier: MIT */
+.zion-home .zion-announcement {
+  padding: clamp(1.15rem, 3.5vw, 2rem);
+  border: 1px solid var(--line, #48535f);
+  border-inline-start: .25rem solid var(--accent, #dffb78);
+  border-radius: .75rem;
+  background: var(--panel, #171d23);
+}
+
+.zion-value {
+  margin-block: .45rem .7rem;
+  font-size: clamp(1.15rem, 2.8vw, 1.55rem);
+  font-weight: 650;
+}
+
+.zion-actions,
+.zion-api-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem 1rem;
+}
+
+.zion-actions {
+  align-items: center;
+  margin-top: 1rem;
+}
+
+.zion-api-grid > section {
+  flex: 1 1 19rem;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--line, #48535f);
+  border-radius: .6rem;
+}
+
+.zion-feature h3 {
+  margin: 0 0 .45rem;
+}
+
+.zion-workflow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem 2.15rem;
+  padding-inline-start: 1.45rem;
+  margin-block: 0 1.35rem;
+}
+
+.zion-workflow li {
+  padding-inline-start: .25rem;
+  min-width: 0;
+}
+
+.zion-workflow p,
+.zion-api-grid p:last-child {
+  margin-bottom: 0;
+}
+
+.zion-feature code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.zion-feature pre code {
+  white-space: inherit;
+}

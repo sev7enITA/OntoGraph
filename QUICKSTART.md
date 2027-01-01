@@ -2,6 +2,8 @@
 
 English · [简体中文](docs/QUICKSTART.zh-Hans.md)
 
+For the signed stable engine, see the [Zion install guide](docs/releases/1.0.0/README.md#install-and-upgrade). After verifying and installing the wheel, [run the contract and ranking examples](docs/releases/1.0.0/SDK.md) from outside the checkout to exercise the installed package.
+
 You need Git and Python 3.10 or later with the standard sqlite3 module. Open a terminal. On Windows, use `py -3` wherever the examples use `python3`.
 
 ```sh

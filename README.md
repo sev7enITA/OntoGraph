@@ -22,6 +22,12 @@ python3 -m ontograph demo
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-dffb78?labelColor=101419)](#run-the-engine-and-studio)
 [![Project site](https://img.shields.io/badge/Website-openontograph.org-dffb78?labelColor=101419)](https://openontograph.org/)
 
+## OnToGraPh 1.0.0 · Zion
+
+For a candidate answer, the new Python APIs compare an explicit contract with supplied evidence and rank supplied candidates using scoped local evidence. Use the capability map to see how those checks fit alongside source review, validation, controlled delivery, application observation and restoration.
+
+[Signed release and downloads](https://github.com/sev7enITA/OntoGraph/releases/tag/v1.0.0) · [Capability map and installation](docs/releases/1.0.0/README.md) · [简体中文](docs/releases/1.0.0/README.zh-Hans.md) · [Novità in italiano](https://openontograph.org/changelog/it/#capabilities) · [Run the two Python examples](docs/releases/1.0.0/SDK.md)
+
 <details>
 <summary>SonarQube project metrics</summary>
 

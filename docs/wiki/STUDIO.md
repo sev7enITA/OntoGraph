@@ -4,6 +4,8 @@
 
 Use the [guided journey](GUIDED-JOURNEY.md) to choose a case and download a model to import. [English](https://openontograph.org/journey/) · [简体中文](https://openontograph.org/zh/journey/)
 
+For the installed stable engine and its SDK, use the [Zion install guide](../releases/1.0.0/README.md) and [runnable contract and ranking examples](../releases/1.0.0/SDK.md). The examples run in Python. Use Studio for the modeling, draft, source review and evidence workflows below.
+
 ## Run the photographed version
 
 [Illustrated product tour](https://openontograph.org/visual-studio/) · [简体中文操作指南](https://github.com/sev7enITA/OntoGraph/wiki/Visual-Studio-zh-Hans)

@@ -1,0 +1,13 @@
+{
+  "classification": "synthetic teaching example, caller-supplied evidence",
+  "before": [
+    "invoice",
+    "cash"
+  ],
+  "after": [
+    "cash",
+    "invoice"
+  ],
+  "approved": null,
+  "note": "Ranking is advisory. No query was executed or authorized."
+}

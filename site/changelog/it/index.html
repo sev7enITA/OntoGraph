@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="/assets/site.css">
   <link rel="stylesheet" href="/visual-studio/tour.css">
   <link rel="stylesheet" href="/changelog/release.css?v=zion.1">
+  <link rel="stylesheet" href="/assets/zion.css?v=1">
 </head>
 <body><main class="tour release-notes">
   <nav class="tour-nav"><a href="/"><img src="/assets/on-tograph-logo.png" alt="OnToGraPh"></a><div><a href="/changelog/" hreflang="en">English</a> · <a href="/zh/changelog/" hreflang="zh-Hans">简体中文</a></div></nav>
@@ -25,8 +26,60 @@
     <a href="https://github.com/sev7enITA/OntoGraph/releases/download/v1.0.0/ontograph-1.0.0-py3-none-any.whl">Scarica il wheel</a>
     <a href="https://sourceforge.net/projects/openontograph/files/python-engine/v1.0.0/">Pacchetto firmato su SourceForge</a>
     <a href="/release-verification/">Verifica le firme</a></div>
-    <p><a href="#prework">Prework della release · Race to the Top 10</a> · <a href="#zion-features">Cosa include Zion</a> · <a href="#upgrade">Installazione, aggiornamento e rollback</a> · <a href="#source-review-031">Release precedenti</a></p>
+    <p><a href="#prework">Prework della release · Race to the Top 10</a> · <a href="#zion-features">Cosa include Zion</a> · <a href="#capabilities">Consulta la mappa delle funzionalità</a> · <a href="#try-zion">Prova l’API del contratto dal wheel</a> · <a href="#upgrade">Installazione, aggiornamento e rollback</a> · <a href="#source-review-031">Release precedenti</a></p>
   </header>
+  <section class="start zion-feature" id="zion-features">
+    <h2>Cosa include Zion</h2>
+    <p class="zion-value">Nuove API Python nel pacchetto stabile</p>
+    <div class="zion-api-grid">
+      <section id="contract-evidence" class="zion-api-card">
+        <h3>Verifica il significato di una risposta candidata</h3>
+        <p>Usa <code>Contract</code>, <code>Witness</code> ed <code>evaluate_contract</code> per confrontare popolazione, granularità di ogni output dichiarato e copertura con evidenze fornite e vincolate a release, snapshot e perimetro. Ogni dimensione può risultare <code>verified</code>, <code>contradicted</code> o <code>unknown</code>. Evidenze mancanti o fuori contesto non verificano il contratto.</p>
+        <p>L’attestazione richiede un’etichetta di fonte non vuota. Con un’attestazione vincolata, popolazione o granularità non dichiarate e copertura facoltativa sono soddisfatte. Un output scalare richiesto va attestato esplicitamente con <code>()</code>. <code>choose_candidate</code> mantiene il primario senza contraddizioni e indica <code>primary_unverified</code> quando le evidenze sono insufficienti. Dopo una contraddizione seleziona un’alternativa solo se una singola candidata fornita risulta verificata in tutte le dimensioni. Con nessuna o più alternative interamente verificate, seleziona <code>None</code>, con <code>no_verified_alternative</code> o <code>ambiguous_alternatives</code>.</p>
+        <p><a href="https://github.com/sev7enITA/OntoGraph/blob/v1.0.0/ontograph/semantic_contract.py">Sorgente Python nel tag</a> · <a href="#contract-demo">Prova l’API del contratto dal wheel</a></p>
+      </section>
+      <section id="candidate-ranking" class="zion-api-card">
+        <h3>Ordina i candidati con evidenze locali</h3>
+        <p>Usa <code>PredictionStore</code> e <code>PredictionScope</code> per registrare evidenze in SQLite. Una vista indipendente ordina solo i candidati simbolici forniti in base alle accettazioni meno i rifiuti. A parità mantiene l’ordine di ingresso. Il perimetro lega la versione dello schema del resolver, il namespace e i digest SHA-256 di release, metadati e autorità.</p>
+        <p>Per un’approvazione esplicita, l’osservazione deve essere accettata e provenire da una definizione approvata o da un chiarimento autorizzato. Può esserci una sola approvazione attiva per perimetro, slot e firma. La revoca ritira l’approvazione attiva e la relativa evidenza dalle viste future. Le evidenze revocate non possono essere approvate di nuovo. Le viste precedenti restano indipendenti. Il chiamante verifica la provenienza e autorizza le scritture.</p>
+        <p><a href="https://github.com/sev7enITA/OntoGraph/blob/v1.0.0/ontograph/sql_prediction.py">Sorgente Python nel tag</a> · <a href="#ranking-demo">Prova l’esempio di ranking</a></p>
+      </section>
+    </div>
+    <p>Il wheel include anche un helper che restituisce riferimenti lessicali o candidati usando il contesto di glossario e i campi forniti. Il chiamante verifica l’autorizzazione di questi input. Una correzione al replay SHACL opzionale evita di riusare messaggi obsoleti dei nodi anonimi.</p>
+    <p><a href="https://github.com/sev7enITA/OntoGraph/blob/v1.0.0/ontograph/sql_grounding.py">Sorgente dell’helper lessicale</a> · <a href="https://github.com/sev7enITA/OntoGraph/blob/v1.0.0/tests/test_semantic_release.py">Test di regressione SHACL</a></p>
+    <p><a href="https://github.com/sev7enITA/OntoGraph/blob/main/docs/releases/1.0.0/SDK.md">SDK Python e firme esatte</a> · <a href="https://github.com/sev7enITA/OntoGraph/blob/main/docs/API.md">API.md</a></p>
+  </section>
+  <section class="start zion-feature" id="capabilities">
+    <h2>Il flusso di governance del core</h2>
+    <ol class="zion-workflow">
+      <li><h3><a href="/visual-studio/it/">Modella il significato</a></h3><p>Costruisci dizionario, tassonomia e grafo tipizzato con identificatori stabili, proprietà annidate e controlli circoscritti. Scambia XLSX o JSON e modifica le bozze nello Studio locale.</p></li>
+      <li><h3><a href="/source-review/">Traccia e revisiona</a></h3><p>Confronta le fonti osservate con la versione attiva, verifica evidenze e applicazioni potenzialmente coinvolte, conserva le correzioni e sottoponi una candidata ai revisori assegnati. Obiezioni e quorum determinano l’idoneità. Il pubblicatore attiva.</p></li>
+      <li><h3><a href="/changelog/it/#release-030">Valida e approva</a></h3><p>Gli strumenti RDF opzionali mostrano le conseguenze RDFS o OWL 2 RL e ripetono un rapporto SHACL congelato. Zero obiettivi non soddisfano un controllo obbligatorio. Prepara una nota versionata per le modifiche strutturali che la richiedono. Il responsabile del database applica i cambiamenti fisici. OPA e CI possono fornire evidenze aggiuntive.</p></li>
+      <li><h3><a href="#contract-evidence">Valuta contratto ed evidenze dei candidati</a></h3><p>Usa le due nuove API Python con attestazioni esplicite e segnali locali esaminati. Verifica semantica, ordinamento dei candidati e approvazione esplicita sono operazioni distinte.</p></li>
+      <li><h3><a href="#upgrade">Distribuisci solo il perimetro approvato</a></h3><p>Distribuisci bundle e digest per applicazione. MCP opzionale in sola lettura fornisce <code>release_info</code>, <code>consumer_rules</code> e <code>sql_glossary</code>. Tutti i campi mappati devono rientrare nelle colonne richieste, nell’autorizzazione registrata e nel limite del server. Senza autorizzazione salvata il perimetro iniziale è vuoto.</p></li>
+      <li><h3><a href="/demo/">Osserva il comportamento effettivo</a></h3><p>Abbina ricevute a controlli indipendenti legati alla fase. Attivazione, freschezza e riferimenti alle evidenze sostengono <code>verified</code>, <code>mismatch</code> o <code>unproven</code> per i casi registrati. Custodia esterna e risultati aziendali richiedono evidenze proprie. Zion non garantisce che l’ordine delle evidenze in conflitto sia ininfluente sulla decisione.</p></li>
+      <li><h3><a href="#upgrade">Revoca e ripristina</a></h3><p>Interrompi l’erogazione del bundle ritirato e riconcilia le evidenze delle applicazioni. L’inattività verificata è registrata come <code>withdrawal_verified</code>. Quando non è osservabile resta da dimostrare. Ripristina il payload storico esatto con nuova revisione, nuova attivazione ed evidenze aggiornate. Gli effetti esterni richiedono un intervento separato.</p></li>
+      <li><h3><a href="/release-verification/">Verifica e installa</a></h3><p>Il core funziona offline con Python 3.10+ e SQLite. Verifica il pacchetto e il tag firmati, consulta le attestazioni CI e confronta i mirror pubblici. RDF e MCP sono extra. OPA è esterno.</p></li>
+    </ol>
+    <h3>Perimetro delle API Python</h3>
+    <p>Usa Studio per modellazione, bozze, revisione delle fonti ed evidenze. Queste API si usano in Python. Zion non include interpretazione tipizzata di lingua o locale, disambiguazione automatica, chiarimenti conversazionali, prova SQL indipendente, autorizzazione a eseguire SQL, EQSI, SEG o strumenti per l’esecuzione di benchmark. Il perimetro delle colonne non conferisce accesso alle righe o permesso di eseguire query. Il chiamante verifica la provenienza e controlla approvazione ed esecuzione.</p>
+  </section>
+  <section class="start zion-feature" id="try-zion">
+    <h2>Prova Zion con il wheel firmato</h2>
+    <p>Entrambi gli esempi usano dati sintetici ed evidenze fornite dal chiamante. Il primo verifica un contratto. Il secondo dimostra l’ordinamento consultivo.</p>
+    <div class="zion-api-grid">
+      <section id="contract-demo"><h3>Esempio del contratto</h3><p>A gennaio fatture e incassi ammontano entrambi a €150. Spostando un incasso di €30 a febbraio, le fatture restano a €150 e gli incassi di gennaio scendono a €120. Le attestazioni fornite mostrano popolazioni e granularità diverse.</p>
+        <p><a href="/changelog/demos/contract-demo.py" download>Esempio del contratto (.py)</a> · <a href="/changelog/demos/contract-demo.expected.json">JSON atteso</a></p></section>
+      <section id="ranking-demo"><h3>Esempio di ranking</h3><p>L’ordine iniziale è invoice → cash. Un segnale fornito porta a cash → invoice. L’approvazione resta null.</p>
+        <p><a href="/changelog/demos/ranking-demo.py" download>Esempio di ranking (.py)</a> · <a href="/changelog/demos/ranking-demo.expected.json">JSON atteso</a></p></section>
+    </div>
+    <p><a href="https://github.com/sev7enITA/OntoGraph/releases/download/v1.0.0/ontograph-1.0.0-py3-none-any.whl">ontograph-1.0.0-py3-none-any.whl</a> · <a href="/release-verification/">Verifica il wheel</a></p>
+    <p>Dalla cartella con il wheel verificato e i due script scaricati, esegui:</p>
+    <pre><code>python3 -m venv ontograph-1.0
+ontograph-1.0/bin/python -m pip install --no-index --no-deps ./ontograph-1.0.0-py3-none-any.whl
+ontograph-1.0/bin/python -I contract-demo.py
+ontograph-1.0/bin/python -I ranking-demo.py</code></pre>
+  </section>
   <section class="start" id="prework">
     <h2>Prework della release · Race to the Top 10</h2>
     <p>Il video racconta cinque giorni di ricerca sul text-to-SQL. Mostra i tentativi falliti con indicazioni generiche sulle JOIN e più metadati, e i risultati ottenuti nei test controllati con la granularità per singolo aggregato e la validazione in PostgreSQL.</p>
@@ -34,21 +87,11 @@
     <div class="tour-links"><a href="https://www.youtube.com/watch?v=T1RkPU1Exzc">Guarda su YouTube</a>
     <a href="https://www.linkedin.com/posts/fdegni_airesearch-ailiteracy-ontograph-ugcPost-7543457609287233537-nn12/">Post originale su LinkedIn</a>
     <a href="/academy/it/race-to-the-top-10/">Lezione Academy con sottotitoli e trascrizione</a></div>
+    <p>Il video e le candidate della ricerca documentano le configurazioni provate prima di Zion. Gli esempi didattici eseguiti su Zion mostrano il comportamento delle API con dati forniti.</p>
     <p>Il video riporta 85/410 nella fase 1 di BIRD-Interact secondo la valutazione degli autori. Il sesto posto su 26 era una loro stima alla data del video. Il risultato RC7 citato nel post proviene da un successivo test sintetico controllato. Questi risultati riguardano configurazioni di ricerca.</p>
     <p><a href="/research/strategy-audit/">59 esperimenti</a> · <a href="/research/build-matrix/">Matrice delle build</a></p>
   </section>
-  <section class="start" id="zion-features">
-    <h2>Cosa include Zion</h2>
-    <div class="release-features">
-      <section><h3>Revisiona le fonti per identificatore stabile</h3><p>Confronta un foglio XLSX o il JSON di una release con il registro attivo. Registra la proposta, conserva le correzioni e sottoponi la candidata ai revisori assegnati.</p></section>
-<section><h3>Ripeti la validazione prima di approvare</h3><p>I componenti RDF opzionali mostrano le conseguenze RDFS e OWL 2 RL e ripetono un controllo SHACL congelato. I cambi ai campi tipizzati che richiedono migrazione hanno una nota versionata. Il responsabile del database gestisce le modifiche fisiche allo schema.</p></section>
-<section><h3>Distribuisci definizioni approvate per applicazione</h3><p>I tool MCP in sola lettura <code>release_info</code>, <code>consumer_rules</code> e <code>sql_glossary</code> espongono il contesto della release. Un termine compare solo se tutta la mappatura rientra nelle colonne richieste, nelle autorizzazioni registrate per l’applicazione e nel perimetro del server.</p></section>
-<section><h3>Verifica il ripristino in ogni applicazione</h3><p>Ripristina l’esatto payload storico con una nuova attivazione. Verifica la consegna con nuove ricevute e il comportamento effettivo con osservazioni indipendenti.</p></section>
-    </div>
-    <h3>Perimetro del motore stabile</h3>
-    <p>Zion consolida il motore core qualificato. Il glossario può mostrare alias documentati. Interpretazione tipizzata di lingua o locale, disambiguazione automatica, chiarimenti conversazionali, prova SQL indipendente, autorizzazione a eseguire SQL, EQSI, SEG e strumenti per eseguire i benchmark restano fuori dalla distribuzione.</p>
-  </section>
-  <section class="start" id="upgrade">
+    <section class="start" id="upgrade">
     <h2>Installazione, aggiornamento e rollback</h2>
     <p>Il core usa Python 3.10+ e SQLite della libreria standard, senza dipendenze runtime esterne. RDF/SHACL e MCP sono extra opzionali. OPA è un’integrazione esterna opzionale.</p>
     <p>Prima dell’aggiornamento, registra release attiva, ultimo evento della catena, autorizzazioni e versioni fissate dalle applicazioni. Esegui un backup SQLite coerente. Prova su una copia e confronta i digest del payload e delle consegne, gli eventi e i riscontri delle applicazioni. Nei registri precedenti senza autorizzazioni salvate per il glossario, il perimetro iniziale è vuoto. Per tornare al binario precedente usa il backup pre-aggiornamento e riconcilia separatamente gli eventi successivi.</p>

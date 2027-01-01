@@ -2,6 +2,14 @@
 
 Suppose an analyst asks for the number of units received from customer returns. The orders release defines this as the sum of received quantities on records whose status is received. A requested return can still be in transit. An agent with only the quantity column lacks the status needed to apply this definition.
 
+## Use the stable Zion APIs
+
+1. Obtain a trusted release pin and derive the caller's permitted columns. Use the scoped SQL projection below. Optionally call `ontograph.sql_grounding.ground_scoped_sql_request` with that already authorized `SqlContext` and caller-visible `SQLField` values. It returns lexical references, related titles or field candidates, when available. Lexical evidence does not establish a contract fact.
+2. Define a typed `Contract` and collect candidate `Witness` records from evidence sources you verify. Use `evaluate_contract` and `choose_candidate`. An unverified primary is still a proposal. If your use requires verification, retain that decision as unresolved.
+3. For advisory ordering, supply symbolic candidates and reviewed observations to a scoped `PredictionStore`. Read the order and any explicit approval separately. Apply your own access controls before any database operation.
+
+[Run the contract and ranking examples against the signed wheel](releases/1.0.0/SDK.md) · [Python signatures](API.md)
+
 ## Run the projection
 
 Run this from the repository root with Python 3.10 or later. It uses the same Python projection as the Studio. The digest below identifies the bundled synthetic release.

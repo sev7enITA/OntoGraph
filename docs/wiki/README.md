@@ -24,6 +24,8 @@ OnToGraPh 最初为 PALO Framework 和 PolicyWatcher 提供共享本体层，如
 - [Inspect Aurora 21 evidence](https://openontograph.org/demo/). Compare what the simulated CRM and PMS report with their observed decisions.
 - [Run the engine and local Studio](../../README.md#run-the-engine-and-studio). Start with the bundled model and inspect individual fields, rules and controls.
 
+[OnToGraPh 1.0.0 · Zion release guide](../releases/1.0.0/README.md) · [Run the new Python API examples](../releases/1.0.0/SDK.md)
+
 ## How the framework works
 
 | Principle | What it means in practice |
@@ -56,7 +58,7 @@ OnToGraPh runs independently with your own model and evidence. In the three-fram
 
 A live PolicyWatcher packet passed through a local OnToGraPh release into PALO’s Assessment Path. PALO reopened Measure and Prove for human review. A separate calibration laboratory exercised the same engine offline with its own model. [Run the integration and standalone pilots](https://github.com/sev7enITA/OntoGraph/tree/main/examples/hub_pilot)
 
-Version 0.1 is an offline reference implementation. Aurora 21 demonstrates release and verification with two simulated applications. Validation with real consumers and willingness to pay are goals for a customer pilot.
+The original 0.1 release documented the offline reference workflow. The Aurora 21 example follows two simulated applications. Testing an adopter’s live consumers remains a separate pilot activity.
 
 [Public project site](https://openontograph.org/) · [Repository quick start](../../README.md)
 
