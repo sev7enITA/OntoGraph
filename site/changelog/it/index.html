@@ -4,7 +4,7 @@
 <html lang="it">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>OnToGraPh 0.3.0 · Revisione semantica delle release</title><meta name="description" content="Prima dell’approvazione puoi vedere che cosa cambia nel significato del modello. Dopo il rilascio puoi verificare quali applicazioni hanno applicato la regola e se un ripristino ha avuto effetto.">
+  <title>OnToGraPh 1.0.0 · Zion</title><meta name="description" content="Il motore Python stabile per revisionare e versionare le modifiche all’ontologia, distribuire le definizioni approvate e verificare come le applicazioni le usano.">
   <link rel="canonical" href="https://openontograph.org/changelog/it/">
   <link rel="alternate" hreflang="en" href="https://openontograph.org/changelog/">
 <link rel="alternate" hreflang="it" href="https://openontograph.org/changelog/it/">
@@ -13,12 +13,50 @@
   <link rel="icon" href="/assets/icon.png">
   <link rel="stylesheet" href="/assets/site.css">
   <link rel="stylesheet" href="/visual-studio/tour.css">
-  <link rel="stylesheet" href="/changelog/release.css">
+  <link rel="stylesheet" href="/changelog/release.css?v=zion.1">
 </head>
 <body><main class="tour release-notes">
   <nav class="tour-nav"><a href="/"><img src="/assets/on-tograph-logo.png" alt="OnToGraPh"></a><div><a href="/changelog/" hreflang="en">English</a> · <a href="/zh/changelog/" hreflang="zh-Hans">简体中文</a></div></nav>
-  <header><h1>OnToGraPh 0.3.0 · Revisione semantica delle release</h1><p>Prima dell’approvazione puoi vedere che cosa cambia nel significato del modello. Dopo il rilascio puoi verificare quali applicazioni hanno applicato la regola e se un ripristino ha avuto effetto.</p>
-  <div class="tour-links"><a href="https://github.com/sev7enITA/OntoGraph/releases">Release e download su GitHub</a><a href="https://github.com/sev7enITA/OntoGraph/tree/release/v0.3.0">Sorgente della 0.3.0</a><a href="https://github.com/sev7enITA/OntoGraph/blob/main/docs/SEMANTIC-REVIEW.md">Leggi la guida di Studio</a></div></header>
+  <header id="zion">
+    <p class="release-date"><time datetime="2027-01-01">1 gennaio 2027</time></p>
+    <h1>OnToGraPh 1.0.0 · Zion</h1>
+    <p>Il motore Python stabile per revisionare e versionare le modifiche all’ontologia, distribuire le definizioni approvate e verificare come le applicazioni le usano.</p>
+    <div class="tour-links"><a href="https://github.com/sev7enITA/OntoGraph/releases/tag/v1.0.0">Release su GitHub</a>
+    <a href="https://github.com/sev7enITA/OntoGraph/releases/download/v1.0.0/ontograph-1.0.0-py3-none-any.whl">Scarica il wheel</a>
+    <a href="https://sourceforge.net/projects/openontograph/files/python-engine/v1.0.0/">Pacchetto firmato su SourceForge</a>
+    <a href="/release-verification/">Verifica le firme</a></div>
+    <p><a href="#prework">Prework della release · Race to the Top 10</a> · <a href="#zion-features">Cosa include Zion</a> · <a href="#upgrade">Installazione, aggiornamento e rollback</a> · <a href="#source-review-031">Release precedenti</a></p>
+  </header>
+  <section class="start" id="prework">
+    <h2>Prework della release · Race to the Top 10</h2>
+    <p>Il video racconta cinque giorni di ricerca sul text-to-SQL. Mostra i tentativi falliti con indicazioni generiche sulle JOIN e più metadati, e i risultati ottenuti nei test controllati con la granularità per singolo aggregato e la validazione in PostgreSQL.</p>
+    <iframe class="release-video" src="https://www.youtube-nocookie.com/embed/T1RkPU1Exzc" title="OnToGraPh: the race to the Top 10" width="1280" height="720" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+    <div class="tour-links"><a href="https://www.youtube.com/watch?v=T1RkPU1Exzc">Guarda su YouTube</a>
+    <a href="https://www.linkedin.com/posts/fdegni_airesearch-ailiteracy-ontograph-ugcPost-7543457609287233537-nn12/">Post originale su LinkedIn</a>
+    <a href="/academy/it/race-to-the-top-10/">Lezione Academy con sottotitoli e trascrizione</a></div>
+    <p>Il video riporta 85/410 nella fase 1 di BIRD-Interact secondo la valutazione degli autori. Il sesto posto su 26 era una loro stima alla data del video. Il risultato RC7 citato nel post proviene da un successivo test sintetico controllato. Questi risultati riguardano configurazioni di ricerca.</p>
+    <p><a href="/research/strategy-audit/">59 esperimenti</a> · <a href="/research/build-matrix/">Matrice delle build</a></p>
+  </section>
+  <section class="start" id="zion-features">
+    <h2>Cosa include Zion</h2>
+    <div class="release-features">
+      <section><h3>Revisiona le fonti per identificatore stabile</h3><p>Confronta un foglio XLSX o il JSON di una release con il registro attivo. Registra la proposta, conserva le correzioni e sottoponi la candidata ai revisori assegnati.</p></section>
+<section><h3>Ripeti la validazione prima di approvare</h3><p>I componenti RDF opzionali mostrano le conseguenze RDFS e OWL 2 RL e ripetono un controllo SHACL congelato. I cambi ai campi tipizzati che richiedono migrazione hanno una nota versionata. Il responsabile del database gestisce le modifiche fisiche allo schema.</p></section>
+<section><h3>Distribuisci definizioni approvate per applicazione</h3><p>I tool MCP in sola lettura <code>release_info</code>, <code>consumer_rules</code> e <code>sql_glossary</code> espongono il contesto della release. Un termine compare solo se tutta la mappatura rientra nelle colonne richieste, nelle autorizzazioni registrate per l’applicazione e nel perimetro del server.</p></section>
+<section><h3>Verifica il ripristino in ogni applicazione</h3><p>Ripristina l’esatto payload storico con una nuova attivazione. Verifica la consegna con nuove ricevute e il comportamento effettivo con osservazioni indipendenti.</p></section>
+    </div>
+    <h3>Perimetro del motore stabile</h3>
+    <p>Zion consolida il motore core qualificato. Il glossario può mostrare alias documentati. Interpretazione tipizzata di lingua o locale, disambiguazione automatica, chiarimenti conversazionali, prova SQL indipendente, autorizzazione a eseguire SQL, EQSI, SEG e strumenti per eseguire i benchmark restano fuori dalla distribuzione.</p>
+  </section>
+  <section class="start" id="upgrade">
+    <h2>Installazione, aggiornamento e rollback</h2>
+    <p>Il core usa Python 3.10+ e SQLite della libreria standard, senza dipendenze runtime esterne. RDF/SHACL e MCP sono extra opzionali. OPA è un’integrazione esterna opzionale.</p>
+    <p>Prima dell’aggiornamento, registra release attiva, ultimo evento della catena, autorizzazioni e versioni fissate dalle applicazioni. Esegui un backup SQLite coerente. Prova su una copia e confronta i digest del payload e delle consegne, gli eventi e i riscontri delle applicazioni. Nei registri precedenti senza autorizzazioni salvate per il glossario, il perimetro iniziale è vuoto. Per tornare al binario precedente usa il backup pre-aggiornamento e riconcilia separatamente gli eventi successivi.</p>
+    <pre><code>python3 -m venv ontograph-1.0
+ontograph-1.0/bin/python -m pip install --no-index --no-deps ./ontograph-1.0.0-py3-none-any.whl
+ontograph-1.0/bin/python -m ontograph demo</code></pre>
+    <p><a href="https://github.com/sev7enITA/OntoGraph/blob/v1.0.0/docs/releases/1.0.0/README.md">Guida completa a installazione, migrazione e rollback (inglese)</a> · <a href="https://github.com/sev7enITA/OntoGraph/actions/runs/53120810619/attempts/1">Provenienza e controlli di build</a> · <a href="https://github.com/sev7enITA/OntoGraph/actions/runs/53130906824">Verifica pubblica GitHub e SourceForge</a></p>
+  </section>
   <section class="start" id="source-review-031"><h2>Revisione delle fonti in Studio · 0.3.1</h2><p>Nei piloti Aurora 21 e Personal Library, lo Studio autenticato confronta XLSX o JSON con la versione attiva, conserva le bozze e le correzioni e mostra le evidenze cambiate. I revisori assegnati possono approvare una candidata o sollevare un’obiezione.</p>
     <ul>
       <li><a href="/source-review/#aurora-online">Aurora 21</a> · <a href="/source-review/images/online/aurora-viewer.webp">Lettore</a> · <a href="/source-review/images/online/aurora-editor.webp">Editor</a> · <a href="/source-review/images/online/aurora-reviewer.webp">Revisore assegnato</a></li>
@@ -26,10 +64,10 @@
     </ul>
     <p><a href="/source-review/">Accesso ai piloti e guida</a></p>
   </section>
-  <section class="start" id="release-signatures"><h2>Firme delle release</h2><p>La versione 0.3.1 è firmata con una nuova chiave OpenPGP. Le versioni 0.2.0 e 0.1.0 restano verificabili con le chiavi pubbliche originali.</p>
+  <section class="start" id="release-signatures"><h2>Firme delle release</h2><p>Zion usa una chiave OpenPGP dedicata. Seleziona la chiave della versione che hai scaricato.</p>
     <p><a href="/release-verification/" hreflang="en">Verifica delle release (inglese)</a> · <a href="/zh/release-verification/" hreflang="zh-Hans">简体中文</a></p>
   </section>
-  <section class="start"><h2>Che cosa cambia rispetto alla 0.2.0</h2><p>La 0.2.0 aiuta a decidere quali applicazioni controllare per prime. La 0.3.0 aiuta anche a capire cosa è cambiato, quali evidenze servono per approvare e quali effetti sono stati osservati.</p>
+  <section class="start" id="release-030"><h2>0.3.0 · Revisione semantica delle release</h2><p>La 0.2.0 aiuta a decidere quali applicazioni controllare per prime. La 0.3.0 aiuta anche a capire cosa è cambiato, quali evidenze servono per approvare e quali effetti sono stati osservati.</p>
   <div class="release-features"><section><h3>Confronta la bozza con la release attiva</h3><p>Vedi le affermazioni aggiunte o rimosse e le conseguenze inferite con RDFS o OWL 2 RL. Il report segnala le affermazioni rimosse che restano inferibili e indica applicazioni e test da riesaminare.</p></section>
 <section><h3>Verifica prima di approvare</h3><p>SHACL distingue nodi conformi, violazioni e nodi fuori dal perimetro del controllo. Il registro ripete il controllo vincolato al candidato durante approvazione e attivazione.</p></section>
 <section><h3>Individua i cambi strutturali dei campi</h3><p>Confronta etichette, mappature e fatti delle regole. Una release soggetta a SHACL richiede una nota di migrazione versionata per i cambi strutturali. Lo schema fisico dei database richiede evidenze separate.</p></section>

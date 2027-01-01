@@ -2,6 +2,12 @@
 
 > OnToGraPh is an independent open-source framework for semantic governance. It began as the shared ontology layer for PALO Framework and PolicyWatcher. The original software is MIT-licensed. It connects dictionaries, taxonomies, controls and application observations to a frozen release. It runs locally with Python and SQLite.
 
+## Engine 1.0.0 · Zion
+
+- [Release notes and research prework](https://openontograph.org/changelog/) · [Italiano](https://openontograph.org/changelog/it/) · [简体中文](https://openontograph.org/zh/changelog/).
+- [Signed GitHub release](https://github.com/sev7enITA/OntoGraph/releases/tag/v1.0.0) · [Verification guide](https://openontograph.org/release-verification/) · [Install, migrate and roll back](https://github.com/sev7enITA/OntoGraph/wiki/Zion-1.0.0).
+- [Race to the Top 10](https://openontograph.org/changelog/#prework). The research film covers text-to-SQL experiments from before the stable core release.
+
 ## Project and evidence
 
 - [Research and evidence](https://openontograph.org/research/) · [简体中文](https://openontograph.org/zh/research/). Published preprint, text-to-SQL methods and local results, and reproducible application governance studies.

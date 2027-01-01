@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>验证 OnToGraPh 发布版本</title>
-  <meta name="description" content="OnToGraPh 自 0.3.1 起使用新的 OpenPGP 签名密钥。0.2.0 和 0.1.0 各自保留原始签名和公钥。请按下载的版本选择对应的指纹。">
+  <meta name="description" content="OnToGraPh 1.0.0 Zion 使用专用 OpenPGP 发布密钥。早期版本使用各自列出的公钥。请按下载的版本核对完整指纹。">
   <link rel="canonical" href="https://openontograph.org/zh/release-verification/">
   <link rel="alternate" hreflang="en" href="https://openontograph.org/release-verification/">
   <link rel="alternate" hreflang="zh-Hans" href="https://openontograph.org/zh/release-verification/">
@@ -20,10 +20,11 @@
     <div><a href="/zh/changelog/">产品更新日志</a> · <a href="/release-verification/" hreflang="en">English</a></div>
   </nav>
 <header><h1>验证 OnToGraPh 发布版本</h1>
-<p>OnToGraPh 自 0.3.1 起使用新的 OpenPGP 签名密钥。0.2.0 和 0.1.0 各自保留原始签名和公钥。请按下载的版本选择对应的指纹。</p>
+<p>OnToGraPh 1.0.0 Zion 使用专用 OpenPGP 发布密钥。早期版本使用各自列出的公钥。请按下载的版本核对完整指纹。</p>
 </header>
 <section class="start"><h2>各版本的公钥和下载链接</h2>
 <dl class="release-key-list">
+<dt><strong>1.0.0 · Zion</strong></dt><dd>公钥 <a href="https://github.com/sev7enITA/OntoGraph/releases/download/v1.0.0/ontograph-release-signing-v1.0.0.asc">ontograph-release-signing-v1.0.0.asc</a> · <a href="https://github.com/sev7enITA/OntoGraph/releases/tag/v1.0.0">GitHub</a> · <a href="https://sourceforge.net/projects/openontograph/files/python-engine/v1.0.0/">SourceForge</a><br><code>264F38A456C40270B6B5A0E3EA2A96D1B90E501F</code></dd>
 <dt><strong>0.3.1</strong></dt><dd>公钥 <a href="https://github.com/sev7enITA/OntoGraph/raw/refs/tags/v0.3.1/docs/keys/ontograph-release-signing-v0.3.1.asc">ontograph-release-signing-v0.3.1.asc</a> · <a href="https://github.com/sev7enITA/OntoGraph/releases/tag/v0.3.1">GitHub</a> · <a href="https://sourceforge.net/projects/openontograph/files/python-engine/v0.3.1/">SourceForge</a><br>OpenPGP 指纹 <code>5F71FFE4554DBFDD7CFA2409012D01354B146A20</code></dd>
 <dt><strong>0.2.0</strong></dt><dd>公钥 <a href="https://github.com/sev7enITA/OntoGraph/raw/refs/tags/v0.3.1/docs/keys/ontograph-release-signing-v0.2.0.asc">ontograph-release-signing-v0.2.0.asc</a> · <a href="https://github.com/sev7enITA/OntoGraph/releases/tag/v0.2.0">GitHub</a> · <a href="https://sourceforge.net/projects/openontograph/files/python-engine/v0.2.0/">SourceForge</a><br>OpenPGP 指纹 <code>142CF69763FA1CFD88BEA0690DA25B010521BC53</code></dd>
 <dt><strong>0.1.0</strong></dt><dd>公钥 <a href="https://github.com/sev7enITA/OntoGraph/raw/refs/tags/v0.3.1/docs/keys/ontograph-release-signing.asc">ontograph-release-signing.asc</a> · <a href="https://github.com/sev7enITA/OntoGraph/releases/tag/v0.1.0">GitHub</a> · <a href="https://sourceforge.net/projects/openontograph/files/python-engine/v0.1.0/">SourceForge</a><br>OpenPGP 指纹 <code>3850837B8584990755E62763F99F4EF6B52CFB72</code></dd>
@@ -31,8 +32,8 @@
 </section>
 <section class="start"><h2>1. 核对并导入公钥</h2>
 <p>从上方列表下载对应版本的公钥，并与下载的文件放在同一目录下。在装有 GnuPG 的终端中运行以下命令。验证旧版本时，请按对应条目修改 <code>version</code> 和 <code>key_file</code>，并使用新的临时密钥环。</p>
-<pre><code>version=0.3.1
-key_file=ontograph-release-signing-v0.3.1.asc
+<pre><code>version=1.0.0
+key_file=ontograph-release-signing-v1.0.0.asc
 verify_home=$(mktemp -d /tmp/ontograph-verify.XXXXXX)
 gpg --no-options --homedir &quot;$verify_home&quot; --batch --with-fingerprint \
   --import-options show-only --dry-run --import &quot;$key_file&quot;</code></pre>
@@ -62,7 +63,7 @@ shasum -a 256 -c SHA256SUMS</code></pre>
 <pre><code>git clone --depth 1 --branch &quot;v$version&quot; https://github.com/sev7enITA/OntoGraph.git &quot;ontograph-tag-$version&quot; &amp;&amp;
 GNUPGHOME=&quot;$verify_home&quot; git -C &quot;ontograph-tag-$version&quot; \
   -c gpg.format=openpgp -c gpg.program=gpg verify-tag &quot;v$version&quot;</code></pre>
-<p><a href="https://github.com/sev7enITA/OntoGraph/blob/v0.3.1/docs/RELEASE-VERIFICATION.md">官方仓库验证指南（英文）</a></p>
+<p><a href="https://github.com/sev7enITA/OntoGraph/blob/v1.0.0/docs/RELEASE-VERIFICATION.md">官方仓库验证指南（英文）</a></p>
 <p><a href="https://github.com/sev7enITA/OntoGraph/wiki/Release-Verification-zh-Hans">GitHub Wiki</a></p>
 </section>
 </main></body></html>

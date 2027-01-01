@@ -4,7 +4,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>OnToGraPh 0.3.0 · Semantic release review</title><meta name="description" content="See what a draft changes before you approve it. After release, check which applications applied the approved rule and whether a restoration actually took effect.">
+  <title>OnToGraPh 1.0.0 · Zion</title><meta name="description" content="The stable Python engine for reviewing and versioning ontology changes, delivering approved definitions, and checking how applications use them.">
   <link rel="canonical" href="https://openontograph.org/changelog/">
   <link rel="alternate" hreflang="en" href="https://openontograph.org/changelog/">
 <link rel="alternate" hreflang="it" href="https://openontograph.org/changelog/it/">
@@ -13,12 +13,50 @@
   <link rel="icon" href="/assets/icon.png">
   <link rel="stylesheet" href="/assets/site.css">
   <link rel="stylesheet" href="/visual-studio/tour.css">
-  <link rel="stylesheet" href="/changelog/release.css">
+  <link rel="stylesheet" href="/changelog/release.css?v=zion.1">
 </head>
 <body><main class="tour release-notes">
   <nav class="tour-nav"><a href="/"><img src="/assets/on-tograph-logo.png" alt="OnToGraPh"></a><div><a href="/changelog/it/" hreflang="it">Italiano</a> · <a href="/zh/changelog/" hreflang="zh-Hans">简体中文</a></div></nav>
-  <header><h1>OnToGraPh 0.3.0 · Semantic release review</h1><p>See what a draft changes before you approve it. After release, check which applications applied the approved rule and whether a restoration actually took effect.</p>
-  <div class="tour-links"><a href="https://github.com/sev7enITA/OntoGraph/releases">Releases and downloads on GitHub</a><a href="https://github.com/sev7enITA/OntoGraph/tree/release/v0.3.0">Source code for 0.3.0</a><a href="https://github.com/sev7enITA/OntoGraph/blob/main/docs/SEMANTIC-REVIEW.md">Read the Studio guide</a></div></header>
+  <header id="zion">
+    <p class="release-date"><time datetime="2027-01-01">1 January 2027</time></p>
+    <h1>OnToGraPh 1.0.0 · Zion</h1>
+    <p>The stable Python engine for reviewing and versioning ontology changes, delivering approved definitions, and checking how applications use them.</p>
+    <div class="tour-links"><a href="https://github.com/sev7enITA/OntoGraph/releases/tag/v1.0.0">GitHub release</a>
+    <a href="https://github.com/sev7enITA/OntoGraph/releases/download/v1.0.0/ontograph-1.0.0-py3-none-any.whl">Download wheel</a>
+    <a href="https://sourceforge.net/projects/openontograph/files/python-engine/v1.0.0/">Signed kit on SourceForge</a>
+    <a href="/release-verification/">Verify signatures</a></div>
+    <p><a href="#prework">Release prework · Race to the Top 10</a> · <a href="#zion-features">What Zion ships</a> · <a href="#upgrade">Install, upgrade and roll back</a> · <a href="#source-review-031">Earlier versions</a></p>
+  </header>
+  <section class="start" id="prework">
+    <h2>Release prework · Race to the Top 10</h2>
+    <p>The research film follows a five-day text-to-SQL sprint. It shows failed attempts with generic JOIN guidance and extra metadata alongside controlled gains from per-aggregate row grain and PostgreSQL validation.</p>
+    <iframe class="release-video" src="https://www.youtube-nocookie.com/embed/T1RkPU1Exzc" title="OnToGraPh: the race to the Top 10" width="1280" height="720" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+    <div class="tour-links"><a href="https://www.youtube.com/watch?v=T1RkPU1Exzc">Watch on YouTube</a>
+    <a href="https://www.linkedin.com/posts/fdegni_airesearch-ailiteracy-ontograph-ugcPost-7543457609287233537-nn12/">Original LinkedIn post</a>
+    <a href="/academy/race-to-the-top-10/">Academy lesson with captions and transcript</a></div>
+    <p>The film reports an author-evaluated BIRD-Interact result of 85/410 in Phase 1. Sixth of 26 was the authors’ projection at the time. The later RC7 result described in the post came from a controlled synthetic check. These records describe research configurations.</p>
+    <p><a href="/research/strategy-audit/">59 experiments</a> · <a href="/research/build-matrix/">Benchmark build matrix</a></p>
+  </section>
+  <section class="start" id="zion-features">
+    <h2>What Zion ships</h2>
+    <div class="release-features">
+      <section><h3>Review sources by stable identifier</h3><p>Compare a workbook (XLSX) or release JSON with the active registry. Stage a source proposal, preserve amendments, and route the candidate to assigned reviewers.</p></section>
+<section><h3>Replay validation before approval</h3><p>The optional RDF tools show RDFS and OWL 2 RL consequences and replay a frozen SHACL report. Typed field changes that require migration carry a versioned note. Database owners apply physical schema changes through their migration process.</p></section>
+<section><h3>Deliver approved definitions by application</h3><p>The read-only MCP tools <code>release_info</code>, <code>consumer_rules</code> and <code>sql_glossary</code> expose release context. A term appears only if its full mapping fits the requested columns, the registered consumer grant and the server operator’s scope.</p></section>
+<section><h3>Verify restoration in each consumer</h3><p>Restore the exact historical payload as a new activation. Verify delivery through fresh receipts and actual behavior through independent observations.</p></section>
+    </div>
+    <h3>Core scope</h3>
+    <p>Zion carries forward the qualified core engine. Glossary hints can surface documented aliases. Typed language or locale interpretation, automatic disambiguation, conversational clarification, independent SQL proof, SQL execution authorization, EQSI, SEG and benchmark execution tooling are outside the distribution.</p>
+  </section>
+  <section class="start" id="upgrade">
+    <h2>Install, upgrade and roll back</h2>
+    <p>The core runs on Python 3.10+ and standard-library SQLite without third-party runtime dependencies. RDF/SHACL and MCP are optional extras. OPA is an optional external integration.</p>
+    <p>Before upgrading, record the active release, event-chain tip, grants and consumer pins, and take a consistent SQLite backup. Rehearse on a copy and compare the payload and delivery digests, event history and readback. Legacy registries with no saved glossary grant start with empty glossary scope. To return to an earlier binary, use the pre-upgrade backup and reconcile later events separately.</p>
+    <pre><code>python3 -m venv ontograph-1.0
+ontograph-1.0/bin/python -m pip install --no-index --no-deps ./ontograph-1.0.0-py3-none-any.whl
+ontograph-1.0/bin/python -m ontograph demo</code></pre>
+    <p><a href="https://github.com/sev7enITA/OntoGraph/blob/v1.0.0/docs/releases/1.0.0/README.md">Full install, migration and rollback guide</a> · <a href="https://github.com/sev7enITA/OntoGraph/actions/runs/53120810619/attempts/1">Build provenance and packaging checks</a> · <a href="https://github.com/sev7enITA/OntoGraph/actions/runs/53130906824">Public GitHub and SourceForge verification</a></p>
+  </section>
   <section class="start" id="source-review-031"><h2>Studio source review · 0.3.1</h2><p>Source review is available in authenticated Studio for Aurora 21 and Personal Library. Compare XLSX or JSON with the active release, stage and amend proposals, and see evidence changes at a glance. Assigned reviewers can approve or object to candidates.</p>
     <ul>
       <li><a href="/source-review/#aurora-online">Aurora 21</a> · <a href="/source-review/images/online/aurora-viewer.webp">Viewer</a> · <a href="/source-review/images/online/aurora-editor.webp">Editor</a> · <a href="/source-review/images/online/aurora-reviewer.webp">Assigned reviewer</a></li>
@@ -26,10 +64,10 @@
     </ul>
     <p><a href="/source-review/">Pilot access and walkthrough</a></p>
   </section>
-  <section class="start" id="release-signatures"><h2>Release signatures</h2><p>Version 0.3.1 uses a new OpenPGP signing key. Versions 0.2.0 and 0.1.0 remain verifiable with their original public keys.</p>
+  <section class="start" id="release-signatures"><h2>Release signatures</h2><p>Zion uses a dedicated OpenPGP signing key. Select the key for the package version you downloaded.</p>
     <p><a href="/release-verification/">Verify an OnToGraPh release</a></p>
   </section>
-  <section class="start"><h2>What changed since 0.2.0</h2><p>Version 0.2.0 helps teams decide which application checks to run first. Version 0.3.0 helps them see what changed, review a candidate with the right evidence, and check its effect in each application.</p>
+  <section class="start" id="release-030"><h2>0.3.0 · Semantic release review</h2><p>Version 0.2.0 helps teams decide which application checks to run first. Version 0.3.0 helps them see what changed, review a candidate with the right evidence, and check its effect in each application.</p>
   <div class="release-features"><section><h3>Compare the draft with the active release</h3><p>See statements added or removed, and consequences under RDFS or OWL 2 RL. The report flags removed assertions that still follow from other facts and identifies applications and probes to review.</p></section>
 <section><h3>Review a rule before approval</h3><p>SHACL results show which nodes conform, violate a constraint or were outside the check. The registry repeats the exact required check at approval and activation.</p></section>
 <section><h3>Flag changes to native fields</h3><p>Inspect changed labels, mappings and rule facts. Structural changes in a SHACL-governed release require a versioned migration note. Physical database changes require separate evidence.</p></section>
