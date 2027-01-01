@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2027 OnToGraPh contributors
+# SPDX-FileCopyrightText: 2026 OnToGraPh contributors
 # SPDX-License-Identifier: MIT
 <IfModule mod_headers.c>
   <Files "index.html">
