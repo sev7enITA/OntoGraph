@@ -9,7 +9,7 @@ ontograph-1.0/bin/python -I contract-demo.py
 ontograph-1.0/bin/python -I ranking-demo.py
 ```
 
-[Contract script](examples/contract-demo.py) · [Expected contract JSON](examples/contract-demo.expected.json) · [Ranking script](examples/ranking-demo.py) · [Expected ranking JSON](examples/ranking-demo.expected.json)
+[Contract script](../../../site/changelog/demos/contract-demo.py) · [Expected contract JSON](../../../site/changelog/demos/contract-demo.expected.json) · [Ranking script](../../../site/changelog/demos/ranking-demo.py) · [Expected ranking JSON](../../../site/changelog/demos/ranking-demo.expected.json)
 
 ## Assess an explicit semantic contract
 

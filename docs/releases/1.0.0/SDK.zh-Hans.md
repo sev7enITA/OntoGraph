@@ -9,7 +9,7 @@ ontograph-1.0/bin/python -I contract-demo.py
 ontograph-1.0/bin/python -I ranking-demo.py
 ```
 
-[契约脚本](examples/contract-demo.py) · [预期契约 JSON](examples/contract-demo.expected.json) · [排序脚本](examples/ranking-demo.py) · [预期排序 JSON](examples/ranking-demo.expected.json)
+[契约脚本](../../../site/changelog/demos/contract-demo.py) · [预期契约 JSON](../../../site/changelog/demos/contract-demo.expected.json) · [排序脚本](../../../site/changelog/demos/ranking-demo.py) · [预期排序 JSON](../../../site/changelog/demos/ranking-demo.expected.json)
 
 ## 评估显式语义契约
 
