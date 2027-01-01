@@ -206,6 +206,8 @@ Open the exported `aurora.html` to inspect the observations. The verification wo
 
 Run the same model on 30 synthetic warehouse questions with schema alone, the current OnToGraPh glossary or a historical release. The evaluator compares results across three read-only SQLite snapshots and records gains and regressions per question. [SQLite glossary pilot](examples/sql_benchmark/README.md) · [简体中文](examples/sql_benchmark/README.zh-Hans.md)
 
+The historical BIRD-Interact evaluations below were run by the authors and are reported as **Result-Only (Unverified)**. They carry no official leaderboard placement. [BIRD-Interact discussion](https://github.com/bird-bench/BIRD-Interact/issues/21)
+
 In the BIRD-Interact Full Query rerun, the OnToGraPh adapter with DeepSeek V4 Pro and a Haiku 4.5 user simulator solved 85 of 410 Phase 1 tasks, compared with 82 of 410 in the earlier evaluation. The frozen source, per-task outcomes, comparison snapshot and manuscript are available for independent evaluation. [Reviewer guide](docs/BIRD-VALIDATION.md) · [Research results](https://openontograph.org/research/#deepseek-recovery)
 
 DataAgentBench published four official OnToGraPh results. In the 23 December 2026 snapshot of 75 entries, Qwen4-35B-A3B ranked **70th at 27.12%** macro Pass@1 with the catalog and **71st at 24.39%** without it. Qwen2.5 7B ranked **74th at 3.33%** without the catalog and **75th at 0.56%** with it. The [benchmark report](https://openontograph.org/research/dataagentbench/) links all 1,080 traces and the [offline verifier](examples/sql_benchmark/README-leaderboards.md#dataagentbench).

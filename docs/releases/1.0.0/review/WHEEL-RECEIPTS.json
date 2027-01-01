@@ -1,0 +1,81 @@
+{
+  "wheel": "ontograph-1.0.0-py3-none-any.whl",
+  "wheel_sha256": "8ded42de2eed084c0f3f4f149f5f40d2c7c819ecd82e0e0523aa54b3a1550e19",
+  "signed_source_commit": "eb0359f9c45160d4eb149db83666785fd59a77b0",
+  "signed_tag_object": "8c632f3323b718baa794d9e604f69ce45e41fd72",
+  "python": "3.11.15",
+  "installation": "isolated venv, pip install --no-index --no-deps, Python -I outside the checkout",
+  "tests": {
+    "contract": 48,
+    "prediction": 8,
+    "lexical_grounding": 5,
+    "failed": 0,
+    "skipped": 0
+  },
+  "examples": {
+    "contract": {
+      "stdout_sha256": "6afba73770fd7a6f2200471603269e6204ba3400bc208fdd0b708b043ff8f7c3",
+      "matches_expected_bytes": true,
+      "output": {
+        "classification": "synthetic teaching example with explicit, supplied witnesses; not a benchmark",
+        "base_eur": {
+          "invoiced": 150.0,
+          "collected": 150.0
+        },
+        "discriminator_eur": {
+          "invoiced": 150.0,
+          "collected_after_R2_moves_to_february": 120.0
+        },
+        "invoice_witness": {
+          "population": "contradicted",
+          "grain": "contradicted",
+          "coverage": "verified"
+        },
+        "cash_witness": {
+          "population": "verified",
+          "grain": "verified",
+          "coverage": "verified"
+        },
+        "missing_witness": {
+          "population": "unknown",
+          "grain": "unknown",
+          "coverage": "unknown"
+        },
+        "selection": {
+          "selected": "cash",
+          "reason": "alternative_verified",
+          "assessments": {
+            "cash": {
+              "population": "verified",
+              "grain": "verified",
+              "coverage": "verified"
+            },
+            "invoice": {
+              "population": "contradicted",
+              "grain": "contradicted",
+              "coverage": "verified"
+            }
+          }
+        },
+        "caveat": "The caller supplies evidence; selection does not authorize SQL execution. The engine does not establish evidence authenticity or SQL equivalence."
+      }
+    },
+    "ranking": {
+      "stdout_sha256": "3c24d10c0b49937ba446d66f12fc13a650b8b05282d97b95a972aa0f998bf3aa",
+      "matches_expected_bytes": true,
+      "output": {
+        "classification": "synthetic teaching example, caller-supplied evidence",
+        "before": [
+          "invoice",
+          "cash"
+        ],
+        "after": [
+          "cash",
+          "invoice"
+        ],
+        "approved": null,
+        "note": "Ranking is advisory. No query was executed or authorized."
+      }
+    }
+  }
+}
