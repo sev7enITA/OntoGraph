@@ -3,9 +3,13 @@
 """Optional local RDF interoperability and release review."""
 
 import json
+from collections.abc import MutableMapping
+from contextlib import contextmanager
+from contextvars import ContextVar
 from copy import deepcopy
 from importlib.metadata import version
 from itertools import islice
+from threading import Lock
 
 from .exchange import verify_release
 from .model import (
@@ -18,6 +22,49 @@ MAX_RDF_BYTES = 256_000
 MAX_TRIPLES = 5_000
 MAX_ROWS = 200
 LOCAL_BASE = "https://openontograph.org/local-rdf/"
+
+_SKIP_SHACL_MESSAGE_CACHE = ContextVar("skip_shacl_message_cache", default=False)
+_SHACL_MESSAGE_CACHE_LOCK = Lock()
+
+
+class _SHACLMessageCache(MutableMapping):
+    def __init__(self, original):
+        self._original = original
+
+    def __getitem__(self, key):
+        if _SKIP_SHACL_MESSAGE_CACHE.get():
+            raise KeyError(key)
+        return self._original[key]
+
+    def __setitem__(self, key, value):
+        if not _SKIP_SHACL_MESSAGE_CACHE.get():
+            self._original[key] = value
+
+    def __delitem__(self, key):
+        if _SKIP_SHACL_MESSAGE_CACHE.get():
+            raise KeyError(key)
+        del self._original[key]
+
+    def __iter__(self):
+        return iter(()) if _SKIP_SHACL_MESSAGE_CACHE.get() else iter(self._original)
+
+    def __len__(self):
+        return 0 if _SKIP_SHACL_MESSAGE_CACHE.get() else len(self._original)
+
+
+@contextmanager
+def _uncached_shacl_messages(formatter):
+    # pySHACL caches by graph object ID, which can be reused after a graph dies.
+    # Install one adapter so concurrent validations never replace one another's cache.
+    with _SHACL_MESSAGE_CACHE_LOCK:
+        cache = getattr(formatter, "dict_cache", None)
+        if isinstance(cache, MutableMapping) and not isinstance(cache, _SHACLMessageCache):
+            formatter.dict_cache = _SHACLMessageCache(cache)
+    token = _SKIP_SHACL_MESSAGE_CACHE.set(True)
+    try:
+        yield
+    finally:
+        _SKIP_SHACL_MESSAGE_CACHE.reset(token)
 
 
 def rdf_library():
@@ -201,6 +248,7 @@ def shacl_result(graph, shapes, document=None):
     try:
         from pyshacl import validate as check
         from pyshacl.errors import ShapeLoadError, ReportableRuntimeError, ValidationFailure
+        from pyshacl.rdfutil.stringify import stringify_blank_node
         from pyshacl.shapes_graph import ShapesGraph
     except ImportError as error:
         raise Rejected("Install the optional RDF tools with pip install '.[rdf]'") from error
@@ -223,11 +271,12 @@ def shacl_result(graph, shapes, document=None):
     canonical_shapes = rdf.Graph()
     canonical_shapes += to_canonical_graph(shape_graph)
     try:
-        targets = {focus for shape in ShapesGraph(canonical_shapes).shapes if not shape.deactivated
-                   for focus in shape.focus_nodes(data)}
-        conforms, results, _ = check(data, shacl_graph=canonical_shapes, inference="none",
-                                     advanced=False, js=False, do_owl_imports=False,
-                                     max_validation_depth=12)
+        with _uncached_shacl_messages(stringify_blank_node):
+            targets = {focus for shape in ShapesGraph(canonical_shapes).shapes if not shape.deactivated
+                       for focus in shape.focus_nodes(data)}
+            conforms, results, _ = check(data, shacl_graph=canonical_shapes, inference="none",
+                                         advanced=False, js=False, do_owl_imports=False,
+                                         max_validation_depth=12)
     except (ShapeLoadError, ReportableRuntimeError, RuntimeError) as error:
         raise Rejected("SHACL check could not complete: " + str(error)[:280]) from error
     require(not isinstance(results, ValidationFailure), "SHACL check could not complete")
