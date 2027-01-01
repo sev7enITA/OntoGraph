@@ -220,7 +220,7 @@ jobs:
           done
 
   verify-release-tag:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, 'rc')
     needs: [offline-install, reproduce-package]
     runs-on: ubuntu-24.04
     permissions:

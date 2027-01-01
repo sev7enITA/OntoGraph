@@ -1,5 +1,14 @@
 # OnToGraPh changelog
 
+## 1.0.0 · Core semantic governance
+
+- Review versioned ontology changes and stage XLSX or JSON sources for approval by assigned reviewers.
+- Bind SHACL validation, delivery digests and consumer observations to the relevant release and activation.
+- Provide application-scoped rules and a column-scoped glossary through optional read-only MCP.
+- Restore an exact historical payload with a new activation and verify consumer behaviour with fresh readback.
+
+[Core release notes and migration guide](docs/releases/1.0.0/README.md) · [简体中文](docs/releases/1.0.0/README.zh-Hans.md)
+
 ## 0.3.1 · Source review
 
 - Compare an observed OnToGraPh workbook or release JSON with the active registry release.

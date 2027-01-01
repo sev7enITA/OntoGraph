@@ -25,6 +25,7 @@ SIGNING_KEYS = {
     "v0.1.0": ("ontograph-release-signing.asc", "3850837B8584990755E62763F99F4EF6B52CFB72"),
     "v0.2.0": ("ontograph-release-signing-v0.2.0.asc", "142CF69763FA1CFD88BEA0690DA25B010521BC53"),
     "v0.3.1": ("ontograph-release-signing-v0.3.1.asc", "5F71FFE4554DBFDD7CFA2409012D01354B146A20"),
+    "v1.0.0": ("ontograph-release-signing-v0.3.1.asc", "5F71FFE4554DBFDD7CFA2409012D01354B146A20"),
 }
 MANIFEST = "SHA256SUMS"
 

@@ -27,6 +27,7 @@ Get the public key for the package version from the canonical repository. Each l
 | 0.1.0 | [Original release key](keys/ontograph-release-signing.asc) | `3850837B8584990755E62763F99F4EF6B52CFB72` |
 | 0.2.0 | [Release key for 0.2.0](keys/ontograph-release-signing-v0.2.0.asc) | `142CF69763FA1CFD88BEA0690DA25B010521BC53` |
 | 0.3.1 | [Release key for 0.3.1](keys/ontograph-release-signing-v0.3.1.asc) | `5F71FFE4554DBFDD7CFA2409012D01354B146A20` |
+| 1.0.0 | [Release key introduced in 0.3.1](keys/ontograph-release-signing-v0.3.1.asc) | `5F71FFE4554DBFDD7CFA2409012D01354B146A20` |
 
 The commands use 0.3.1 filenames. For another listed release, set its version and choose the corresponding public key from the table. Check the full fingerprint in an isolated verification directory before importing the key.
 
