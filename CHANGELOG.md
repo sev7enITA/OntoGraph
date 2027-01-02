@@ -1,13 +1,12 @@
 # OnToGraPh changelog
 
-## 1.0.0 · Core semantic governance
+## 1.0.0 · Zion
 
-- Review versioned ontology changes and stage XLSX or JSON sources for approval by assigned reviewers.
-- Bind SHACL validation, delivery digests and consumer observations to the relevant release and activation.
-- Provide application-scoped rules and a column-scoped glossary through optional read-only MCP.
-- Restore an exact historical payload with a new activation and verify consumer behaviour with fresh readback.
+- Added to the stable package: typed contract assessment for bound witnesses, guarded candidate selection, and scoped SQLite advisory ranking with separate explicit approval and revocation.
+- Added companion lexical evidence references for an already authorized glossary, and corrected the optional SHACL replay path to avoid stale blank-node message text.
+- The stable core also carries forward source review by stable ID, role-bound review and publication, optional RDF/SHACL and MCP, scoped delivery, independent observations and exact historical payload restoration.
 
-[Core release notes and migration guide](docs/releases/1.0.0/README.md) · [简体中文](docs/releases/1.0.0/README.zh-Hans.md)
+[Signed distribution](https://github.com/sev7enITA/OntoGraph/releases/tag/v1.0.0) · [Capabilities, migration and rollback](docs/releases/1.0.0/README.md) · [简体中文](docs/releases/1.0.0/README.zh-Hans.md) · [Python examples and scope](docs/releases/1.0.0/SDK.md)
 
 ## 0.3.1 · Source review
 
@@ -83,6 +82,10 @@ Published a bilingual product page and operating guide with five screenshots fro
 ## 2026-12-05 · Visual SQL governance and regression evidence
 
 Semantic Studio now previews the SQL adapter's release-scoped glossary, explains excluded concepts, and previews draft field-to-concept mappings by drag or keyboard. Its evidence browser links 24 development regressions to the published CSV. The benchmark scores and candidate identity refer to their original runs. [Walkthrough and screenshots](docs/wiki/STUDIO.md#inspect-the-sql-agents-glossary)
+
+### Historical BIRD-Interact evidence
+
+Historical OnToGraPh BIRD-Interact results in this changelog are author-run, **Result-Only (Unverified)**. Any rank comparison is a historical author estimate with no official leaderboard placement. [BIRD-Interact discussion](https://github.com/bird-bench/BIRD-Interact/issues/21)
 
 ## 2026-12-05 · Final methods audit with Inkling
 

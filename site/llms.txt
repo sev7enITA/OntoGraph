@@ -4,6 +4,8 @@
 
 ## Engine 1.0.0 · Zion
 
+- [Stable capability map](https://openontograph.org/changelog/#capabilities) and [runnable API examples](https://openontograph.org/changelog/#try-zion). Zion adds typed semantic contract assessment, guarded selection and scoped local advisory ranking. Source evidence, explicit approval and SQL execution authority are distinct.
+
 - [Release notes and research prework](https://openontograph.org/changelog/) · [Italiano](https://openontograph.org/changelog/it/) · [简体中文](https://openontograph.org/zh/changelog/).
 - [Signed GitHub release](https://github.com/sev7enITA/OntoGraph/releases/tag/v1.0.0) · [Verification guide](https://openontograph.org/release-verification/) · [Install, migrate and roll back](https://github.com/sev7enITA/OntoGraph/wiki/Zion-1.0.0).
 - [Race to the Top 10](https://openontograph.org/changelog/#prework). The research film covers text-to-SQL experiments from before the stable core release.

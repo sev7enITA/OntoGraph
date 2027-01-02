@@ -7,7 +7,7 @@ The release includes a wheel, a source archive, detached OpenPGP signatures for 
 Run the read-only verifier from the canonical repository checkout. It requires Python 3.10 or later, Git, GnuPG and curl.
 
 ```sh
-python3 -m tools.verify_release published v0.3.1
+python3 -m tools.verify_release published v1.0.0
 ```
 
 The verifier requires GitHub to mark the annotated tag itself as `Verified` and independently checks its OpenPGP signature against the pinned fingerprint. It downloads the two public kits, verifies the ZIP and package signatures and both SHA-256 checksums, and compares the ZIP and its detached signature byte for byte. It exits with an error if any check fails.
@@ -31,11 +31,11 @@ Get the public key for the package version from the canonical repository. Each l
 
 OnToGraPh 1.0.0: Zion uses a dedicated signing key. Keep the 0.3.1 public key for historical verification. This rotation does not revoke it.
 
-The commands use 0.3.1 filenames. For another listed release, set its version and choose the corresponding public key from the table. Check the full fingerprint in an isolated verification directory before importing the key.
+The commands below use the Zion 1.0.0 filenames. For another listed release, set its version and choose the corresponding public key from the table. Check the full fingerprint in an isolated verification directory before importing the key.
 
 ```sh
-version=0.3.1
-key_file=ontograph-release-signing-v0.3.1.asc
+version=1.0.0
+key_file=ontograph-release-signing-v1.0.0.asc
 verify_home=$(mktemp -d)
 chmod 700 "$verify_home"
 gpg --homedir "$verify_home" --batch --with-colons \

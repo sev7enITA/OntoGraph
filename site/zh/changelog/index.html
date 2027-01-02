@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="/assets/site.css">
   <link rel="stylesheet" href="/visual-studio/tour.css">
   <link rel="stylesheet" href="/changelog/release.css?v=zion.1">
+  <link rel="stylesheet" href="/assets/zion.css?v=1">
 </head>
 <body><main class="tour release-notes">
   <nav class="tour-nav"><a href="/zh/"><img src="/assets/on-tograph-logo.png" alt="OnToGraPh"></a><div><a href="/changelog/" hreflang="en">English</a> · <a href="/changelog/it/" hreflang="it">Italiano</a></div></nav>
@@ -25,8 +26,60 @@
     <a href="https://github.com/sev7enITA/OntoGraph/releases/download/v1.0.0/ontograph-1.0.0-py3-none-any.whl">下载 wheel</a>
     <a href="https://sourceforge.net/projects/openontograph/files/python-engine/v1.0.0/">SourceForge 签名软件包</a>
     <a href="/zh/release-verification/">验证签名</a></div>
-    <p><a href="#prework">发布前研究 · Race to the Top 10</a> · <a href="#zion-features">Zion 包含的功能</a> · <a href="#upgrade">安装、升级和回滚</a> · <a href="#source-review-031">历史版本</a></p>
+    <p><a href="#prework">发布前研究 · Race to the Top 10</a> · <a href="#zion-features">Zion 包含的功能</a> · <a href="#capabilities">查看功能一览</a> · <a href="#try-zion">从已安装的 wheel 试用契约 API</a> · <a href="#upgrade">安装、升级和回滚</a> · <a href="#source-review-031">历史版本</a></p>
   </header>
+  <section class="start zion-feature" id="zion-features">
+    <h2>Zion 包含的功能</h2>
+    <p class="zion-value">稳定包新增 Python API</p>
+    <div class="zion-api-grid">
+      <section id="contract-evidence" class="zion-api-card">
+        <h3>核查候选答案的含义</h3>
+        <p>使用 <code>Contract</code>、<code>Witness</code> 和 <code>evaluate_contract</code> 比较总体、每个已声明输出的粒度和覆盖情况。提供的证据必须绑定到发布版本、快照和范围。每个维度可返回 <code>verified</code>、<code>contradicted</code> 或 <code>unknown</code>。缺失或未绑定的证据无法通过验证。</p>
+        <p>证据需要非空的来源标签。证据已绑定时，未声明的总体或粒度及可选覆盖均视为满足。所需的标量输出必须明确提供 <code>()</code>。 <code>choose_candidate</code> 保留没有冲突的主候选，并在证据不足时标记为 <code>primary_unverified</code>。主候选存在冲突时，只有提供的备选中恰有一项在所有维度通过验证才会选中该项。没有完全通过验证的备选或有多项通过时，返回 <code>None</code>，原因为 <code>no_verified_alternative</code> 或 <code>ambiguous_alternatives</code>。</p>
+        <p><a href="https://github.com/sev7enITA/OntoGraph/blob/v1.0.0/ontograph/semantic_contract.py">标签中的 Python 源码</a> · <a href="#contract-demo">从已安装的 wheel 试用契约 API</a></p>
+      </section>
+      <section id="candidate-ranking" class="zion-api-card">
+        <h3>根据本地证据排列候选</h3>
+        <p>使用 <code>PredictionStore</code> 与 <code>PredictionScope</code> 在 SQLite 中记录证据。独立视图仅对传入的符号化候选排序，接受数减去拒绝数，同分保留输入顺序。范围绑定解析器模式版本、命名空间和发行版、元数据与权限的 SHA-256 摘要。</p>
+        <p>只有已接受且来自获批定义或授权澄清的观测才符合显式批准条件。每个范围、插槽和签名最多有一个有效批准。撤销会从未来视图移除有效批准与相应证据，已撤销的证据无法再次批准，较早的视图保持独立。调用方负责核实来源并授权写入。</p>
+        <p><a href="https://github.com/sev7enITA/OntoGraph/blob/v1.0.0/ontograph/sql_prediction.py">标签中的 Python 源码</a> · <a href="#ranking-demo">运行排序示例</a></p>
+      </section>
+    </div>
+    <p>wheel 还包含一个工具，可根据提供的词汇表上下文与字段返回词法引用或候选。调用方负责核实输入授权。可选 SHACL 重放修正了复用过期空白节点消息的问题。</p>
+    <p><a href="https://github.com/sev7enITA/OntoGraph/blob/v1.0.0/ontograph/sql_grounding.py">词法工具源码</a> · <a href="https://github.com/sev7enITA/OntoGraph/blob/v1.0.0/tests/test_semantic_release.py">SHACL 回归测试</a></p>
+    <p><a href="https://github.com/sev7enITA/OntoGraph/blob/main/docs/releases/1.0.0/SDK.zh-Hans.md">Python SDK 与准确签名</a> · <a href="https://github.com/sev7enITA/OntoGraph/blob/main/docs/API.md">API.md</a></p>
+  </section>
+  <section class="start zion-feature" id="capabilities">
+    <h2>核心治理流程</h2>
+    <ol class="zion-workflow">
+      <li><h3><a href="/zh/visual-studio/">为含义建模</a></h3><p>使用稳定标识、嵌套属性和有范围的控制项建立词典、分类体系与类型化图。交换 XLSX 或 JSON，在本地工作台编辑草稿。</p></li>
+      <li><h3><a href="/zh/source-review/">追溯与审查</a></h3><p>将观测来源与当前版本对照，检查证据与可能受影响的应用，保留修订，将候选提交给指定审查员。异议和批准人数决定候选是否合格，发布者负责激活。</p></li>
+      <li><h3><a href="/zh/changelog/#release-030">验证与批准</a></h3><p>可选 RDF 工具显示 RDFS 或 OWL 2 RL 推理结果并重放冻结的 SHACL 报告。零目标无法满足强制检查。按规定为结构变更记录版本化迁移说明，物理变更由数据库负责人实施。OPA 与 CI 可提供辅助证据。</p></li>
+      <li><h3><a href="#contract-evidence">评估契约与候选证据</a></h3><p>使用两个新增 Python API 处理显式证据和已审查的本地信号。语义验证、候选排序和显式批准各自独立。</p></li>
+      <li><h3><a href="#upgrade">交付获批范围</a></h3><p>按应用交付包及摘要。可选只读 MCP 提供 <code>release_info</code>、<code>consumer_rules</code> 和 <code>sql_glossary</code>。每个映射字段必须符合请求列、应用登记授权和服务器上限。无已存授权时初始范围为空。</p></li>
+      <li><h3><a href="/demo/zh/">观测实际行为</a></h3><p>将回执与按阶段记录的独立探测配对。激活状态、时效及产物引用仅支持登记案例中的 <code>verified</code>、<code>mismatch</code> 或 <code>unproven</code>。外部证据保管与业务结果需另行证明。Zion 不保证冲突证据裁定与顺序无关。</p></li>
+      <li><h3><a href="#upgrade">撤回与恢复</a></h3><p>停止提供已撤回软件包并核对应用证据。已证实的停用记录为 <code>withdrawal_verified</code>，无法观测时状态仍未证实。恢复精确历史载荷时重新审查、激活并获取新证据。外部影响需另行处置。</p></li>
+      <li><h3><a href="/zh/release-verification/">验证与安装</a></h3><p>核心可在 Python 3.10+ 和 SQLite 下离线运行。验证签名的软件包与标签，查看 CI 证明并比对公开镜像。RDF 和 MCP 可选，OPA 为外部集成。</p></li>
+    </ol>
+    <h3>Python API 的范围</h3>
+    <p>工作台用于建模、草稿、来源审查及证据管理。此处 API 在 Python 中运行。Zion 不包含类型化语言或地区解释、自动消歧、对话澄清、独立 SQL 证明、SQL 执行授权、EQSI、SEG 或基准测试运行工具。列范围不授予行访问或查询执行权限。调用方核验来源并控制批准与执行。</p>
+  </section>
+  <section class="start zion-feature" id="try-zion">
+    <h2>使用签名 wheel 试用 Zion</h2>
+    <p>两个示例仅使用合成数据与调用方证据，分别演示语义契约检查和参考排序。</p>
+    <div class="zion-api-grid">
+      <section id="contract-demo"><h3>契约示例</h3><p>一月发票与收款总额均为 €150。将一笔 €30 收款移至二月，一月发票仍为 €150，收款为 €120。所提供证据表明两者的总体与粒度不同。</p>
+        <p><a href="/changelog/demos/contract-demo.py" download>契约示例 (.py)</a> · <a href="/changelog/demos/contract-demo.expected.json">预期 JSON</a></p></section>
+      <section id="ranking-demo"><h3>排序示例</h3><p>初始顺序为 invoice → cash。加入一条提供的信号后变为 cash → invoice。批准仍为 null。</p>
+        <p><a href="/changelog/demos/ranking-demo.py" download>排序示例 (.py)</a> · <a href="/changelog/demos/ranking-demo.expected.json">预期 JSON</a></p></section>
+    </div>
+    <p><a href="https://github.com/sev7enITA/OntoGraph/releases/download/v1.0.0/ontograph-1.0.0-py3-none-any.whl">ontograph-1.0.0-py3-none-any.whl</a> · <a href="/zh/release-verification/">验证 wheel</a></p>
+    <p>在已验证的 wheel 和两个脚本所在目录运行以下命令：</p>
+    <pre><code>python3 -m venv ontograph-1.0
+ontograph-1.0/bin/python -m pip install --no-index --no-deps ./ontograph-1.0.0-py3-none-any.whl
+ontograph-1.0/bin/python -I contract-demo.py
+ontograph-1.0/bin/python -I ranking-demo.py</code></pre>
+  </section>
   <section class="start" id="prework">
     <h2>发布前研究 · Race to the Top 10</h2>
     <p>这部影片记录了五天的文本转 SQL 研究。通用 JOIN 建议和额外元数据未能改善结果，而按聚合项指定粒度和使用 PostgreSQL 验证在受控测试中取得了进展。</p>
@@ -34,21 +87,11 @@
     <div class="tour-links"><a href="https://www.youtube.com/watch?v=T1RkPU1Exzc">在 YouTube 观看</a>
     <a href="https://www.linkedin.com/posts/fdegni_airesearch-ailiteracy-ontograph-ugcPost-7543457609287233537-nn12/">LinkedIn 原帖</a>
     <a href="/zh/academy/race-to-the-top-10/">学院课程、字幕和文字稿</a></div>
-    <p>影片报告了作者评估的 BIRD-Interact 第一阶段成绩 85/410。当时的第 6 名（共 26 个）是作者估算。帖子中提到的 RC7 成绩来自后续受控合成测试。这些记录对应各自的研究配置。</p>
+    <p>影片与研究候选版介绍 Zion 发布前评测的配置。教学示例使用 Zion，以提供的数据演示 API 行为。</p>
+    <p>影片报告了作者自行运行的 BIRD-Interact 第一阶段结果 85/410，标记为 <strong>Result-Only (Unverified)</strong>。当时的第 6 名（共 26 个）是作者估算，不是官方排行榜名次。帖子中后续 RC7 的结果来自受控合成测试。</p>
     <p><a href="/research/strategy-audit/">59 项实验</a> · <a href="/research/build-matrix/">基准构建矩阵</a></p>
   </section>
-  <section class="start" id="zion-features">
-    <h2>Zion 包含的功能</h2>
-    <div class="release-features">
-      <section><h3>按稳定标识审查来源</h3><p>将 XLSX 工作簿或发布 JSON 与注册中心的当前版本比较。暂存来源提案、保留修订记录，并提交给指定审查员。</p></section>
-<section><h3>审批前重放验证</h3><p>可选 RDF 工具显示 RDFS 和 OWL 2 RL 推理结果，并重放已冻结的 SHACL 报告。需要迁移的类型化字段变更须附带版本化说明。物理数据库架构由数据库负责人按迁移流程修改。</p></section>
-<section><h3>按应用交付获批定义</h3><p>只读 MCP 工具 <code>release_info</code>、<code>consumer_rules</code> 和 <code>sql_glossary</code> 提供发布上下文。术语的完整映射须同时满足请求的列、应用的注册授权和服务器操作方的范围。</p></section>
-<section><h3>逐个验证应用的恢复结果</h3><p>将准确的历史载荷作为一次新激活恢复。用新回执确认交付，以独立观测验证应用行为。</p></section>
-    </div>
-    <h3>核心引擎范围</h3>
-    <p>Zion 延续已通过资格验证的核心行为，术语表提示可呈现已记录的别名。类型化语言或区域解释、自动消歧、对话澄清、独立 SQL 证明、SQL 执行授权、EQSI、SEG 和基准测试运行工具均在发行范围之外。</p>
-  </section>
-  <section class="start" id="upgrade">
+    <section class="start" id="upgrade">
     <h2>安装、升级和回滚</h2>
     <p>核心引擎使用 Python 3.10+ 和标准库 SQLite，无第三方运行时依赖。RDF/SHACL 与 MCP 为可选扩展，OPA 为外部可选集成。</p>
     <p>升级前记录当前发布版本、事件链末端、授权和应用固定引用，制作一致的 SQLite 备份。先在副本上演练，对照载荷与交付摘要、事件历史及应用回读。旧注册库如未存储术语表授权，初始范围为空。若需恢复旧版程序，请使用升级前备份，并单独核对其后发生的事件。</p>
