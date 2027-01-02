@@ -12,39 +12,34 @@ Your glossary defines **Returned units** as the quantity received. That meaning 
 
 When you change a shared rule, the registry records what was approved and delivered. A separate probe shows what each application did. In the synthetic **Aurora 21** case, CRM and PMS report the same release digest. An observation shows the PMS still applies the previous rule. [Inspect the case](docs/wiki/AURORA-21.md) · [Open the evidence report](https://openontograph.org/demo/)
 
-| Your main job | Start with | Where OnToGraPh fits |
-| --- | --- | --- |
-| Author an OWL ontology | [Protégé](https://protege.stanford.edu/) | When application teams need controlled releases, retain the approved business meaning and its source alongside field mappings, authority and consumer evidence. |
-| Store and query RDF graphs | [Apache Jena](https://jena.apache.org/) | Use the graph tools for RDF and SPARQL. Use the registry for versioned approvals, scoped delivery and evidence of application behavior. |
-| Evaluate executable policies | [Open Policy Agent](https://www.openpolicyagent.org/docs) | Use OPA for policy decisions. OnToGraPh’s [optional OPA/CI example](examples/devops/README.md) connects policy artifacts and receipts to semantic release review and observations. |
-
-Choose OnToGraPh when you need to connect **what a rule means**, **who approved it**, **what a particular consumer received** and **what a test observed**. The registry runs locally, one workspace per registry. Observations cover registered cases at specific points in time. [Architecture and scope](docs/ARCHITECTURE.md) · [Detailed comparison](docs/wiki/MARKET-AND-STANDARDS.md)
-
 ## Release workflow
 
 ```mermaid
 flowchart TB
-    A["Model the definition and map fields"] --> B["Review source changes and validate the candidate"]
-    B --> C["Registry approval and activation"]
-    C --> D["Deliver authorized rules and glossary"]
-    D --> E["Record delivery receipt"]
-    C --> F["Independently test consumer behavior"]
-    F --> H["Record probe observation"]
-    E --> G["Review receipts and observations by consumer"]
-    H --> G
+    A["Review and approve"] --> B["Activate a pinned release"]
+    B --> C["Deliver authorized definitions"]
+    B --> D["Test consumer behavior"]
+    C --> E["Delivery receipt"]
+    D --> F["Independent observation"]
 ```
 
 Once a release is active, applications receive scoped definitions and record delivery receipts. Independent probes record their observed behavior on declared cases. Withdrawal and restoration need fresh evidence for their own phases. [Architecture and workflow](docs/ARCHITECTURE.md) · [Registry protocol](docs/PROTOCOL.md)
 
 ## What Zion 1.0.0 adds
 
-| Capability | What you can check | Evidence |
-| --- | --- | --- |
-| Semantic contracts | Compare supplied evidence for population, output grain and coverage against a release, snapshot and scope. Each evidence dimension is verified, contradicted or unknown. A contradicted primary can be replaced only if exactly one supplied alternative verifies. An uncontradicted primary can remain explicitly unverified. | [Contract example](docs/releases/1.0.0/SDK.md#assess-an-explicit-semantic-contract) |
-| Candidate ranking | Advisory ranking orders the candidates you supply using scoped evidence in local SQLite. Approval and revocation are explicit, separate operations. | [Ranking example](docs/releases/1.0.0/SDK.md#rank-supplied-candidates-with-local-evidence) |
-| Companion changes | Extract lexical evidence from an authorized glossary with the Python helper. Optional SHACL replay rebuilds its report without carrying stale blank-node message text into the next graph. | [Capability map and tagged code](docs/releases/1.0.0/README.md#new-in-the-stable-package) |
+- **Semantic contracts.** Check supplied evidence for population, output grain and coverage against a release, snapshot and scope. Each dimension can be verified, contradicted or unknown. An uncontradicted primary can remain explicitly unverified. After contradiction, selection requires exactly one verified alternative. [Run the contract example](docs/releases/1.0.0/SDK.md#assess-an-explicit-semantic-contract)
+- **Local candidate ranking.** SQLite evidence ranks the candidates you supply. Approval and revocation are separate explicit operations. [Run the ranking example](docs/releases/1.0.0/SDK.md#rank-supplied-candidates-with-local-evidence)
+- **Companion changes.** A Python helper extracts lexical evidence from an authorized glossary. Optional SHACL replay avoids reusing stale blank-node message text from a preceding graph. [Capability map and tagged code](docs/releases/1.0.0/README.md#new-in-the-stable-package)
 
 Contract assessment compares supplied attestations. The caller collects and validates the evidence, and the application governs SQL execution. Optional read-only MCP delivers a term only if all mapped columns fit the request, the registered consumer grant and the server’s ceiling. In direct Python projection, the caller provides the allowed columns. The base engine runs offline with Python 3.10+ and SQLite. RDF tooling is optional. [Wheel-based examples](docs/releases/1.0.0/SDK.md) · [Verification, upgrade and rollback](docs/releases/1.0.0/README.md#install-and-upgrade)
+
+## Where it fits
+
+- Use [Protégé](https://protege.stanford.edu/) to author an OWL ontology. Add OnToGraPh when application teams need to link approved definitions to physical fields and manage releases.
+- Use [Apache Jena](https://jena.apache.org/) to store and query RDF. Add OnToGraPh when you need approvals, per-consumer scope and evidence after delivery.
+- Use [Open Policy Agent](https://www.openpolicyagent.org/docs) to evaluate policies. The [OnToGraPh OPA/CI example](examples/devops/README.md) connects policy artifacts and receipts to semantic release review and observations.
+
+The reference registry is local to each workspace. Independent observations are scoped to declared test cases and points in time. [Architecture and scope](docs/ARCHITECTURE.md) · [Detailed comparison](docs/wiki/MARKET-AND-STANDARDS.md)
 
 ## Run the engine and Studio
 
