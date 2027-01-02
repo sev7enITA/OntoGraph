@@ -1,6 +1,6 @@
-# 十分钟启动 OntoGraph
+# 从源码运行 OnToGraPh
 
-[English](../QUICKSTART.md) · 简体中文
+[Zion 1.0.0 简介](README.zh-Hans.md) · [English](../QUICKSTART.md) · [Italiano](README.it.md)
 
 请先参阅[签名的 Zion 稳定版安装指南](releases/1.0.0/README.zh-Hans.md#安装与升级)。核验并安装 wheel 后，可在检出目录之外[运行语义契约和排序示例](releases/1.0.0/SDK.zh-Hans.md)以测试已安装的软件包。
 

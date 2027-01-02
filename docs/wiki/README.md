@@ -1,14 +1,15 @@
-<img src="../../assets/brand/github-cover.png" alt="OnToGraPh and the Aurora 21 case: one rule change, two application decisions." width="900">
+<img src="../../assets/brand/github-zion.png" alt="Zion 1.0.0. In Aurora 21, the simulated CRM applies the new rule while the simulated PMS applies the old rule." width="900">
 
-# OnToGraPh Wiki
+# OnToGraPh Wiki source · Zion 1.0.0
 
-**When a shared rule changes, which applications are actually applying it?**
+**Follow a rule change from the source to the evidence observed in each application.** OnToGraPh is an independent open-source engine that grew out of the ontology work in PALO Framework and PolicyWatcher. [Project overview](../../README.md) · [Italiano](../README.it.md) · [简体中文](../README.zh-Hans.md)
 
-OnToGraPh links the source excerpt, the affected control, the approval and the delivered version to the results observed in each application. It is designed for data governance, AI governance and operational risk owners who need to close a change across systems with different owners.
-
-OnToGraPh began as the shared ontology layer for PALO Framework and PolicyWatcher. Today it is an independent open-source framework. You can model your own domain, review its rules and test them in your applications. [MIT License](https://github.com/sev7enITA/OntoGraph/blob/main/LICENSE).
-
-OnToGraPh 最初为 PALO Framework 和 PolicyWatcher 提供共享本体层，如今已成为可独立运行的开源框架。你可以为自己的业务领域建模、审核规则，并在自己的应用中验证规则的实际效果。 [MIT 许可证](https://github.com/sev7enITA/OntoGraph/blob/main/LICENSE)。
+| Step | Open | What you will find |
+| --- | --- | --- |
+| Install Zion | [Signed release and guide](../releases/1.0.0/README.md) | Verification, installation, upgrades and safe rollback |
+| Review what changed | [Python examples](../releases/1.0.0/SDK.md) | A semantic contract, an alternative with verified evidence and ranking without an approval |
+| Trace a release | [Architecture and sequence diagram](../ARCHITECTURE.md#review-delivery-and-behavior) | Candidate freeze, review, activation and application observations |
+| Decide whether it fits | [Market and standards](MARKET-AND-STANDARDS.md) · [Aurora 21](AURORA-21.md) | Tool boundaries and a simulated consumer that applies an older decision despite reporting the expected digest |
 
 ## Start here
 
@@ -23,8 +24,6 @@ OnToGraPh 最初为 PALO Framework 和 PolicyWatcher 提供共享本体层，如
 - [Try the interactive pilot](https://openontograph.org/pilot/) or [简体中文](https://openontograph.org/pilot/zh/). Follow the PolicyWatcher-to-PALO case or switch to the standalone scenario.
 - [Inspect Aurora 21 evidence](https://openontograph.org/demo/). Compare what the simulated CRM and PMS report with their observed decisions.
 - [Run the engine and local Studio](../../README.md#run-the-engine-and-studio). Start with the bundled model and inspect individual fields, rules and controls.
-
-[OnToGraPh 1.0.0 · Zion release guide](../releases/1.0.0/README.md) · [Run the new Python API examples](../releases/1.0.0/SDK.md)
 
 ## How the framework works
 

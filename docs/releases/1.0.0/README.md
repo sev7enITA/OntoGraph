@@ -1,6 +1,6 @@
 # OnToGraPh 1.0.0 · Zion
 
-[简体中文](README.zh-Hans.md)
+[Project overview](../../../README.md) · [Italiano](../../README.it.md) · [简体中文](README.zh-Hans.md)
 
 Zion is the signed stable Python engine released on 1 January 2027. It packages the qualified core with explicit contract and candidate evidence APIs.
 

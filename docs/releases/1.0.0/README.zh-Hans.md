@@ -1,6 +1,6 @@
 # OnToGraPh 1.0.0 · Zion
 
-[English](README.md)
+[项目简介](../../README.zh-Hans.md) · [English](README.md) · [Italiano](../../README.it.md)
 
 Zion 于 2027 年 1 月 1 日发布，是经签名的稳定版 Python 引擎，包含通过资格验证的核心及显式契约和候选证据 API。
 

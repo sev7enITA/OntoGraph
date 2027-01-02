@@ -1,5 +1,32 @@
 # Engine, Studio and release contracts
 
+[Zion 1.0.0](../README.md) · [Documentation map](README.md) · [Release guide](releases/1.0.0/README.md)
+
+## Review, delivery and behavior
+
+```mermaid
+sequenceDiagram
+    participant Steward
+    participant Reviewers
+    participant Registry
+    participant Publisher
+    participant Consumer
+    participant Observer
+    Steward->>Registry: Stage a candidate with source evidence
+    Note over Registry: Freeze payload, base activation and review scopes
+    Reviewers->>Registry: Record scoped review decisions
+    Publisher->>Registry: Activate eligible candidate
+    Registry-->>Consumer: Serve authorized bundle and digest
+    Consumer-->>Registry: Delivery receipt
+    Observer->>Consumer: Run the registered case
+    Observer-->>Registry: Submit observed result and evidence
+    Note over Registry: Evaluate the receipt and observation separately
+```
+
+The registry binds each check to a consumer, phase, activation and evidence time. Fresh independent observations are required when reconciling withdrawal or a newly approved restoration. See the [synthetic Aurora 21 case](wiki/AURORA-21.md) for a consumer that reported the expected digest and produced an earlier decision.
+
+## Components and trust boundaries
+
 ```mermaid
 flowchart TD
     CLI --> Studio
