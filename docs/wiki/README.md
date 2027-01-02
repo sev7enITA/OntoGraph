@@ -9,6 +9,7 @@
 | Install Zion | [Signed release and guide](../releases/1.0.0/README.md) | Verification, installation, upgrades and safe rollback |
 | Review what changed | [Python examples](../releases/1.0.0/SDK.md) | A semantic contract, an alternative with verified evidence and ranking without an approval |
 | Trace a release | [Architecture and sequence diagram](../ARCHITECTURE.md#review-delivery-and-behavior) | Candidate freeze, review, activation and application observations |
+| Model in Studio | [Screenshots and workflow](../../README.md#ontograph-studio) · [Italiano](../README.it.md#ontograph-studio) · [简体中文](../README.zh-Hans.md#ontograph-studio) | Process modeling, semantic field mappings and the scoped glossary. |
 | Decide whether it fits | [Market and standards](MARKET-AND-STANDARDS.md) · [Aurora 21](AURORA-21.md) | Tool boundaries and a simulated consumer that applies an older decision despite reporting the expected digest |
 
 ## Start here

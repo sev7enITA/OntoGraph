@@ -2,28 +2,53 @@
 
 **Version business definitions and verify what applications do with them.** OnToGraPh is an open-source Python engine for teams that share terms and rules across applications and AI agents. Use its local registry alongside ontology editors, graph stores or policy engines to record approved meaning, deliver definitions within each consumer’s scope and check what applications do.
 
-[Download the signed release](https://github.com/sev7enITA/OntoGraph/releases/tag/v1.0.0) · [Run the local demo](#run-the-engine-and-studio) · [Review the Zion capabilities](docs/releases/1.0.0/README.md) · [Italiano](docs/README.it.md) · [简体中文](docs/README.zh-Hans.md)
+[Download the signed release](https://github.com/sev7enITA/OntoGraph/releases/tag/v1.0.0) · [Run the local demo](#run-the-engine-and-studio) · [Review the Zion capabilities](docs/releases/1.0.0/README.md) · [Italiano](docs/README.it.md) · [简体中文](docs/README.zh-Hans.md) · [Explore Studio](#ontograph-studio)
 
 [![Zion 1.0.0, with the simulated Aurora 21 case](assets/brand/github-zion.png)](docs/wiki/AURORA-21.md)
+
+## OnToGraPh Studio
+
+**Model processes and business meaning in Studio.** Use Process Modeler for activities and decisions, and Semantic Studio for concepts, field mappings and the scoped glossary an agent receives.
+
+[Open the Studio tour](https://openontograph.org/visual-studio/#interface) · [Run Studio from the signed Zion wheel](https://openontograph.org/try/) · [Explore Studio · Zion 1.0.0](https://openontograph.org/changelog/#studio)
+
+[![Semantic Studio graph showing Booked revenue, its mapped fields and its definition in the inspector](assets/studio/zion/graph.webp)](assets/studio/zion/graph.webp)
+
+*Semantic Studio · Booked revenue and its field mappings.*
+
+### Release workflow
+
+```mermaid
+flowchart TB
+    A["Model in Studio"] --> B["Review and approve"]
+    B --> C["Activate and deliver approved scope"]
+    C --> D["Observe and reconcile behavior"]
+```
+
+The release receipt records what reached the application. An independent test records what the application did on a specific case. Withdrawal and restoration need fresh evidence.
+
+<details>
+<summary>More Studio screenshots</summary>
+
+**Process Modeler.** Arrange the activities and inspect the decisions that apply the rule.
+
+[![Process Modeler with activities, decision nodes and their connections](assets/studio/zion/process.webp)](assets/studio/zion/process.webp)
+
+**Field mapping.** Inspect the effect of a proposed mapping before saving the draft.
+
+[![Draft preview for associating a SQL field with the Booked revenue concept](assets/studio/zion/mapping.webp)](assets/studio/zion/mapping.webp)
+
+**Scoped glossary.** In the synthetic exercise, removing `returns.status` reduces the available terms from five to four.
+
+[![SQL glossary preview showing terms scoped to the permitted columns](assets/studio/zion/glossary.webp)](assets/studio/zion/glossary.webp)
+
+</details>
 
 ## Why use OnToGraPh?
 
 Your glossary defines **Returned units** as the quantity received. That meaning depends on both quantity and receipt status. If the agent’s authorized scope includes both fields, Zion can supply the definition. If it only includes quantity, Zion withholds the term. The same release can yield a different glossary for each application. [Try the local SQL glossary](docs/AGENT-INTEGRATION.md)
 
 When you change a shared rule, the registry records what was approved and delivered. A separate probe shows what each application did. In the synthetic **Aurora 21** case, CRM and PMS report the same release digest. An observation shows the PMS still applies the previous rule. [Inspect the case](docs/wiki/AURORA-21.md) · [Open the evidence report](https://openontograph.org/demo/)
-
-## Release workflow
-
-```mermaid
-flowchart TB
-    A["Review and approve"] --> B["Activate a pinned release"]
-    B --> C["Deliver authorized definitions"]
-    B --> D["Test consumer behavior"]
-    C --> E["Delivery receipt"]
-    D --> F["Independent observation"]
-```
-
-Once a release is active, applications receive scoped definitions and record delivery receipts. Independent probes record their observed behavior on declared cases. Withdrawal and restoration need fresh evidence for their own phases. [Architecture and workflow](docs/ARCHITECTURE.md) · [Registry protocol](docs/PROTOCOL.md)
 
 ## What Zion 1.0.0 adds
 
